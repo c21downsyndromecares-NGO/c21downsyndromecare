@@ -1,0 +1,68 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+type Table<Row extends Record<string, unknown>> = {
+  Row: Row;
+  Insert: Partial<Row>;
+  Update: Partial<Row>;
+  Relationships: [];
+};
+
+type IdRow = { id: string; created_at: string; updated_at?: string };
+type PublishedRecord = IdRow & {
+  slug: string;
+  title: string;
+  summary?: string;
+  description?: string;
+  body?: string;
+  category?: string;
+  status: string;
+  featured: boolean;
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: Table<IdRow & { display_name: string | null }>;
+      admin_roles: Table<IdRow & { user_id: string; role: string; created_by: string | null }>;
+      cms_pages: Table<PublishedRecord & { description: string; published_at: string | null; created_by: string | null; updated_by: string | null }>;
+      cms_sections: Table<IdRow & { page_id: string; position: number; section_type: string; heading: string | null; body: string; media_asset_id: string | null; created_by: string | null; updated_by: string | null }>;
+      media_assets: Table<IdRow & { storage_path: string; alt_text: string; decorative: boolean; mime_type: string; caption: string; consent_record_id: string | null; published: boolean; uploaded_by: string | null }>;
+      programs: Table<PublishedRecord & { summary: string; description: string; category: string; availability: string; created_by: string | null; updated_by: string | null }>;
+      program_enrollments: Table<IdRow & { program_id: string | null; full_name: string; email: string; notes: string; status: string; reviewed_by: string | null; reviewed_at: string | null }>;
+      events: Table<PublishedRecord & { description: string; starts_at: string | null; ends_at: string | null; timezone: string; capacity: number | null; created_by: string | null; updated_by: string | null }>;
+      event_registrations: Table<IdRow & { event_id: string; full_name: string; email: string; status: string }>;
+      stories: Table<PublishedRecord & { summary: string; body: string; consent_record_id: string | null; consent_required: boolean; published_at: string | null; created_by: string | null; updated_by: string | null }>;
+      resources: Table<PublishedRecord & { summary: string; body: string; created_by: string | null; updated_by: string | null }>;
+      donors: Table<IdRow & { email: string; full_name: string | null }>;
+      donations: Table<IdRow & { donor_id: string; reference: string; amount_kobo: number; currency: string; status: string; public_anonymous: boolean; provider: string; paid_at: string | null; frequency: string; plan_id: string | null }>;
+      donation_ledger: Table<IdRow & { donation_id: string; entry_type: string; amount_kobo: number; provider_reference: string; idempotency_key: string }>;
+      donation_plans: Table<IdRow & { name: string; amount_kobo: number; currency: string; interval: string; provider_plan_code: string | null; enabled: boolean }>;
+      donation_tiers: Table<IdRow & { label: string; amount_kobo: number; currency: string; position: number; enabled: boolean; updated_by: string | null }>;
+      donor_subscriptions: Table<IdRow & { donor_id: string; plan_id: string | null; provider_subscription_code: string; status: string; next_payment_at: string | null; cancelled_at: string | null; public_anonymous: boolean }>;
+      volunteer_applications: Table<IdRow & { full_name: string; email: string; message: string; status: string }>;
+      inquiries: Table<IdRow & { name: string; email: string; message: string; category: string; status: string }>;
+      consent_records: Table<IdRow & { subject_type: string; subject_id: string | null; consent_type: string; email: string | null; granted: boolean; guardian_confirmed: boolean; source: string; recorded_at: string; withdrawn_at: string | null; withdrawn_reason: string | null }>;
+      webhook_events: Table<IdRow & { provider: string; payload_hash: string; event_type: string; provider_reference: string; received_at: string }>;
+      email_jobs: Table<IdRow & { donation_id: string | null; entity_type: string | null; entity_id: string | null; recipient: string | null; payload: Json; job_type: string; idempotency_key: string; status: string; attempts: number; max_attempts: number; last_error: string | null; sent_at: string | null }>;
+      audit_logs: Table<{ id: string; actor_id: string | null; action: string; table_name: string; record_id: string | null; created_at: string }>;
+      site_settings: Table<IdRow & { setting_key: string; value: Json; status: string; created_by: string | null; updated_by: string | null }>;
+    };
+    Views: Record<string, never>;
+    Functions: {
+      has_c21_role: { Args: { allowed_roles: string[] }; Returns: boolean };
+      record_public_form: { Args: { p_kind: string; p_name: string; p_email: string; p_message: string; p_program_slug?: string | null; p_event_slug?: string | null }; Returns: string };
+      prepare_donation: { Args: { p_reference: string; p_amount_kobo: number; p_email: string; p_is_anonymous: boolean }; Returns: string };
+      prepare_monthly_donation: { Args: { p_reference: string; p_amount_kobo: number; p_email: string; p_is_anonymous: boolean; p_plan_id: string }; Returns: string };
+      record_verified_donation: { Args: { p_reference: string; p_amount_kobo: number; p_email: string; p_payload_hash: string; p_is_anonymous?: boolean }; Returns: boolean };
+      record_subscription_event: { Args: { p_payload_hash: string; p_event_type: string; p_subscription_code: string; p_email: string; p_provider_plan_code: string; p_status: string; p_next_payment_at?: string | null; p_is_anonymous?: boolean }; Returns: boolean };
+      record_subscription_payment: { Args: { p_reference: string; p_amount_kobo: number; p_email: string; p_payload_hash: string; p_subscription_code: string }; Returns: boolean };
+      get_published_media: { Args: { p_media_ids: string[] }; Returns: { id: string; storage_path: string; alt_text: string; decorative: boolean; caption: string }[] };
+      claim_email_job: { Args: { p_job_id: string }; Returns: { id: string; job_type: string; recipient: string; payload: Json }[] };
+      finish_email_job: { Args: { p_job_id: string; p_sent: boolean; p_error?: string | null }; Returns: boolean };
+      claim_donation_receipt: { Args: { p_reference: string }; Returns: { job_id: string; email: string; amount_kobo: number }[] };
+      media_object_is_published: { Args: { object_name: string }; Returns: boolean };
+    };
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+};

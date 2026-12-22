@@ -8,7 +8,7 @@ const csp = [
   "object-src 'none'",
   "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://js.paystack.co",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://*.supabase.co",
   "font-src 'self' data:",
   "connect-src 'self' https://challenges.cloudflare.com https://api.paystack.co https://*.supabase.co",
   "frame-src https://challenges.cloudflare.com https://checkout.paystack.com",
@@ -17,6 +17,14 @@ const csp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/sign/c21-media/**" }],
+  },
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "6mb",
+    },
+  },
   async headers() {
     return [
       {

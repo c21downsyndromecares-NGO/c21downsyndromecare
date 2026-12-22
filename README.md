@@ -10,7 +10,7 @@ A Next.js App Router rebuild of the C21 public website, based on the supplied ap
 4. Start the site with `npm run dev`.
 5. Use `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` for checks.
 
-An unconfigured checkout, public form submission, and CMS do not simulate success: these features return a clear unavailable state until their environment and database setup exists. The only catalogue labels shown without a database are the three programme names printed on the approved UI sheet, each clearly marked for C21 confirmation; no event, story, donation tier, policy approval or impact statistic is seeded.
+An unconfigured checkout, public form submission and CMS do not simulate success: these features require their provider configuration and applied migrations. No programme, event, story, donation tier, policy approval or impact statistic is seeded. Empty published collections show explicit empty states.
 
 ## Implemented routes
 
@@ -24,4 +24,6 @@ See [architecture](docs/architecture.md), [CMS guide](docs/cms-guide.md), [secur
 
 ## Release status
 
-This branch is **not approved for production**. Real C21 Supabase, Turnstile, Paystack, Resend and Netlify environments must be configured separately, database migrations reviewed and applied, remaining CMS workflows completed, legal content approved, test gates evidenced and the owner must sign off before deployment.
+The `/admin` console includes role-filtered CRUD/workflows for editorial, intake, finance, consent, media and audit modules. Private media uploads require approval metadata before becoming readable. One-time and monthly Paystack code, subscription reconciliation, and durable Resend jobs are implemented but require C21 configuration and isolated integration tests.
+
+This branch is **not approved for production**. Migrations are version-controlled but their application to the connected C21 project is **not verified**. The remote project reference, existing schema/migration history and migration deployment mechanism were not available to this workspace. Confirm the database target and history before applying anything; never reset a populated project. See [CMS guide](docs/cms-guide.md), [operations](docs/operations.md), [security](docs/security.md) and [functional evidence](docs/functional-gates-evidence.md). Legal content remains draft, release gates remain PENDING and no deployment is included.

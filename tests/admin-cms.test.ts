@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { adminModules, roleCanAccess } from "../app/lib/admin-cms";
+import { validateAdminRecord } from "../app/lib/admin-validation";
+import { isAllowedImage } from "../app/lib/admin-media";
+
+test("CMS access separates content, finance and safeguarding roles", () => {
+  const tiers = adminModules.find((item) => item.id === "donation-tiers");
+  const stories = adminModules.find((item) => item.id === "stories");
+  const enrollments = adminModules.find((item) => item.id === "enrollments");
+  assert.ok(tiers && stories && enrollments);
+  assert.equal(roleCanAccess("editor", tiers.readRoles), false);
+  assert.equal(roleCanAccess("finance", stories.readRoles), false);
+  assert.equal(roleCanAccess("safeguarding", stories.readRoles), true);
+  assert.equal(roleCanAccess("reviewer", enrollments.readRoles), true);
+});
+
+test("media validation checks byte signatures as well as MIME type and file size", () => {
+  assert.equal(isAllowedImage("image/jpeg", 32, new Uint8Array([0xff, 0xd8, 0xff, 0x00])), true);
+  assert.equal(isAllowedImage("image/png", 32, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), true);
+  assert.equal(isAllowedImage("image/webp", 32, new TextEncoder().encode("RIFFxxxxWEBP")), true);
+  assert.equal(isAllowedImage("image/png", 32, new Uint8Array([0xff, 0xd8, 0xff])), false);
+  assert.equal(isAllowedImage("image/svg+xml", 32, new TextEncoder().encode("<svg/>")), false);
+  assert.equal(isAllowedImage("image/jpeg", 5 * 1024 * 1024 + 1, new Uint8Array([0xff, 0xd8, 0xff])), false);
+});
+
+test("CMS validation rejects unsafe slugs and requires non-empty required content", () => {
+  const cmsModule = adminModules.find((item) => item.id === "programs");
+  assert.ok(cmsModule);
+  const form = new FormData();
+  form.set("slug", "../unsafe");
+  form.set("title", "");
+  form.set("summary", "Verified copy");
+  form.set("description", "");
+  form.set("category", "Education");
+  form.set("availability", "open");
+  form.set("status", "draft");
+  const result = validateAdminRecord(cmsModule, form);
+  assert.equal(result.ok, false);
+});
+
+test("NGN tiers convert to kobo and enabled monthly plans require a provider plan code", () => {
+  const tierModule = adminModules.find((item) => item.id === "donation-tiers");
+  const planModule = adminModules.find((item) => item.id === "donation-plans");
+  assert.ok(tierModule && planModule);
+  const tierForm = new FormData();
+  tierForm.set("label", "Approved");
+  tierForm.set("amount_ngn", "500");
+  tierForm.set("position", "0");
+  tierForm.set("enabled", "on");
+  const tier = validateAdminRecord(tierModule, tierForm);
+  assert.ok(tier.ok);
+  assert.equal(tier.values.amount_kobo, 50_000);
+
+  const planForm = new FormData();
+  planForm.set("name", "Monthly plan");
+  planForm.set("amount_ngn", "1000");
+  planForm.set("interval", "monthly");
+  planForm.set("enabled", "on");
+  const plan = validateAdminRecord(planModule, planForm);
+  assert.equal(plan.ok, false);
+});

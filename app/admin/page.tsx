@@ -1,18 +1,25 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
-import { adminSections } from "@/lib/content";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { adminModules } from "@/lib/admin-cms";
+import { getAdminSession } from "@/lib/admin-auth";
+import { AdminShell } from "./AdminShell";
 import { AdminLoginForm } from "./AdminLoginForm";
-import { signOutAdmin } from "./actions";
 
 export const metadata = { title: "Administration" };
+export const dynamic = "force-dynamic";
+
 export default async function AdminPage() {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return <main className="admin-login"><Brand /><h1>Administration</h1><p>Configure the C21 Supabase URL and anonymous key to enable administrator sign-in. No admin access is granted until the service is configured.</p><Link href="/">Return to C21</Link></main>;
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return <main className="admin-login"><Brand /><h1>Administration</h1><p>Sign in with an authorised C21 administrator account to continue.</p><AdminLoginForm /><Link href="/">Return to C21</Link></main>;
-  const { data: role, error } = await supabase.from("admin_roles").select("role").eq("user_id", user.id).maybeSingle();
-  if (error || !role) redirect("/");
-  return <div className="admin-shell"><aside className="admin-sidebar"><Brand /><p>Content management</p><nav aria-label="Administration">{adminSections.map((item) => <a href={`#${item.toLowerCase().replaceAll(" ", "-")}`} key={item}>{item}</a>)}</nav><Link href="/">← View website</Link><form action={signOutAdmin}><button type="submit" className="button button-outline">Sign out</button></form></aside><main className="admin-main"><p className="eyebrow">C21 administration</p><h1>Content management</h1><p>Signed in as {user.email}. Changes require authorised roles and are recorded in the audit log.</p><section className="admin-status"><h2>CMS setup status</h2><p>The admin workspace is protected by Supabase authentication and the admin_roles table. CRUD workflows, media uploads and review/publish actions require owner-approved CMS configuration and are not enabled yet.</p></section><div className="admin-grid">{adminSections.map((item) => <article className="info-card" id={item.toLowerCase().replaceAll(" ", "-")} key={item}><h2>{item}</h2><p>Configuration required</p></article>)}</div></main></div>;
+  const session = await getAdminSession();
+  if (!session) {
+    const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+    return <main className="admin-login"><Brand /><h1>Administration</h1><p>{configured ? "Sign in with an authorised C21 administrator account to continue." : "Configure the C21 Supabase URL and anonymous key to enable administrator sign-in. No admin access is granted until the service is configured."}</p>{configured && <AdminLoginForm />}<Link href="/">Return to C21</Link></main>;
+  }
+  const modules = adminModules.filter((module) => module.readRoles.includes(session.role));
+  return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
+    <p className="eyebrow">C21 administration</p>
+    <h1>Content management</h1>
+    <p>Signed in as {session.user.email}. Your verified role is <strong>{session.role}</strong>; database policies remain the final access control.</p>
+    <section className="admin-status"><h2>Database setup</h2><p>CMS features require migration `202612220002_c21_cms_media_settings.sql` to be applied to the correct C21 development project and the administrator role to be provisioned out of band. No project connection was available to this workspace, so remote schema state is not verified.</p></section>
+    <div className="admin-grid">{modules.map((module) => <article className="info-card" key={module.id}><h2>{module.title}</h2><p>Role-controlled records and workflow</p><Link className="text-link" href={`/admin/${module.id}`}>Open {module.title.toLowerCase()} <span aria-hidden="true">→</span></Link></article>)}</div>
+  </AdminShell>;
 }

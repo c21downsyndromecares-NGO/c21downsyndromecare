@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { SiteFrame } from "@/components/SiteFrame";
 import { pageCopy } from "@/lib/content";
-import { listEvents, listPrograms, listStories } from "@/lib/public-content";
+import { listEvents, listPrograms, listResources, listStories } from "@/lib/public-content";
 
 type Props = { searchParams: Promise<{ q?: string }> };
 export default async function SearchPage({ searchParams }: Props) {
   const query = (await searchParams).q?.trim().slice(0, 120) ?? "";
-  const [programs, stories, events] = await Promise.all([listPrograms(), listStories(), listEvents()]);
+  const [programs, stories, events, resources] = await Promise.all([listPrograms(), listStories(), listEvents(), listResources()]);
   const candidates = [
     ...programs.map((item) => ({ title: item.title, description: item.summary || item.description, category: item.category, href: `/programs/${item.slug}` })),
     ...stories.map((item) => ({ title: item.title, description: item.summary, category: item.category, href: `/stories/${item.slug}` })),
     ...events.map((item) => ({ title: item.title, description: item.description, category: item.category, href: `/events/${item.slug}` })),
+    ...resources.map((item) => ({ title: item.title, description: item.summary, category: "Resource", href: `/resources/${item.slug}` })),
     ...Object.entries(pageCopy).map(([slug, item]) => ({ title: item.title, description: item.description, category: "Information", href: `/${slug}` })),
   ];
   const matches = query ? candidates.filter((item) => `${item.title} ${item.description} ${item.category}`.toLowerCase().includes(query.toLowerCase())) : [];

@@ -1,15 +1,22 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { designSheetPrograms } from "@/lib/content";
 
-export type ProgramRecord = { slug: string; title: string; summary: string; description: string; category: string; availability: string };
-export type StoryRecord = { slug: string; title: string; summary: string; body: string; category: string };
-export type EventRecord = { slug: string; title: string; description: string; starts_at: string | null; ends_at: string | null; timezone: string; category: string };
-export type DonationTier = { id: string; label: string; amount_kobo: number; currency: "NGN"; position: number };
+export type ProgramRecord = { slug: string; title: string; summary: string; description: string; category: string; availability: string; featured: boolean };
+export type StoryRecord = { slug: string; title: string; summary: string; body: string; category: string; featured: boolean };
+export type EventRecord = { slug: string; title: string; description: string; starts_at: string | null; ends_at: string | null; timezone: string; category: string; featured: boolean };
+export type ResourceRecord = { slug: string; title: string; summary: string; body: string };
+export type DonationTier = { id: string; label: string; amount_kobo: number; currency: string; position: number };
+export type DonationPlan = { id: string; name: string; amount_kobo: number; currency: string; interval: "monthly" | "annually" };
+export type PublishedPage = {
+  slug: string;
+  title: string;
+  description: string;
+  sections: { heading: string | null; body: string; section_type: string; media: { url: string; alt: string; decorative: boolean; caption: string } | null }[];
+};
 
 export async function listPrograms(): Promise<ProgramRecord[]> {
   const supabase = await createSupabaseServerClient();
-  if (!supabase) return designSheetPrograms;
-  const { data, error } = await supabase.from("programs").select("slug,title,summary,description,category,availability").eq("status", "published").order("title");
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("programs").select("slug,title,summary,description,category,availability,featured").eq("status", "published").order("title");
   if (error) throw new Error("Published programs could not be loaded.");
   return data ?? [];
 }
@@ -17,23 +24,86 @@ export async function listPrograms(): Promise<ProgramRecord[]> {
 export async function getProgram(slug: string): Promise<ProgramRecord | null> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
-  const { data, error } = await supabase.from("programs").select("slug,title,summary,description,category,availability").eq("slug", slug).eq("status", "published").maybeSingle();
+  const { data, error } = await supabase.from("programs").select("slug,title,summary,description,category,availability,featured").eq("slug", slug).eq("status", "published").maybeSingle();
   if (error) throw new Error("Program could not be loaded.");
   return data;
+}
+
+export async function listResources(): Promise<ResourceRecord[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("resources").select("slug,title,summary,body").eq("status", "published").order("title");
+  if (error) throw new Error("Published resources could not be loaded.");
+  return data ?? [];
+}
+
+export async function getResource(slug: string): Promise<ResourceRecord | null> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("resources").select("slug,title,summary,body").eq("slug", slug).eq("status", "published").maybeSingle();
+  if (error) throw new Error("Resource could not be loaded.");
+  return data;
+}
+
+export async function getPublishedPage(slug: string): Promise<PublishedPage | null> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("cms_pages")
+    .select("id,slug,title,description")
+    .eq("slug", slug).eq("status", "published").maybeSingle();
+  if (error) throw new Error("Published page could not be loaded.");
+  if (!data) return null;
+  const { data: sections, error: sectionError } = await supabase.from("cms_sections")
+    .select("heading,body,section_type,position,media_asset_id").eq("page_id", data.id).order("position");
+  if (sectionError) throw new Error("Published page sections could not be loaded.");
+  const mediaIds = [...new Set((sections ?? []).map((section) => section.media_asset_id).filter((id): id is string => Boolean(id)))];
+  const media = new Map<string, { url: string; alt: string; decorative: boolean; caption: string }>();
+  if (mediaIds.length) {
+    const { data: assets, error: mediaError } = await supabase.rpc("get_published_media", { p_media_ids: mediaIds });
+    if (mediaError) throw new Error("Published page media could not be loaded.");
+    for (const asset of assets ?? []) {
+      const { data: signed, error: signedError } = await supabase.storage.from("c21-media").createSignedUrl(asset.storage_path, 86400);
+      if (signedError || !signed?.signedUrl) throw new Error("A published page image could not be served.");
+      media.set(asset.id, { url: signed.signedUrl, alt: asset.alt_text, decorative: asset.decorative, caption: asset.caption });
+    }
+  }
+  return {
+    slug: data.slug,
+    title: data.title,
+    description: data.description,
+    sections: (sections ?? []).map((section) => ({ ...section, media: section.media_asset_id ? media.get(section.media_asset_id) ?? null : null })),
+  };
+}
+
+export async function getPublishedSetting(key: string): Promise<unknown | null> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("site_settings").select("value").eq("setting_key", key).eq("status", "published").maybeSingle();
+  if (error) throw new Error("Published site settings could not be loaded.");
+  return data?.value ?? null;
 }
 
 export async function listStories(): Promise<StoryRecord[]> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return [];
-  const { data, error } = await supabase.from("stories").select("slug,title,summary,body").eq("status", "published").order("published_at", { ascending: false });
+  const { data, error } = await supabase.from("stories").select("slug,title,summary,body,featured").eq("status", "published").order("featured", { ascending: false }).order("published_at", { ascending: false });
   if (error) throw new Error("Published stories could not be loaded.");
+  return (data ?? []).map((story) => ({ ...story, category: "Community" }));
+}
+
+export async function listFeaturedStories(): Promise<StoryRecord[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("stories").select("slug,title,summary,body,featured")
+    .eq("status", "published").eq("featured", true).order("published_at", { ascending: false }).limit(3);
+  if (error) throw new Error("Featured stories could not be loaded.");
   return (data ?? []).map((story) => ({ ...story, category: "Community" }));
 }
 
 export async function getStory(slug: string): Promise<StoryRecord | null> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
-  const { data, error } = await supabase.from("stories").select("slug,title,summary,body").eq("slug", slug).eq("status", "published").maybeSingle();
+  const { data, error } = await supabase.from("stories").select("slug,title,summary,body,featured").eq("slug", slug).eq("status", "published").maybeSingle();
   if (error) throw new Error("Story could not be loaded.");
   return data ? { ...data, category: "Community" } : null;
 }
@@ -41,15 +111,24 @@ export async function getStory(slug: string): Promise<StoryRecord | null> {
 export async function listEvents(): Promise<EventRecord[]> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return [];
-  const { data, error } = await supabase.from("events").select("slug,title,description,starts_at,ends_at,timezone").eq("status", "published").gte("starts_at", new Date().toISOString()).order("starts_at");
+  const { data, error } = await supabase.from("events").select("slug,title,description,starts_at,ends_at,timezone,featured").eq("status", "published").gte("starts_at", new Date().toISOString()).order("starts_at");
   if (error) throw new Error("Published events could not be loaded.");
+  return (data ?? []).map((event) => ({ ...event, category: "Community" }));
+}
+
+export async function listFeaturedEvents(): Promise<EventRecord[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("events").select("slug,title,description,starts_at,ends_at,timezone,featured")
+    .eq("status", "published").eq("featured", true).gte("starts_at", new Date().toISOString()).order("starts_at").limit(3);
+  if (error) throw new Error("Featured events could not be loaded.");
   return (data ?? []).map((event) => ({ ...event, category: "Community" }));
 }
 
 export async function getEvent(slug: string): Promise<EventRecord | null> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
-  const { data, error } = await supabase.from("events").select("slug,title,description,starts_at,ends_at,timezone").eq("slug", slug).eq("status", "published").gte("starts_at", new Date().toISOString()).maybeSingle();
+  const { data, error } = await supabase.from("events").select("slug,title,description,starts_at,ends_at,timezone,featured").eq("slug", slug).eq("status", "published").gte("starts_at", new Date().toISOString()).maybeSingle();
   if (error) throw new Error("Event could not be loaded.");
   return data ? { ...data, category: "Community" } : null;
 }
@@ -60,4 +139,13 @@ export async function listDonationTiers(): Promise<DonationTier[]> {
   const { data, error } = await supabase.from("donation_tiers").select("id,label,amount_kobo,currency,position").eq("enabled", true).order("position");
   if (error) throw new Error("Donation amounts could not be loaded.");
   return data ?? [];
+}
+
+export async function listMonthlyPlans(): Promise<DonationPlan[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("donation_plans").select("id,name,amount_kobo,currency,interval")
+    .eq("enabled", true).eq("interval", "monthly").order("amount_kobo");
+  if (error) throw new Error("Monthly giving plans could not be loaded.");
+  return (data ?? []).map((plan) => ({ ...plan, interval: "monthly" }));
 }

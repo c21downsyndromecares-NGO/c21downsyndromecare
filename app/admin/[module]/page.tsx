@@ -1,0 +1,74 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { getAdminModule } from "@/lib/admin-cms";
+import { listAdminRows } from "@/lib/admin-data";
+import { getAdminSession } from "@/lib/admin-auth";
+import { AdminShell } from "../AdminShell";
+import { AdminArchiveButton, AdminEmailRetryButton, AdminRecordEditor, AdminWorkflowForm } from "../AdminRecordEditor";
+import { AdminMediaItem, AdminMediaUpload } from "../AdminMediaTools";
+
+type Props = {
+  params: Promise<{ module: string }>;
+  searchParams: Promise<{ q?: string; page?: string; edit?: string; create?: string }>;
+};
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminModulePage({ params, searchParams }: Props) {
+  const [{ module: moduleId }, query] = await Promise.all([params, searchParams]);
+  const cmsModule = getAdminModule(moduleId);
+  if (!cmsModule) notFound();
+  const session = await getAdminSession();
+  if (!session) redirect("/admin");
+  const pageNumber = Math.max(1, Math.min(10000, Number.parseInt(query.page ?? "1", 10) || 1));
+  const result = await listAdminRows(moduleId, query.q ?? "", pageNumber, query.edit);
+  if (!result.ok && result.reason === "forbidden") redirect("/admin");
+  if (!result.ok && result.reason === "missing") notFound();
+  const writeAllowed = Boolean(cmsModule.writeRoles?.includes(session.role));
+  const isCreate = query.create === "1" && writeAllowed && Boolean(cmsModule.fields);
+  if (query.edit && !writeAllowed) redirect(`/admin/${module.id}`);
+  const pages = result.ok ? Math.max(1, Math.ceil(result.count / 20)) : 1;
+
+  return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
+    <p className="eyebrow"><Link href="/admin">Dashboard</Link> / Administration</p>
+    <div className="admin-heading"><div><h1>{cmsModule.title}</h1><p>{result.ok ? `${result.count} record${result.count === 1 ? "" : "s"}` : "Records unavailable"}</p></div>
+      {writeAllowed && cmsModule.fields && <Link href={`/admin/${cmsModule.id}?create=1`} className="button button-primary">Create new</Link>}
+    </div>
+    {!result.ok && <p className="notice" role="alert">Records could not be loaded. Confirm the migration is applied and your role has the required database permissions.</p>}
+    {result.ok && cmsModule.fields && (isCreate || query.edit) && <AdminRecordEditor module={cmsModule} record={result.current} />}
+    {cmsModule.id === "media" && writeAllowed && <AdminMediaUpload />}
+    <form className="admin-search" action={`/admin/${cmsModule.id}`} role="search">
+      <label htmlFor="admin-search">Search {cmsModule.title.toLowerCase()}</label>
+      <input id="admin-search" name="q" type="search" maxLength={80} defaultValue={query.q ?? ""} />
+      <button className="button button-outline" type="submit">Search</button>
+      {query.q && <Link href={`/admin/${cmsModule.id}`}>Clear</Link>}
+    </form>
+    {result.ok && result.rows.length > 0
+      ? cmsModule.id === "media"
+        ? <div className="admin-media-grid">{result.rows.map((row) => <AdminMediaItem key={String(row.id)} record={row} />)}</div>
+        : <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{cmsModule.displayColumns.map((column) => <th scope="col" key={column}>{column.replaceAll("_", " ")}</th>)}<th scope="col">Actions</th></tr></thead>
+          <tbody>{result.rows.map((row) => <tr key={String(row.id)}>{cmsModule.displayColumns.map((column) => <td key={column}>{formatCell(row[column])}</td>)}
+            <td className="admin-row-actions">
+              {cmsModule.fields && writeAllowed && <Link className="text-link" href={`/admin/${cmsModule.id}?edit=${encodeURIComponent(String(row.id))}`}>Edit</Link>}
+              {cmsModule.fields && typeof row.slug === "string" && writeAllowed && <Link className="text-link" href={`/admin/preview/${cmsModule.id}/${encodeURIComponent(row.slug)}`}>Preview</Link>}
+              {cmsModule.workflowStatuses && <AdminWorkflowForm module={cmsModule} id={String(row.id)} currentStatus={String(row.status)} />}
+              {cmsModule.id === "email-jobs" && <AdminEmailRetryButton id={String(row.id)} status={String(row.status)} attempts={Number(row.attempts)} maxAttempts={Number(row.max_attempts)} />}
+              {cmsModule.canArchive && cmsModule.fields && writeAllowed && <AdminArchiveButton module={cmsModule} id={String(row.id)} />}
+            </td>
+          </tr>)}</tbody></table></div>
+      : result.ok && <p className="empty-state">{query.q ? "No records match this search." : `No ${cmsModule.title.toLowerCase()} are available yet.`}</p>}
+    {result.ok && pages > 1 && <nav className="admin-pagination" aria-label="Record pages">
+      {pageNumber > 1 && <Link className="button button-outline" href={`/admin/${cmsModule.id}?page=${pageNumber - 1}${query.q ? `&q=${encodeURIComponent(query.q)}` : ""}`}>Previous</Link>}
+      <span>Page {pageNumber} of {pages}</span>
+      {pageNumber < pages && <Link className="button button-outline" href={`/admin/${cmsModule.id}?page=${pageNumber + 1}${query.q ? `&q=${encodeURIComponent(query.q)}` : ""}`}>Next</Link>}
+    </nav>}
+  </AdminShell>;
+}
+
+function formatCell(value: unknown): string {
+  if (value == null || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "object") return "[structured value]";
+  const text = String(value);
+  return text.length > 140 ? `${text.slice(0, 137)}…` : text;
+}

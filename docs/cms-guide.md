@@ -1,18 +1,43 @@
-# CMS guide
+# C21 CMS guide
 
-## Current state
+## Current implementation
 
-The database foundation and role-protected `/admin` entry point are implemented. An authenticated user must have a row in `admin_roles`; RLS policies distinguish content editing, review, safeguarding and finance access. Anonymous users can only read published content and enabled donation tiers. Donor records, transactions, ledger entries, consent, applications, enquiries, email jobs and audit logs are not public.
+The responsive `/admin` dashboard uses Supabase Auth and verifies the signed-in user's `admin_roles` row on the server. Administrative reads and mutations use the session-bound anon client, so database RLS remains authoritative; the service-role client is used only by server-side payment/form/email operations.
 
-The dashboard intentionally does not claim to offer CRUD yet. With Supabase configured, public programme, event, story and donation-tier content comes only from published database records. Without a configured database, the three programme labels visible in the approved design sheet are presented only as unconfirmed labels; no stories, events or amounts are fabricated. Full CMS pages, upload management, workflow transitions, transactional admin UI and administrator provisioning remain release blockers.
+The CMS routes support paginated, searchable listings for pages, page sections, programmes, stories, events, resources, site settings, media, donation tiers/plans, enrolments, registrations, volunteer applications, inquiries, donors, donations, subscriptions, consent, email jobs and audit history. Content editors can create/update and safely archive supported content; status fields support draft, review, publish, unpublish (draft), and archive. Private preview routes are role-checked and do not publish content. Application review supports status changes, including waitlist for programme enrolments. Donor/finance, safeguarding, review and content modules have separate role allowlists.
 
-## Before enabling a CMS
+Administrator role provisioning is intentionally out of band. An authorised C21 operator must first create the Supabase Auth user and add one approved `admin_roles` row for the exact user ID. No public sign-up or self-service role elevation exists.
 
-1. Apply the reviewed migration to a new C21 Supabase project.
-2. Configure Storage with private upload and public-read rules appropriate to approved published media; enforce MIME/size limits and alt text in both UI and server.
-3. Provision named C21 administrators out of band with the minimum role; never expose service-role keys in the browser.
-4. Implement and test CRUD actions against the migration’s RLS policies; keep draft/review content private.
-5. Require verified guardian/media consent before publishing any identifiable person’s story or image.
-6. Test role boundaries with separate owner, editor, reviewer, finance and anonymous accounts.
+## Content and consent
 
-The migration requires non-empty alt text for informative media. Mark media decorative explicitly rather than inventing alt text. Log administrative changes and review consent withdrawal before publication changes.
+- Public programme, event, story, resource and page queries return published records only. Empty collections show an explicit empty state.
+- The homepage hero/mission/focus areas/FAQ and featured content are managed through the published `homepage` and `faqs` keys in `site_settings`; featured programmes, stories, events and resources are managed in their records.
+- Stories cannot be published without an active `publication` consent record; child-related records also require guardian confirmation. Consent withdrawal automatically unpublishes linked stories and media.
+- Never enter medical records, unnecessary child information, fictional testimonials, event details, programme availability or impact claims.
+
+## Media
+
+The migration creates a private `c21-media` Storage bucket for JPEG, PNG and WebP up to 5 MB. Upload validation checks the declared MIME type and file signature. An editor must supply meaningful alt text (or mark an image decorative), may add a caption, and must associate active publication consent before publishing. The database rejects publication without consent; child media requires guardian confirmation. Public objects are readable only through an RLS-approved signed URL, and the official C21 logo remains the existing static repository asset.
+
+Uploads and consent/publication controls are implemented. An admin replacement/deletion UI and bulk media operations are not implemented; do not delete Storage objects manually without checking CMS references and consent/audit requirements.
+
+## Donation and communication workflows
+
+Finance roles can manage NGN one-time tiers and configure monthly plans. Monthly checkout is offered only for enabled monthly plans with a Paystack plan code; initial and recurring webhook payments are reconciled by server-only database functions. Monthly plan codes must be created in C21's Paystack environment and verified in test mode first. Subscription cancellation is currently guided through the provider's subscription email; an in-CMS cancellation action is not implemented.
+
+Public application forms store a durable, deduplicated email job. If Resend is configured, the route attempts delivery; failed/queued jobs can be retried from the finance/admin email-job view within the configured attempt limit. Email templates are implemented in server code, not an editable CMS template module.
+
+## Database setup
+
+Migrations are versioned under `supabase/migrations/`:
+
+1. `202612220001_c21_initial_schema.sql` — original baseline merged with PR #1; whether it has been applied to the connected project is **not verified**.
+2. `202612220002_c21_cms_media_settings.sql` — additive site settings, featured-content fields, media consent/storage policies, publication enforcement, timestamps, admin read policies, form email queue, monthly-plan setup and subscription RPCs. It is **prepared but not applied**.
+
+This workspace has no Supabase CLI, project reference, database credentials, environment variables, GitHub Actions deployment workflow, or database query tool. GitHub Actions secret-name access returned HTTP 403. Therefore the project's actual schema, migration history, data, auth configuration, Storage configuration and deployment integration could not be inspected. Do not apply or merge the migration until a C21 owner verifies the target project's reference/environment, checks existing schema and migration history, reviews the SQL, and confirms a development/preview database or explicitly approves the planned environment. Never reset a populated project.
+
+## Tests and operations
+
+`tests/supabase-rls.integration.test.ts` is an opt-in test against a dedicated non-production, non-admin account. Set `C21_RLS_TEST_URL`, `C21_RLS_TEST_ANON_KEY`, `C21_RLS_TEST_USER_EMAIL` and `C21_RLS_TEST_USER_PASSWORD` only in the isolated test environment. Do not use production donor/family accounts. The test was skipped here because no Supabase credentials are available.
+
+The application database contract is checked into `app/lib/database.types.ts`. The Supabase CLI was unavailable, so types were not generated against the connected project. Regenerate and review types from the exact configured schema before claiming database type parity. See `docs/operations.md` for migration approval, backups, provider setup and rollback.
