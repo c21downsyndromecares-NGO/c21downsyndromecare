@@ -1,15 +1,17 @@
 {
   "$comment": "status is the release gate and remains PENDING until evidence exists for the exact commit and environment. codeTestStatus records only automated code/test evidence from a local worktree; no staging or production environment was exercised.",
-  "baseCommit": "968b87b6e705232f19f6790a3a8595a9729d005a",
-  "evidenceScope": "local worktree on top of baseCommit (Node.js v26.13.1); migration 202612220003 not applied to any database",
+  "baseCommit": "f0c9549",
+  "evidenceScope": "local worktree on top of baseCommit (Node.js v26.13.1); migration 202612220004 not applied to any database; Playwright run against a local production build without Supabase configured, using installed Google Chrome",
   "verification": {
     "commands": [
       "npm run lint",
       "npm run typecheck",
       "npm test",
-      "npm run build"
+      "npm run build",
+      "E2E_BROWSER_CHANNEL=chrome npm run test:e2e:responsive",
+      "npm run images:audit"
     ],
-    "result": "lint, typecheck and build passed; 27 tests passed, 1 opt-in live RLS test skipped (no dedicated non-production credentials)"
+    "result": "lint, typecheck and build passed; 43 tests passed, 1 opt-in live RLS test skipped (no dedicated non-production credentials); 115 Playwright responsive checks passed (19 public routes + 4 unauthenticated /admin views x 5 viewports); signed-in admin shell views not exercised"
   },
   "gates": [
     {
@@ -19,7 +21,7 @@
       "codeTestStatus": "COMPLETE",
       "stagingStatus": "PENDING",
       "productionStatus": "PENDING",
-      "evidence": "npm run lint, typecheck, test and build passed locally; route inventory includes /admin/email-templates and /api/subscriptions/cancel."
+      "evidence": "npm run lint, typecheck, test and build passed locally; route inventory includes /admin/email-templates and /api/subscriptions/cancel. Route inventory also includes /admin/sections."
     },
     {
       "id": "ENG-02",
@@ -34,10 +36,10 @@
       "id": "ENG-03",
       "requirement": "C21 brand asset, responsive UI and keyboard/accessibility evidence",
       "status": "PENDING",
-      "codeTestStatus": "PENDING",
+      "codeTestStatus": "COMPLETE",
       "stagingStatus": "PENDING",
       "productionStatus": "PENDING",
-      "evidence": "No verifying evidence recorded."
+      "evidence": "Playwright responsiveness suite (tests/e2e/responsive.spec.ts) passed locally at 375x812, 390x844, 768x1024, 1280x720 and 1440x900: no horizontal overflow, console/page/network errors, overlapping navigation or unloaded images. Covers the C21 logo only; signed-in admin screens, keyboard/accessibility audit and staging/production browsers are not verified."
     },
     {
       "id": "ENG-04",
@@ -52,10 +54,10 @@
       "id": "FUN-01",
       "requirement": "CMS pages/sections CRUD, review and publish lifecycle",
       "status": "PENDING",
-      "codeTestStatus": "PENDING",
+      "codeTestStatus": "COMPLETE",
       "stagingStatus": "PENDING",
       "productionStatus": "PENDING",
-      "evidence": "No verifying evidence recorded."
+      "evidence": "Unit tests (tests/cms-sections.test.ts, tests/media-manifest.test.ts) cover section schema validation, safe fallbacks, consent-gated publishing, draft save, rollback, reorder and audit calls using injected dependencies. Migration 202612220004 SQL functions/RLS are not database-tested and nothing was exercised in staging."
     },
     {
       "id": "FUN-02",
@@ -140,7 +142,7 @@
     },
     {
       "id": "PERF-01",
-      "requirement": "Lighthouse/Core Web Vitals and 320px–1440px+ layout evidence",
+      "requirement": "Lighthouse/Core Web Vitals and 320px\u20131440px+ layout evidence",
       "status": "PENDING",
       "codeTestStatus": "PENDING",
       "stagingStatus": "PENDING",

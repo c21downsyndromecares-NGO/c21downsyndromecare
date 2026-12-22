@@ -287,3 +287,14 @@ textarea { min-height: 130px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+.section-figure { position: relative; width: 100%; margin: 0; overflow: hidden; border-radius: 10px; }
+.section-figure figcaption { position: absolute; inset: auto 0 0; padding: 8px 12px; background: rgb(0 0 0 / .6); color: #fff; font-size: .9rem; }
+.cms-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; align-items: center; max-width: var(--content-width, 1100px); margin: 32px auto; padding: 0 16px; }
+.cms-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.section-card textarea, .section-card select, .section-card input:not([type="hidden"]) { width: 100%; max-width: 100%; }
+.section-route-nav { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 16px 0; }
+.section-preview { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.section-preview-controls, .section-actions form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.section-preview-frame { overflow-x: auto; border: 1px dashed var(--line); border-radius: 8px; padding: 12px; margin-top: 8px; }
+.section-preview-frame > div { margin: 0 auto; }
+.cms-nav-preview, .cms-footer-columns { display: flex; flex-wrap: wrap; gap: 10px 16px; }

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ContactForm } from "@/components/ContactForm";
 import { ProgramFilters } from "@/components/ProgramFilters";
+import { PublishedSections } from "@/components/PublishedSections";
 import { SiteFrame } from "@/components/SiteFrame";
 import { pageCopy } from "@/lib/content";
 import { getPublishedPage, getPublishedSetting, getResource, listEvents, listPrograms, listResources, listStories } from "@/lib/public-content";
@@ -52,7 +53,7 @@ export default async function ContentPage({ params }: Props) {
     const parsedFaqs = rawFaqs == null ? null : faqSchema.safeParse(rawFaqs);
     if (parsedFaqs && !parsedFaqs.success) throw new Error("Published FAQ content is invalid and requires administrator review.");
     const items = parsedFaqs?.success ? parsedFaqs.data.items : [];
-    return <SiteFrame><main id="main" className="page-main"><div className="page-heading"><p className="eyebrow">Helpful information</p><h1>Frequently asked questions</h1><p>Answers published by C21. Contact the team if you need more information.</p></div>{items.length ? <div className="faq-list">{items.map((item, index) => <details key={`${item.question}-${index}`}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div> : <p className="empty-state">No frequently asked questions are currently published.</p>}</main></SiteFrame>;
+    return <SiteFrame><main id="main" className="page-main"><div className="page-heading"><p className="eyebrow">Helpful information</p><h1>Frequently asked questions</h1><p>Answers published by C21. Contact the team if you need more information.</p></div>{items.length ? <div className="faq-list">{items.map((item, index) => <details key={`${item.question}-${index}`}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div> : <p className="empty-state">No frequently asked questions are currently published.</p>}<PublishedSections route="/faq" /></main></SiteFrame>;
   }
   if (segments[0] === "resources" && segments.length === 2) {
     const resource = await getResource(segments[1]);
@@ -74,5 +75,6 @@ export default async function ContentPage({ params }: Props) {
     {page?.points && <div className="info-grid">{page.points.map((point) => <article className="info-card" id={point === "Our mission" ? "mission" : point === "Governance and transparency" ? "governance" : undefined} key={point}><span className="card-icon" aria-hidden="true">✳</span><h2>{point}</h2><p>{path === "faq" ? "For personal guidance, please contact the C21 team." : "Learn more by contacting the foundation."}</p></article>)}</div>}
     {withForm && <div className="form-layout"><div><h2>{path === "volunteer" ? "Volunteer enquiry" : path === "partner" ? "Partnership enquiry" : "Send us a message"}</h2><p>We will use your details only to respond to your request. Please avoid sharing sensitive personal or medical information.</p></div><ContactForm kind={path === "volunteer" ? "volunteer" : "inquiry"} /></div>}
     {path === "stories" && <Link className="button button-primary" href="/contact">Share a story</Link>}
+    <PublishedSections route={`/${path}`} />
   </main></SiteFrame>;
 }
