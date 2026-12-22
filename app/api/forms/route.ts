@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { allowRequest, clientAddress } from "@/lib/rate-limit";
 import { verifyTurnstile } from "@/lib/turnstile";
+import { sendApplicationConfirmation } from "@/lib/email";
 
 export const runtime = "nodejs";
 
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
 
   const supabase = createSupabaseAdminClient();
   if (!supabase) return Response.json({ error: "Enquiry delivery is not configured. Please contact C21 directly." }, { status: 503 });
-  const { error } = await supabase.rpc("record_public_form", {
+  const { data: formId, error } = await supabase.rpc("record_public_form", {
     p_kind: parsed.data.kind,
     p_name: parsed.data.name,
     p_email: parsed.data.email,
@@ -47,5 +48,32 @@ export async function POST(request: Request) {
     p_event_slug: parsed.data.eventSlug ?? null,
   });
   if (error) return Response.json({ error: "We could not save your enquiry. Please try again later." }, { status: 503 });
-  return Response.json({ ok: true }, { status: 201 });
+  let emailStatus: "queued" | "sent" | "failed" = "queued";
+  if (process.env.RESEND_API_KEY && process.env.C21_RECEIPT_FROM && process.env.NEXT_PUBLIC_SITE_URL) {
+    const { data: emailJob, error: jobError } = await supabase.from("email_jobs")
+      .select("id").eq("entity_id", formId).eq("job_type", "application_confirmation").maybeSingle();
+    if (!jobError && emailJob) {
+      const { data: claimed, error: claimError } = await supabase.rpc("claim_email_job", { p_job_id: emailJob.id });
+      const job = Array.isArray(claimed) ? claimed[0] as { id: string; recipient: string; payload: { name?: string; kind?: string } } | undefined : undefined;
+      if (!claimError && job?.recipient) {
+        let delivered = false;
+        try {
+          delivered = await sendApplicationConfirmation(
+            job.recipient,
+            job.payload?.name ?? "there",
+            job.payload?.kind ?? "inquiry",
+            process.env.NEXT_PUBLIC_SITE_URL,
+            job.id,
+          );
+        } catch { delivered = false; }
+        const { error: finishError } = await supabase.rpc("finish_email_job", {
+          p_job_id: job.id,
+          p_sent: delivered,
+          p_error: delivered ? null : "Transactional email provider did not accept the message.",
+        });
+        if (!finishError) emailStatus = delivered ? "sent" : "failed";
+      }
+    }
+  }
+  return Response.json({ ok: true, emailStatus }, { status: 201 });
 }

@@ -10,16 +10,3 @@ export const pageCopy: Record<string, { title: string; eyebrow: string; descript
   accessibility: { title: "Accessibility", eyebrow: "Access for everyone", description: "We aim to make this website usable with keyboard navigation, assistive technology and responsive text. Please contact us if you encounter a barrier." },
   safeguarding: { title: "Safeguarding", eyebrow: "Safety and dignity", description: "C21 is committed to treating every person with dignity and protecting children and adults at risk. This website does not collect sensitive health details through general enquiries.", points: ["Seek guardian permission before sharing a child’s personal story or image", "Report a safeguarding concern through C21’s approved safeguarding channel", "Safeguarding procedures require formal owner approval before publication"] },
 };
-
-export const designSheetPrograms = [
-  { slug: "inclusive-learning-support", title: "Inclusive Learning Support", category: "Inclusive education" },
-  { slug: "therapy-and-development", title: "Therapy & Development", category: "Health & therapy" },
-  { slug: "family-support-sessions", title: "Family Support Sessions", category: "Family support" },
-].map((program) => ({
-  ...program,
-  summary: "Programme details, eligibility and current availability must be confirmed by C21.",
-  description: "This programme label appears in the owner-approved UI design sheet. Contact C21 to confirm whether it is currently offered and to request verified details.",
-  availability: "To be confirmed",
-}));
-
-export const adminSections = ["Pages", "Programmes", "Events", "Stories", "Resources", "Media", "Donation tiers", "Enrolments", "Donors", "Consent", "Email templates", "Audit logs", "Roles & access"];
