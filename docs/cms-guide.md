@@ -53,6 +53,10 @@ The application database contract is checked into `app/lib/database.types.ts`. T
 - New section slots open in the editor pre-filled with approved starting copy (see `docs/copy-audit.md`). Nothing is published until an editor saves and publishes it; media and consent rules are unchanged.
 - The interactive header reads `app/lib/nav-links.ts` (Home, About, Contact, Volunteer, Projects, Articles, FAQ, Donate), the same list as the `header_nav` default. Publishing a `site-header` section does not yet change the live header; see the parity note in `docs/copy-audit.md`.
 
+## Standard footer and newsletter
+
+The public footer keeps the required Explore and Get Involved links in place. Published footer links are retained as additional links, the CMS `tagline` remains editable, and the Stay Connected column includes the public newsletter opt-in. Newsletter delivery uses Resend's Contacts API only when the server has `RESEND_API_KEY` and `RESEND_AUDIENCE_ID`; it validates same-origin requests, email consent, a honeypot and a per-client rate limit. No database migration or newsletter subscriber table is used. Optional Tawk.to chat is loaded on public pages only after chat consent, with the public property and widget IDs configured as `NEXT_PUBLIC_TAWK_PROPERTY_ID` and `NEXT_PUBLIC_TAWK_WIDGET_ID`.
+
 ## Live content, revision history and restore
 
 - Each slot in `/admin/sections` has a "Live now / built-in" panel showing exactly what the public route renders (published content, built-in fallback, or none).

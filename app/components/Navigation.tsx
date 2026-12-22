@@ -23,7 +23,6 @@ export function Navigation() {
 
   return (
     <header className="site-header">
-      <a className="skip-link" href="#main">Skip to main content</a>
       <nav className="nav-shell" aria-label="Main navigation">
         <Link href="/" className="brand-link" aria-label="C21 home"><Brand /></Link>
         <div className="desktop-nav">

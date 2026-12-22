@@ -1,16 +1,40 @@
 import Link from "next/link";
 import { Brand } from "./Brand";
+import { NewsletterForm } from "./NewsletterForm";
+import { PrivacySettingsButton } from "./SettingsControls";
 import { parseSectionContent, sectionDefaults } from "@/lib/cms-sections";
 import { getPublishedSections } from "@/lib/public-content";
 
 export async function Footer() {
   const published = (await getPublishedSections("*")).find((section) => section.type === "footer");
   const footer = (published ? parseSectionContent("footer", published.content).content : sectionDefaults.footer) as typeof sectionDefaults.footer;
+  const explore = [
+    { label: "Home", href: "/" }, { label: "About", href: "/about" }, { label: "Projects", href: "/programs" },
+    { label: "Articles", href: "/stories" }, { label: "Resources", href: "/resources" },
+  ];
+  const getInvolved = [
+    { label: "Volunteer", href: "/volunteer" }, { label: "Donate", href: "/donate" },
+    { label: "FAQ", href: "/faq" }, { label: "Contact", href: "/contact" },
+  ];
+  const extras = (required: typeof explore, configured: typeof footer.columns[number] | undefined) =>
+    configured?.links.filter((item) => !required.some((link) => link.href === item.href && link.label === item.label)) ?? [];
   return <footer className="site-footer">
     <div className="footer-main">
-      <div className="footer-about"><Link href="/" aria-label="C21 home"><Brand /></Link><p>{footer.tagline}</p></div>
-      {footer.columns.map((column) => <div key={column.heading}><h2>{column.heading}</h2>{column.links.map((link) => link.href.startsWith("/") ? <Link key={link.href + link.label} href={link.href}>{link.label}</Link> : <a key={link.href + link.label} href={link.href} rel="noopener noreferrer">{link.label}</a>)}</div>)}
+      <div className="footer-about">
+        <Link href="/" aria-label="C21 home"><Brand /></Link>
+        <p>{footer.tagline}</p>
+        <p>Join us in our mission to empower individuals with Down syndrome and promote acceptance, understanding, and love.</p>
+        <p className="safeguarding-note">Stories and images are shared only with appropriate documented consent and, where relevant, guardian consent.</p>
+      </div>
+      <div><h2>Explore</h2>{[...explore, ...extras(explore, footer.columns[0])].map((link) => <Link key={link.href + link.label} href={link.href}>{link.label}</Link>)}</div>
+      <div><h2>Get Involved</h2>{[...getInvolved, ...extras(getInvolved, footer.columns[1])].map((link) => <Link key={link.href + link.label} href={link.href}>{link.label}</Link>)}</div>
+      <div className="footer-newsletter"><h2>Stay Connected</h2><p>Get C21 updates by email.</p><NewsletterForm /></div>
     </div>
-    <div className="footer-bottom"><span>© {new Date().getFullYear()} C21 Down Syndrome Care Foundation</span><Link href="/admin">Administration</Link></div>
+    <div className="footer-bottom">
+      <nav className="footer-policy-links" aria-label="Privacy and legal">
+        <Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link><PrivacySettingsButton />
+      </nav>
+      <span>© {new Date().getFullYear()} C21 Down Syndrome Care Foundation</span>
+    </div>
   </footer>;
 }
