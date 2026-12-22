@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { navCta, primaryNavLinks } from "./nav-links";
 
 export const sectionTypes = ["header_nav", "hero", "content_block", "media_gallery", "cta", "faq", "footer"] as const;
 export type SectionType = (typeof sectionTypes)[number];
@@ -27,8 +28,8 @@ const emptyLink = { label: "", href: "" };
 // Fallbacks never invent facts: text-bearing defaults are empty so built-in page copy is used, while nav/footer mirror the existing site frame.
 export const sectionDefaults: { [T in SectionType]: SectionContent<T> } = {
   header_nav: {
-    links: [{ label: "About", href: "/about" }, { label: "Programs", href: "/programs" }, { label: "Stories", href: "/stories" }, { label: "Events", href: "/events" }, { label: "Resources", href: "/resources" }, { label: "Contact", href: "/contact" }],
-    ctaLabel: "Donate", ctaHref: "/donate",
+    links: primaryNavLinks.map((item) => ({ ...item })),
+    ctaLabel: navCta.label, ctaHref: navCta.href,
   },
   hero: { eyebrow: "", title: "", description: "", primaryCta: emptyLink, secondaryCta: emptyLink, mediaAssetId: "" },
   content_block: { heading: "", body: "" },
@@ -38,7 +39,7 @@ export const sectionDefaults: { [T in SectionType]: SectionContent<T> } = {
   footer: {
     tagline: "Every ability deserves opportunity.",
     columns: [
-      { heading: "Explore", links: [{ label: "About", href: "/about" }, { label: "Programs", href: "/programs" }, { label: "Stories", href: "/stories" }, { label: "Events", href: "/events" }] },
+      { heading: "Explore", links: [{ label: "About", href: "/about" }, { label: "Programs", href: "/programs" }, { label: "Stories", href: "/stories" }, { label: "Events", href: "/events" }, { label: "Resources", href: "/resources" }] },
       { heading: "Get involved", links: [{ label: "Volunteer", href: "/volunteer" }, { label: "Partner with us", href: "/partner" }, { label: "Donate", href: "/donate" }, { label: "Contact", href: "/contact" }] },
       { heading: "Policies", links: [{ label: "Privacy notice", href: "/privacy" }, { label: "Terms", href: "/terms" }, { label: "Accessibility", href: "/accessibility" }, { label: "Safeguarding", href: "/safeguarding" }] },
     ],
@@ -78,6 +79,34 @@ export const sectionRegistry: readonly SectionSlot[] = [
 
 export function findSlot(route: string, key: string): SectionSlot | undefined {
   return sectionRegistry.find((slot) => slot.route === route && slot.key === key);
+}
+
+const heroSeed = (fields: Partial<SectionContent<"hero">>): SectionContent<"hero"> => ({ ...structuredClone(sectionDefaults.hero), ...fields });
+
+// Editor starting drafts only: they are never published automatically and are never used as public fallbacks.
+// Sourced from the legacy site and cleaned of typos; see docs/copy-audit.md. Held blocks (testimonials, volunteer bios, figures) are deliberately absent.
+const slotSeeds: Record<string, SectionContent> = {
+  "/|hero": heroSeed({ title: "We rise by lifting others", description: "Join the movement for compassionate inclusion." }),
+  "/|highlights": { heading: "Change the world", body: "Join us in our mission to empower individuals with Down syndrome and promote acceptance, understanding, and love." },
+  "/about|hero": heroSeed({ title: "About us", description: "We are a nonprofit organization dedicated to uplifting individuals with Down syndrome through education, advocacy, and community support." }),
+  "/about|story": {
+    heading: "Empowering every voice | Chromosome 21 Down Syndrome Care",
+    body: [
+      "We are a nonprofit organization dedicated to uplifting individuals with Down syndrome through education, advocacy, and community support.",
+      "At Chromosome 21 Down Syndrome Care, we believe that every person deserves dignity, opportunity, and a voice that is heard. Our mission is to foster inclusion, celebrate abilities, and build a world where differences are embraced, not just accepted.",
+      "Through outreach programs, family support, and awareness campaigns, we stand beside individuals with Down syndrome and their families, amplifying their strengths and advocating for their rights.",
+      "Whether you are a parent, educator, ally, or advocate, there is a place for you here.",
+    ].join("\n\n"),
+  },
+  "/contact|hero": heroSeed({ title: "Contact us today" }),
+  "/volunteer|hero": heroSeed({ title: "Volunteer with us", description: "Join us in making a difference! Fill out the form below to express your interest in volunteering with us." }),
+  "/faq|hero": heroSeed({ title: "Frequently asked questions", description: "Get clarity on how to volunteer, donate, or partner with us." }),
+  "/donate|support-cta": { heading: "Make a difference", body: "Your generous donation helps us continue our mission and create positive change.", buttonLabel: "", buttonHref: "" },
+  "/get-involved|cta": { heading: "Join us in creating a more inclusive tomorrow", body: "", buttonLabel: "Volunteer", buttonHref: "/volunteer" },
+};
+
+export function getSlotSeed(slot: Pick<SectionSlot, "route" | "key" | "type">): SectionContent {
+  return structuredClone(slotSeeds[`${slot.route}|${slot.key}`] ?? sectionDefaults[slot.type]);
 }
 
 export type ParsedSection = { content: SectionContent; usedFallback: boolean };

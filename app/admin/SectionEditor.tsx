@@ -2,7 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { SectionView, type SectionMedia } from "@/components/SectionView";
-import { parseSectionContent, sectionSchemas, type SectionContent, type SectionSlot } from "@/lib/cms-sections";
+import { getSlotSeed, parseSectionContent, sectionSchemas, type SectionContent, type SectionSlot } from "@/lib/cms-sections";
 import {
   publishSectionAction, reorderSectionsAction, rollbackSectionAction, saveSection, type SectionActionState,
 } from "./section-actions";
@@ -25,7 +25,7 @@ export function SectionEditor({ slot, sectionId, draft, published, snapshots, as
   slot: SectionSlot; sectionId: string | null; draft: unknown; published: unknown | null; snapshots: SnapshotOption[];
   assets: AssetOption[]; canEdit: boolean; moveUp: string | null; moveDown: string | null;
 }) {
-  const initialContent = useMemo(() => parseSectionContent(slot.type, draft).content as Record<string, unknown>, [slot.type, draft]);
+  const initialContent = useMemo(() => (draft == null ? getSlotSeed(slot) : parseSectionContent(slot.type, draft).content) as Record<string, unknown>, [slot, draft]);
   const [content, setContent] = useState<Record<string, unknown>>(initialContent);
   const [jsonErrors, setJsonErrors] = useState<Record<string, string>>({});
   const [width, setWidth] = useState<number>(375);

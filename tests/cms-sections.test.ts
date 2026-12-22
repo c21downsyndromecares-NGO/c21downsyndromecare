@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extractMediaIds, findSlot, parseSectionContent, sectionDefaults, sectionRegistry, sectionTypes, validateSectionContent } from "../app/lib/cms-sections";
+import { extractMediaIds, findSlot, getSlotSeed, parseSectionContent, sectionDefaults, sectionRegistry, sectionTypes, validateSectionContent } from "../app/lib/cms-sections";
 import {
   publishSection, reorderSections, rollbackSection, saveSectionDraft, unpublishSection,
   type SectionDeps, type SectionRow, type SnapshotRow,
@@ -163,4 +163,12 @@ test("reordering updates positions, rejects unsaved or duplicate sections and is
   assert.equal((await reorderSections(deps, "/", ["faq", "faq"])).ok, false);
   assert.equal((await reorderSections(deps, "/", ["gallery"])).ok, false);
   assert.ok(state.audits.some((entry) => entry.action === "section.reorder"));
+});
+
+test("every registry slot seed validates and header nav defaults match the interactive navigation order", async () => {
+  for (const slot of sectionRegistry) assert.equal(validateSectionContent(slot.type, getSlotSeed(slot)).ok, true, `${slot.route}|${slot.key}`);
+  const { primaryNavLinks } = await import("../app/lib/nav-links");
+  assert.deepEqual(primaryNavLinks.map((item) => item.label), ["Home", "About", "Contact", "Volunteer", "Projects", "Articles", "FAQ"]);
+  assert.deepEqual(sectionDefaults.header_nav.links, primaryNavLinks.map((item) => ({ ...item })));
+  assert.equal(sectionDefaults.header_nav.ctaLabel, "Donate");
 });
