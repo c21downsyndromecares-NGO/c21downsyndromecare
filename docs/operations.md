@@ -6,15 +6,15 @@ Create independent C21 development, staging and production credentials for Supab
 
 ## Supabase project and migrations
 
-The repository has two versioned migrations: `202612220001_c21_initial_schema.sql` (merged baseline) and `202612220002_c21_cms_media_settings.sql` (new additive CMS/media/subscription changes). Their remote application state is **unknown**. During initial inspection, this coding environment did not expose a project reference, database URL, Supabase CLI, connection variables or database query integration; repository Actions secret-name access was denied. The migration workflow below is now configured but has not run. Do not interpret the owner's GitHub connection notice as proof that either migration ran.
+The repository has two versioned migrations: `202612220001_c21_initial_schema.sql` (merged baseline) and `202612220002_c21_cms_media_settings.sql` (new additive CMS/media/subscription changes). Their remote application state is **unknown**. This coding environment did not expose the remote project or database for verification. Do not interpret GitHub workflow configuration or connection status as proof that either migration ran.
 
-The `.github/workflows/supabase-migrations.yml` workflow applies pending migrations on pushes to `main` that change `supabase/migrations/**`, and supports manual dispatch from `main`. It links to the project identified by the `SUPABASE_PROJECT_ID` GitHub Actions secret, using `SUPABASE_DB_PASSWORD` and `SUPABASE_ACCESS_TOKEN`. Configure these secrets only after confirming the target project and its environment. A successful workflow applies all pending migrations in that linked project; review migration files and confirm backup and rollback readiness before merging or manually dispatching.
+The `.github/workflows/supabase-migrations.yml` workflow applies pending migrations on pushes to `main` that change `supabase/migrations/**`, and supports manual dispatch from `main`. It connects through the IPv4 Session Pooler using the `SUPABASE_PROJECT_ID`, `SUPABASE_DB_PASSWORD` and `SUPABASE_POOLER_HOST` GitHub Actions secrets. Set `SUPABASE_POOLER_HOST` to the pooler hostname only, without a scheme or port. Configure secrets only after confirming the target project and its environment. A successful workflow applies all pending migrations in that database; review migration files and confirm backup and rollback readiness before merging or manually dispatching.
 
 Before applying either migration, the C21 project owner must:
 
 1. Confirm the exact Supabase project reference and whether it is development/preview or production.
 2. Inspect the database's migration history and current schema via the authorised Supabase dashboard/CLI. Compare existing tables, functions, policies and storage buckets against both migrations; do not reset or delete data.
-3. Confirm no manual/automated GitHub integration will apply the migration unexpectedly on merge. The repository currently contains no `.github/workflows` migration workflow.
+3. Confirm the GitHub Actions secrets target the intended environment and understand that migration changes on `main` invoke the automated database push.
 4. Review the SQL, create a verified backup for any populated database, and apply first only to an isolated development/preview database.
 5. Regenerate and review TypeScript types from that exact schema, then run the integration/RLS suite using dedicated test accounts. Record exact project environment, migration versions and results.
 
