@@ -21,6 +21,7 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { PORT: String(port) },
+    // E2E_ADMIN_FIXTURE enables the static /admin/layout-check page so the signed-in admin shell can be measured without credentials.
+    env: { PORT: String(port), E2E_ADMIN_FIXTURE: "1" },
   },
 });

@@ -5,7 +5,8 @@ import { mediaManageRoles, roleCanAccess } from "@/lib/admin-cms";
 import { evaluateMediaPublication, type ConsentSummary } from "@/lib/media-service";
 import { globalRoute, publicRoutes, sectionRegistry } from "@/lib/cms-sections";
 import { AdminShell } from "../AdminShell";
-import { SectionEditor, type AssetOption } from "../SectionEditor";
+import { describeContent, describeLive } from "@/lib/live-content";
+import { SectionEditor, type AssetOption, type HistoryEntry } from "../SectionEditor";
 
 export const metadata = { title: "Site sections" };
 export const dynamic = "force-dynamic";
@@ -42,12 +43,21 @@ export default async function SectionsPage({ searchParams }: Props) {
   const draftByKey = new Map((drafts ?? []).map((row) => [`${row.route}|${row.section_key}`, row]));
   const slots = sectionRegistry.filter((slot) => slot.route === route || slot.route === globalRoute);
   const savedKeys = (drafts ?? []).filter((row) => row.route === route).sort((a, b) => a.position - b.position).map((row) => row.section_key);
-  const snapshotsBySection = new Map<string, { id: string; created_at: string }[]>();
-  const sectionIds = (drafts ?? []).map((row) => row.id);
-  if (sectionIds.length) {
-    const { data: snapshots } = await supabase.from("cms_section_snapshots").select("id,section_id,created_at").in("section_id", sectionIds).order("created_at", { ascending: false }).limit(200);
-    for (const snapshot of snapshots ?? []) snapshotsBySection.set(snapshot.section_id, [...(snapshotsBySection.get(snapshot.section_id) ?? []), snapshot].slice(0, 10));
-  }
+  const historyBySection = new Map<string, HistoryEntry[]>();
+  const historyFallback = { used: false };
+  const summarise = (content: unknown) => describeContent(content).slice(0, 2).map((field) => `${field.label}: ${field.value}`.slice(0, 120)).join(" · ");
+  await Promise.all((drafts ?? []).map(async (row) => {
+    const { data, error } = await supabase.rpc("list_cms_section_history", { p_section_id: row.id });
+    if (!error && data) {
+      historyBySection.set(row.id, (data as { id: string; created_at: string; reason: string; actor_label: string | null; is_live: boolean; content: unknown }[]).map((entry) => ({ id: entry.id, created_at: entry.created_at, reason: entry.reason, actor: entry.actor_label, isLive: entry.is_live, summary: summarise(entry.content) })));
+      return;
+    }
+    // Migration 202612220005 not applied yet: fall back to the snapshot table without actors or live markers.
+    historyFallback.used = true;
+    const { data: snapshots } = await supabase.from("cms_section_snapshots").select("id,created_at,reason,content").eq("section_id", row.id).order("created_at", { ascending: false }).limit(20);
+    historyBySection.set(row.id, (snapshots ?? []).map((snapshot) => ({ id: snapshot.id, created_at: snapshot.created_at, reason: snapshot.reason, actor: null, isLive: false, summary: summarise(snapshot.content) })));
+  }));
+  const historyNote = historyFallback.used ? "Actor names and the live marker need migration 202612220005. Restore is unavailable until it is applied." : null;
   const swap = (key: string, delta: number) => {
     const index = savedKeys.indexOf(key);
     const target = index + delta;
@@ -69,7 +79,7 @@ export default async function SectionsPage({ searchParams }: Props) {
       {slots.map((slot) => {
         const row = draftByKey.get(`${slot.route}|${slot.key}`);
         return <SectionEditor key={`${slot.route}|${slot.key}`} slot={slot} sectionId={row?.id ?? null} draft={row?.content ?? null}
-          published={row ? publishedById.get(row.id) ?? null : null} snapshots={row ? snapshotsBySection.get(row.id) ?? [] : []}
+          published={row ? publishedById.get(row.id) ?? null : null} live={describeLive(slot, row ? publishedById.get(row.id) ?? null : null)} history={row ? historyBySection.get(row.id) ?? [] : []} historyNote={historyNote}
           assets={assets} canEdit={canEdit} moveUp={slot.route === route ? swap(slot.key, -1) : null} moveDown={slot.route === route ? swap(slot.key, 1) : null} />;
       })}
     </div>

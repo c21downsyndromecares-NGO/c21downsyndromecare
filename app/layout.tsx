@@ -7,7 +7,6 @@ export const metadata: Metadata = {
   title: { default: "C21 Down Syndrome Care Foundation", template: "%s | C21 Down Syndrome Care Foundation" },
   description: "Every ability deserves opportunity. Learn about C21 Down Syndrome Care Foundation, inclusive programmes and ways to get involved.",
   robots: { index: true, follow: true },
-  icons: { icon: "/c21-logo.png" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

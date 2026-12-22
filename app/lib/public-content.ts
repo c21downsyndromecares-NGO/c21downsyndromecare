@@ -184,3 +184,9 @@ export async function getPublishedSections(route: string): Promise<PublishedSect
   }
   return sections;
 }
+
+// Published hero overrides for page templates; empty fields keep the built-in copy.
+export async function getHeroOverride(route: string): Promise<{ title: string; description: string }> {
+  const hero = (await getPublishedSections(route)).find((section) => section.key === "hero" && section.type === "hero")?.content as { title?: string; description?: string } | undefined;
+  return { title: hero?.title ?? "", description: hero?.description ?? "" };
+}
