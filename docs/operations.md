@@ -6,7 +6,9 @@ Create independent C21 development, staging and production credentials for Supab
 
 ## Supabase project and migrations
 
-The repository has two versioned migrations: `202612220001_c21_initial_schema.sql` (merged baseline) and `202612220002_c21_cms_media_settings.sql` (new additive CMS/media/subscription changes). Their remote application state is **unknown**. This coding environment did not expose a project reference, database URL, Supabase CLI, connection variables, GitHub Actions deployment workflow or database query integration; repository Actions secret-name access was denied. Do not interpret the owner's GitHub connection notice as proof that either migration ran.
+The repository has two versioned migrations: `202612220001_c21_initial_schema.sql` (merged baseline) and `202612220002_c21_cms_media_settings.sql` (new additive CMS/media/subscription changes). Their remote application state is **unknown**. During initial inspection, this coding environment did not expose a project reference, database URL, Supabase CLI, connection variables or database query integration; repository Actions secret-name access was denied. The migration workflow below is now configured but has not run. Do not interpret the owner's GitHub connection notice as proof that either migration ran.
+
+The `.github/workflows/supabase-migrations.yml` workflow applies pending migrations on pushes to `main` that change `supabase/migrations/**`, and supports manual dispatch from `main`. It links to the project identified by the `SUPABASE_PROJECT_ID` GitHub Actions secret, using `SUPABASE_DB_PASSWORD` and `SUPABASE_ACCESS_TOKEN`. Configure these secrets only after confirming the target project and its environment. A successful workflow applies all pending migrations in that linked project; review migration files and confirm backup and rollback readiness before merging or manually dispatching.
 
 Before applying either migration, the C21 project owner must:
 
