@@ -45,6 +45,9 @@ export type Database = {
       webhook_events: Table<IdRow & { provider: string; payload_hash: string; event_type: string; provider_reference: string; received_at: string }>;
       email_jobs: Table<IdRow & { donation_id: string | null; entity_type: string | null; entity_id: string | null; recipient: string | null; payload: Json; job_type: string; idempotency_key: string; status: string; attempts: number; max_attempts: number; last_error: string | null; sent_at: string | null }>;
       audit_logs: Table<{ id: string; actor_id: string | null; action: string; table_name: string; record_id: string | null; created_at: string; details: Json }>;
+      cms_site_sections: Table<IdRow & { route: string; section_key: string; section_type: string; position: number; content: Json; updated_by: string | null }>;
+      cms_published_sections: Table<{ section_id: string; route: string; section_key: string; section_type: string; position: number; content: Json; published_by: string | null; published_at: string }>;
+      cms_section_snapshots: Table<IdRow & { section_id: string; content: Json; position: number; reason: string; created_by: string | null }>;
       email_templates: Table<IdRow & { template_key: string; subject: string; body: string; enabled: boolean; created_by: string | null; updated_by: string | null }>;
       site_settings: Table<IdRow & { setting_key: string; value: Json; status: string; created_by: string | null; updated_by: string | null }>;
     };
@@ -61,6 +64,9 @@ export type Database = {
       claim_email_job: { Args: { p_job_id: string }; Returns: { id: string; job_type: string; recipient: string; payload: Json }[] };
       finish_email_job: { Args: { p_job_id: string; p_sent: boolean; p_error?: string | null }; Returns: boolean };
       claim_donation_receipt: { Args: { p_reference: string }; Returns: { job_id: string; email: string; amount_kobo: number }[] };
+      publish_cms_section: { Args: { p_section_id: string }; Returns: undefined };
+      unpublish_cms_section: { Args: { p_section_id: string }; Returns: undefined };
+      rollback_cms_section: { Args: { p_snapshot_id: string }; Returns: string };
       record_admin_audit: { Args: { p_action: string; p_table_name: string; p_record_id: string | null; p_details?: Json }; Returns: string };
       finalize_subscription_cancellation: { Args: { p_subscription_id: string; p_actor_id: string; p_actor_kind: string }; Returns: { changed: boolean; job_enqueued: boolean }[] };
       media_object_is_published: { Args: { object_name: string }; Returns: boolean };

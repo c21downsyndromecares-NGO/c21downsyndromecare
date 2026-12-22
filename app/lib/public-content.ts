@@ -1,3 +1,5 @@
+import type { SectionMedia } from "@/components/SectionView";
+import { extractMediaIds, parseSectionContent, sectionTypes, type SectionContent, type SectionType } from "@/lib/cms-sections";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type ProgramRecord = { slug: string; title: string; summary: string; description: string; category: string; availability: string; featured: boolean };
@@ -148,4 +150,37 @@ export async function listMonthlyPlans(): Promise<DonationPlan[]> {
     .eq("enabled", true).eq("interval", "monthly").order("amount_kobo");
   if (error) throw new Error("Monthly giving plans could not be loaded.");
   return (data ?? []).map((plan) => ({ ...plan, interval: "monthly" }));
+}
+
+export type PublishedSection = { key: string; type: SectionType; content: SectionContent; media: Record<string, SectionMedia> };
+
+// Returns validated published sections for a route plus the global header/footer. Invalid or unavailable content
+// is skipped so built-in defaults render instead; unconsented images never resolve through get_published_media.
+export async function getPublishedSections(route: string): Promise<PublishedSection[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("cms_published_sections")
+    .select("section_key,section_type,content,position").in("route", [route, "*"]).order("position");
+  if (error || !data) return [];
+  const sections: PublishedSection[] = [];
+  for (const row of data) {
+    const type = row.section_type as SectionType;
+    if (!sectionTypes.includes(type)) continue;
+    const parsed = parseSectionContent(type, row.content);
+    if (parsed.usedFallback) continue;
+    sections.push({ key: row.section_key, type, content: parsed.content, media: {} });
+  }
+  const ids = [...new Set(sections.flatMap((section) => extractMediaIds(section.content)))];
+  if (ids.length) {
+    const { data: assets } = await supabase.rpc("get_published_media", { p_media_ids: ids });
+    const resolved = new Map<string, SectionMedia>();
+    for (const asset of assets ?? []) {
+      const { data: signed } = await supabase.storage.from("c21-media").createSignedUrl(asset.storage_path, 86400);
+      if (signed?.signedUrl) resolved.set(asset.id, { url: signed.signedUrl, alt: asset.alt_text, decorative: asset.decorative, caption: asset.caption });
+    }
+    for (const section of sections) {
+      for (const id of extractMediaIds(section.content)) { const media = resolved.get(id); if (media) section.media[id] = media; }
+    }
+  }
+  return sections;
 }

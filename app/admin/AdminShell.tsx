@@ -11,6 +11,7 @@ export function AdminShell({ children, email, role }: { children: React.ReactNod
       <p>Content management · {role}</p>
       <nav aria-label="Administration">
         <Link href="/admin">Dashboard</Link>
+        {["owner", "admin", "editor", "reviewer"].includes(role) && <Link href="/admin/sections">Site sections</Link>}
         {modules.map((module) => <Link href={`/admin/${module.id}`} key={module.id}>{module.title}</Link>)}
       </nav>
       <Link href="/">← View website</Link>

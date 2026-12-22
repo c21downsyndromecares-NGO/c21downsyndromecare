@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { z } from "zod";
 import { SiteFrame } from "@/components/SiteFrame";
-import { getPublishedSetting, listFeaturedEvents, listFeaturedStories } from "@/lib/public-content";
+import { PublishedSections } from "@/components/PublishedSections";
+import { getPublishedSections, getPublishedSetting, listFeaturedEvents, listFeaturedStories } from "@/lib/public-content";
 
 const homepageSettingsSchema = z.object({
   heroTitle: z.string().max(160).optional(),
@@ -19,14 +20,15 @@ const homepageSettingsSchema = z.object({
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [stories, events, rawSettings] = await Promise.all([listFeaturedStories(), listFeaturedEvents(), getPublishedSetting("homepage")]);
+  const [stories, events, rawSettings, sections] = await Promise.all([listFeaturedStories(), listFeaturedEvents(), getPublishedSetting("homepage"), getPublishedSections("/")]);
+  const heroSection = sections.find((section) => section.key === "hero" && section.type === "hero")?.content as { title: string; description: string } | undefined;
   const parsedSettings = rawSettings == null ? null : homepageSettingsSchema.safeParse(rawSettings);
   if (parsedSettings && !parsedSettings.success) throw new Error("The published homepage setting has invalid content; an administrator must review it.");
   const settings = parsedSettings?.success ? parsedSettings.data : {};
   return <SiteFrame>
     <main id="main">
       <section className="hero-section">
-        <div className="hero-copy"><p className="eyebrow">C21 Down Syndrome Care Foundation</p><h1>{settings.heroTitle ?? "Chromosome 21 Down Syndrome Care Foundation"}</h1><p className="lead">{settings.heroDescription ?? "Published information about C21 and its work will appear here."}</p><div className="button-row"><Link className="button button-primary" href="/programs">Explore our programs <span aria-hidden="true">→</span></Link><Link className="button button-outline" href="/about">About C21</Link></div><p className="hero-note">Information is managed and published by C21.</p></div>
+        <div className="hero-copy"><p className="eyebrow">C21 Down Syndrome Care Foundation</p><h1>{heroSection?.title || settings.heroTitle || "Chromosome 21 Down Syndrome Care Foundation"}</h1><p className="lead">{heroSection?.description || settings.heroDescription || "Published information about C21 and its work will appear here."}</p><div className="button-row"><Link className="button button-primary" href="/programs">Explore our programs <span aria-hidden="true">→</span></Link><Link className="button button-outline" href="/about">About C21</Link></div><p className="hero-note">Information is managed and published by C21.</p></div>
         <div className="hero-art" aria-label="Illustrated blue and gold shapes representing connection and inclusion">        <div className="hero-art-circle"><span>Together</span><span>Every ability.<br />Every opportunity.</span></div><div className="hero-art-caption">A community where everyone belongs</div></div>
       </section>
       <section className="section section-focus"><div className="section-heading"><p className="eyebrow">Our mission</p><h2>{settings.missionTitle ?? "C21 information"}</h2><p>{settings.missionDescription ?? "Mission and focus-area details will be published here when confirmed by C21."}</p></div>{settings.focusAreas?.length ? <div className="focus-grid">
@@ -37,6 +39,7 @@ export default async function HomePage() {
       <section className="section section-events"><div className="section-heading section-heading-row"><div><p className="eyebrow">Come together</p><h2>{settings.eventsTitle ?? "Upcoming events"}</h2><p>Events are shown in Africa/Lagos time.</p></div><Link className="text-link" href="/events">View events <span aria-hidden="true">→</span></Link></div>{events.length ? <div className="card-grid">{events.map((item) => <article className="content-card event-card" key={item.slug}><span className="event-date">C21<br />EVENT</span><div><span className="badge">{item.category}</span><h3>{item.title}</h3><p>{item.description}</p>{item.starts_at && <p>{new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(item.starts_at))} WAT</p>}<Link className="text-link" href={`/events/${item.slug}`}>Event details <span aria-hidden="true">→</span></Link></div></article>)}</div> : <p className="empty-state">No featured upcoming events are currently published.</p>}</section>
       <section className="section section-faq"><div><p className="eyebrow">Questions</p><h2>How can we help?</h2><p>Find answers or contact our team if you need more information.</p><Link className="button button-primary" href="/faq">Visit the FAQ</Link></div>{settings.faqItems?.length ? <div className="faq-list">{settings.faqItems.map((item, index) => <details key={`${item.question}-${index}`}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div> : <p className="empty-state">Frequently asked questions will appear when published by C21.</p>}</section>
       <section className="donate-banner"><div><p className="eyebrow">Make a difference</p><h2>Support our mission</h2><p>Your contribution helps C21 continue its inclusion and family-support work.</p></div><Link className="button button-gold" href="/donate">Support C21</Link></section>
+      <PublishedSections route="/" />
     </main>
   </SiteFrame>;
 }
