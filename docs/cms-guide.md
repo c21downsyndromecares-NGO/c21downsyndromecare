@@ -52,3 +52,11 @@ The application database contract is checked into `app/lib/database.types.ts`. T
 
 - New section slots open in the editor pre-filled with approved starting copy (see `docs/copy-audit.md`). Nothing is published until an editor saves and publishes it; media and consent rules are unchanged.
 - The interactive header reads `app/lib/nav-links.ts` (Home, About, Contact, Volunteer, Projects, Articles, FAQ, Donate), the same list as the `header_nav` default. Publishing a `site-header` section does not yet change the live header; see the parity note in `docs/copy-audit.md`.
+
+## Live content, revision history and restore
+
+- Each slot in `/admin/sections` has a "Live now / built-in" panel showing exactly what the public route renders (published content, built-in fallback, or none).
+- "Revision history" lists prior snapshots with timestamp, actor and a Live badge. "Restore as draft" updates the draft; "Restore and publish" runs the consent gate and rolls back if blocked. Every restore writes `audit_logs` (`section.restore`, `section.restore_blocked`).
+- Requires migration `202612220005_c21_section_history.sql` (additive). Without it history falls back to snapshots without actors.
+- Known parity gaps: the interactive header reads `app/lib/nav-links.ts` (a published `header_nav` section is not consumed); hero slots apply title and description only.
+- Favicons are generated from `public/logo512.png` with `npm run favicons:generate` (output in `app/`).

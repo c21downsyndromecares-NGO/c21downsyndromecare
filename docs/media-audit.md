@@ -5,7 +5,7 @@ Generated from the repository scan on baseCommit `f0c9549`. The typed source of 
 ## Findings
 
 - 52 image files, **44 unique assets** (SHA-256 de-duplication). Duplicate groups:
-  - `public/favicon.ico` = `public/logo192.png` = `public/logo512.png` = `src/assets/logo.PNG`
+  - `public/logo192.png` = `public/logo512.png` = `src/assets/logo.PNG`
   - `public/c21-logo.png` = `src/assets/logo/logo.PNG`
   - `src/assets/logo-light-all.PNG` = `src/assets/logo/logo-light-all.PNG`
   - `src/assets/logo-light-text.PNG` = `src/assets/logo/logo-light-text.PNG`

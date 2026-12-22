@@ -2,13 +2,14 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { SectionView, type SectionMedia } from "@/components/SectionView";
+import type { LiveContent } from "@/lib/live-content";
 import { getSlotSeed, parseSectionContent, sectionSchemas, type SectionContent, type SectionSlot } from "@/lib/cms-sections";
 import {
-  publishSectionAction, reorderSectionsAction, rollbackSectionAction, saveSection, type SectionActionState,
+  publishSectionAction, reorderSectionsAction, restoreSectionAction, saveSection, type SectionActionState,
 } from "./section-actions";
 
 export type AssetOption = { id: string; label: string; publishable: boolean; media: SectionMedia | null };
-export type SnapshotOption = { id: string; created_at: string };
+export type HistoryEntry = { id: string; created_at: string; reason: string; actor: string | null; isLive: boolean; summary: string };
 
 const initial: SectionActionState = {};
 const widths = [{ label: "Mobile 375", value: 375 }, { label: "Tablet 768", value: 768 }, { label: "Desktop 1280", value: 1280 }] as const;
@@ -21,8 +22,8 @@ function Status({ state }: { state: SectionActionState }) {
   </>;
 }
 
-export function SectionEditor({ slot, sectionId, draft, published, snapshots, assets, canEdit, moveUp, moveDown }: {
-  slot: SectionSlot; sectionId: string | null; draft: unknown; published: unknown | null; snapshots: SnapshotOption[];
+export function SectionEditor({ slot, sectionId, draft, published, live, history, historyNote, assets, canEdit, moveUp, moveDown }: {
+  slot: SectionSlot; sectionId: string | null; draft: unknown; published: unknown | null; live: LiveContent; history: HistoryEntry[]; historyNote: string | null;
   assets: AssetOption[]; canEdit: boolean; moveUp: string | null; moveDown: string | null;
 }) {
   const initialContent = useMemo(() => (draft == null ? getSlotSeed(slot) : parseSectionContent(slot.type, draft).content) as Record<string, unknown>, [slot, draft]);
@@ -31,7 +32,7 @@ export function SectionEditor({ slot, sectionId, draft, published, snapshots, as
   const [width, setWidth] = useState<number>(375);
   const [saveState, saveAction, savePending] = useActionState(saveSection, initial);
   const [publishState, publishAction, publishPending] = useActionState(publishSectionAction, initial);
-  const [rollbackState, rollbackAction, rollbackPending] = useActionState(rollbackSectionAction, initial);
+  const [restoreState, restoreAction, restorePending] = useActionState(restoreSectionAction, initial);
   const [orderState, orderAction, orderPending] = useActionState(reorderSectionsAction, initial);
 
   const validation = sectionSchemas[slot.type].safeParse(content);
@@ -50,9 +51,14 @@ export function SectionEditor({ slot, sectionId, draft, published, snapshots, as
     } catch { setJsonErrors((current) => ({ ...current, [name]: "Enter valid JSON." })); }
   };
 
-  return <article className="admin-media-card section-card">
+  return <article className="admin-media-card section-card" id={`section-${slot.key}`}>
     <h3>{slot.label} <small>({slot.type.replace("_", " ")})</small></h3>
     <p><span className="badge">{state}</span></p>
+    <details className="live-panel" open={published != null || live.source === "built-in"}>
+      <summary>{live.heading}</summary>
+      {live.fields.length > 0 ? <dl className="live-fields">{live.fields.map((field, index) => <div key={`${field.label}-${index}`}><dt>{field.label}</dt><dd>{field.value.length > 300 ? `${field.value.slice(0, 300)}…` : field.value}</dd></div>)}</dl> : <p className="help">Visitors see nothing for this slot today.</p>}
+      {live.gap && <p className="help">{live.gap}</p>}
+    </details>
     <form action={saveAction}>
       <input type="hidden" name="route" value={slot.route} /><input type="hidden" name="key" value={slot.key} />
       <input type="hidden" name="content" value={JSON.stringify(content)} />
@@ -97,15 +103,26 @@ export function SectionEditor({ slot, sectionId, draft, published, snapshots, as
         {published != null && <button className="button button-outline button-small" name="publish" value="false" disabled={publishPending}>Unpublish</button>}
         {blockedAssets.length > 0 && <p className="help">Publishing is blocked: an image lacks verified consent.</p>}
         <Status state={publishState} /></form>
-      {snapshots.length > 0 && <form action={rollbackAction}>
-        <label htmlFor={`rb-${sectionId}`}>Roll back to snapshot</label>
-        <select id={`rb-${sectionId}`} name="snapshot_id">{snapshots.map((snapshot) => <option key={snapshot.id} value={snapshot.id}>{new Date(snapshot.created_at).toISOString().slice(0, 16).replace("T", " ")} UTC</option>)}</select>
-        <button className="button button-outline button-small" disabled={rollbackPending}>Restore as draft</button><Status state={rollbackState} /></form>}
       <form action={orderAction}><input type="hidden" name="route" value={slot.route} />
         <button className="button button-outline button-small" name="order" value={moveUp ?? ""} disabled={!moveUp || orderPending} aria-label={`Move ${slot.label} up`}>↑ Up</button>
         <button className="button button-outline button-small" name="order" value={moveDown ?? ""} disabled={!moveDown || orderPending} aria-label={`Move ${slot.label} down`}>↓ Down</button>
         <Status state={orderState} /></form>
     </div>}
-    {canEdit && !sectionId && <p className="help">Save a draft to enable publishing, snapshots and reordering.</p>}
+    {sectionId && <details className="history-panel">
+      <summary>Revision history ({history.length})</summary>
+      {historyNote && <p className="help">{historyNote}</p>}
+      {history.length === 0 ? <p className="help">No published revisions yet. A snapshot is stored each time this section is published.</p> : <ol className="history-list">
+        {history.map((entry) => <li key={entry.id}>
+          <p><strong><time dateTime={entry.created_at}>{new Date(entry.created_at).toISOString().slice(0, 16).replace("T", " ")} UTC</time></strong> · {entry.actor ?? "Unknown actor"}{entry.isLive && <> · <span className="badge">Live</span></>}</p>
+          {entry.summary && <p className="help">{entry.summary}</p>}
+          {canEdit && <form action={restoreAction}><input type="hidden" name="snapshot_id" value={entry.id} />
+            <button className="button button-outline button-small" name="publish" value="false" disabled={restorePending}>Restore as draft</button>
+            <button className="button button-gold button-small" name="publish" value="true" disabled={restorePending}>Restore and publish</button></form>}
+        </li>)}
+      </ol>}
+      <Status state={restoreState} />
+      <p className="help">Restoring to draft changes nothing public. Restore and publish re-checks image consent and is refused if consent is missing or withdrawn. Every restore is recorded in the audit log.</p>
+    </details>}
+    {canEdit && !sectionId && <p className="help">Save a draft to enable publishing, revision history and reordering.</p>}
   </article>;
 }

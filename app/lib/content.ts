@@ -10,3 +10,15 @@ export const pageCopy: Record<string, { title: string; eyebrow: string; descript
   accessibility: { title: "Accessibility", eyebrow: "Access for everyone", description: "We aim to make this website usable with keyboard navigation, assistive technology and responsive text. Please contact us if you encounter a barrier." },
   safeguarding: { title: "Safeguarding", eyebrow: "Safety and dignity", description: "C21 is committed to treating every person with dignity and protecting children and adults at risk. This website does not collect sensitive health details through general enquiries.", points: ["Seek guardian permission before sharing a child’s personal story or image", "Report a safeguarding concern through C21’s approved safeguarding channel", "Safeguarding procedures require formal owner approval before publication"] },
 };
+
+// Built-in headings used by pages that have their own templates. Shared so the admin "live now" panel shows exactly what visitors see.
+export const fixedHeroCopy: Record<string, { title: string; description: string }> = {
+  "/": { title: "Chromosome 21 Down Syndrome Care Foundation", description: "Published information about C21 and its work will appear here." },
+  "/programs": { title: "Our programs", description: "Explore C21’s published programme information." },
+  "/resources": { title: "Resources", description: "Accessible educational information published by C21." },
+  "/stories": { title: "Stories", description: "Perspectives from our community, published with consent." },
+  "/events": { title: "Events", description: "Upcoming event dates and times are shown in Africa/Lagos time." },
+  "/faq": { title: "Frequently asked questions", description: "Answers published by C21. Contact the team if you need more information." },
+  "/donate": { title: "Support our mission", description: "Your generosity supports C21’s work. Contributions are processed by Paystack." },
+  "/volunteer": { title: "Volunteer", description: "Share your time and skills to support a more inclusive community. Tell us how you would like to get involved." },
+};

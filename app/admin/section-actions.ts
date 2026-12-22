@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getAdminSession } from "@/lib/admin-auth";
 import { mediaManageRoles, roleCanAccess } from "@/lib/admin-cms";
 import {
-  publishSection, reorderSections, rollbackSection, saveSectionDraft, unpublishSection,
+  publishSection, reorderSections, restoreSection, rollbackSection, saveSectionDraft, unpublishSection,
   type SectionDeps, type SectionResult, type SectionRow, type SnapshotRow,
 } from "@/lib/cms-section-service";
 import type { ConsentSummary, MediaAsset } from "@/lib/media-service";
@@ -57,6 +57,7 @@ function createDeps(session: Session): SectionDeps {
       return (data as SnapshotRow | null) ?? null;
     },
     async rollbackRpc(id) { return !(await supabase.rpc("rollback_cms_section", { p_snapshot_id: id })).error; },
+    async restoreRpc(id, publish) { return !(await supabase.rpc("restore_cms_section", { p_snapshot_id: id, p_publish: publish })).error; },
     async audit(action, id, details) {
       if (!id) return false; // record_admin_audit requires a record id.
       return !(await supabase.rpc("record_admin_audit", { p_action: action, p_table_name: "cms_site_sections", p_record_id: id, p_details: details as never })).error;
@@ -106,4 +107,12 @@ export async function reorderSectionsAction(_previous: SectionActionState, formD
   const route = String(formData.get("route") ?? "");
   const order = String(formData.get("order") ?? "").split(",").filter(Boolean);
   return toState(await reorderSections(createDeps(session), route, order));
+}
+
+export async function restoreSectionAction(_previous: SectionActionState, formData: FormData): Promise<SectionActionState> {
+  const session = await contentSession();
+  const snapshotId = String(formData.get("snapshot_id") ?? "");
+  if (!session) return denied;
+  if (!z.uuid().safeParse(snapshotId).success) return { error: "Choose a snapshot." };
+  return toState(await restoreSection(createDeps(session), snapshotId, formData.get("publish") === "true"));
 }

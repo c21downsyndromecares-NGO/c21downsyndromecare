@@ -11,7 +11,8 @@
     "test": "tsx --test tests/*.test.ts",
     "test:e2e:responsive": "playwright test tests/e2e/responsive.spec.ts",
     "images:convert": "tsx scripts/convert-images.ts",
-    "images:audit": "tsx scripts/convert-images.ts --audit"
+    "images:audit": "tsx scripts/convert-images.ts --audit",
+    "favicons:generate": "tsx scripts/generate-favicons.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

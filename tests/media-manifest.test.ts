@@ -20,7 +20,7 @@ test("manifest files exist and match their recorded SHA-256 prefixes", () => {
 });
 
 test("duplicates are grouped and slots map to registered CMS sections", () => {
-  assert.ok(duplicateGroups().some((group) => group.files.includes("public/favicon.ico") && group.files.includes("public/logo512.png")));
+  assert.ok(duplicateGroups().some((group) => group.files.includes("public/logo192.png") && group.files.includes("public/logo512.png")));
   for (const slot of mediaSlots) {
     assert.ok(findAsset(slot.assetHash), `${slot.id} asset`);
     assert.match(slot.aspectRatio, /^\d+ \/ \d+$/);

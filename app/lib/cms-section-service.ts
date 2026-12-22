@@ -16,6 +16,7 @@ export type SectionDeps = {
   unpublishRpc(id: string): Promise<boolean>;
   getSnapshot(id: string): Promise<SnapshotRow | null>;
   rollbackRpc(snapshotId: string): Promise<boolean>;
+  restoreRpc(snapshotId: string, publish: boolean): Promise<boolean>;
   audit(action: string, id: string | null, details: Record<string, unknown>): Promise<boolean>;
 };
 
@@ -98,4 +99,26 @@ export async function rollbackSection(deps: SectionDeps, snapshotId: string): Pr
   if (!validated.ok) return { ok: false, error: "The snapshot no longer matches the current section schema." };
   if (!(await deps.rollbackRpc(snapshotId))) return { ok: false, error: "The snapshot could not be restored." };
   return { ok: true, message: "Snapshot restored as a draft. Publish again to make it public; consent is re-verified." };
+}
+
+// Restores a snapshot into the draft, optionally publishing it. Publishing re-checks consent here and again in the
+// database; restore_cms_section runs both steps in one transaction, so a blocked publish leaves the draft untouched.
+export async function restoreSection(deps: SectionDeps, snapshotId: string, publish: boolean): Promise<SectionResult> {
+  const snapshot = await deps.getSnapshot(snapshotId);
+  if (!snapshot) return { ok: false, error: "The snapshot was not found." };
+  const section = await deps.getSection(snapshot.section_id);
+  if (!section) return { ok: false, error: "The section was not found." };
+  const validated = validateSectionContent(section.section_type, snapshot.content);
+  if (!validated.ok) return { ok: false, error: "The snapshot no longer matches the current section schema." };
+  if (publish) {
+    const mediaProblem = await checkSectionMedia(deps, validated.content);
+    if (mediaProblem) {
+      await deps.audit("section.restore_blocked", section.id, { route: section.route, section_key: section.section_key, snapshot_id: snapshotId, reason: mediaProblem });
+      return { ok: false, error: mediaProblem };
+    }
+  }
+  if (!(await deps.restoreRpc(snapshotId, publish))) {
+    return { ok: false, error: publish ? "The snapshot was not restored or published. Active publication consent is required for every image." : "The snapshot could not be restored." };
+  }
+  return { ok: true, message: publish ? "Snapshot restored and published. Consent was re-verified." : "Snapshot restored as a draft. Publish it to make it public; consent is re-verified." };
 }

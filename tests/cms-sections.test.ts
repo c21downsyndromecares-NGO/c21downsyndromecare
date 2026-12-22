@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { extractMediaIds, findSlot, getSlotSeed, parseSectionContent, sectionDefaults, sectionRegistry, sectionTypes, validateSectionContent } from "../app/lib/cms-sections";
 import {
-  publishSection, reorderSections, rollbackSection, saveSectionDraft, unpublishSection,
+  publishSection, reorderSections, restoreSection, rollbackSection, saveSectionDraft, unpublishSection,
   type SectionDeps, type SectionRow, type SnapshotRow,
 } from "../app/lib/cms-section-service";
 import type { ConsentSummary, MediaAsset } from "../app/lib/media-service";
@@ -41,6 +41,15 @@ function harness(options: { asset?: Partial<MediaAsset> | null; consent?: Consen
     unpublishRpc: async (id) => state.published.delete(id),
     getSnapshot: async (id) => state.snapshots.get(id) ?? null,
     rollbackRpc: async (id) => { const snap = state.snapshots.get(id)!; state.sections.get(snap.section_id)!.content = snap.content; return true; },
+    restoreRpc: async (id, publish) => {
+      // Mirrors restore_cms_section: restore and publish are one transaction, so a refused publish changes nothing.
+      if (publish && options.failPublish) return false;
+      const snap = state.snapshots.get(id)!;
+      state.sections.get(snap.section_id)!.content = snap.content;
+      state.audits.push({ action: "section.restore", details: { snapshot_id: id, published: publish } });
+      if (publish) state.published.add(snap.section_id);
+      return true;
+    },
     audit: async (action, _id, details) => { state.audits.push({ action, details }); return true; },
   };
   return { state, deps };
@@ -171,4 +180,50 @@ test("every registry slot seed validates and header nav defaults match the inter
   assert.deepEqual(primaryNavLinks.map((item) => item.label), ["Home", "About", "Contact", "Volunteer", "Projects", "Articles", "FAQ"]);
   assert.deepEqual(sectionDefaults.header_nav.links, primaryNavLinks.map((item) => ({ ...item })));
   assert.equal(sectionDefaults.header_nav.ctaLabel, "Donate");
+});
+
+test("restore returns a snapshot to draft, or publishes it only when consent still holds, and audits both", async () => {
+  const { deps, state } = harness({ consent: { ...goodConsent, subject_type: "child", guardian_confirmed: true } });
+  await saveSectionDraft(deps, { route: "/", key: "hero", content: hero({ title: "Version one", mediaAssetId: MEDIA_ID }) });
+  await publishSection(deps, "s1");
+  await unpublishSection(deps, "s1");
+  await saveSectionDraft(deps, { route: "/", key: "hero", content: hero({ title: "Version two" }) });
+  assert.equal((await restoreSection(deps, "snap-s1", false)).ok, true);
+  assert.equal((state.sections.get("s1")!.content as { title: string }).title, "Version one");
+  assert.equal(state.published.size, 0);
+  assert.equal((await restoreSection(deps, "snap-s1", true)).ok, true);
+  assert.equal(state.published.size, 1);
+  assert.equal(state.audits.filter((entry) => entry.action === "section.restore").length, 2);
+  assert.equal((await restoreSection(deps, "missing", true)).ok, false);
+});
+
+test("restore-and-publish is blocked, audited and leaves the draft untouched when consent was withdrawn", async () => {
+  const { deps, state } = harness();
+  await saveSectionDraft(deps, { route: "/", key: "hero", content: hero({ title: "Old", mediaAssetId: MEDIA_ID }) });
+  await publishSection(deps, "s1");
+  await unpublishSection(deps, "s1");
+  await saveSectionDraft(deps, { route: "/", key: "hero", content: hero({ title: "Current" }) });
+  const withdrawn = harness({ consent: { ...goodConsent, withdrawn_at: "2026-01-01T00:00:00Z" } });
+  withdrawn.state.sections = state.sections;
+  withdrawn.state.snapshots = state.snapshots;
+  const result = await restoreSection(withdrawn.deps, "snap-s1", true);
+  assert.equal(result.ok, false);
+  assert.equal((state.sections.get("s1")!.content as { title: string }).title, "Current");
+  assert.equal(withdrawn.state.published.size, 0);
+  assert.ok(withdrawn.state.audits.some((entry) => entry.action === "section.restore_blocked"));
+  const draftOnly = await restoreSection(withdrawn.deps, "snap-s1", false);
+  assert.equal(draftOnly.ok, true);
+});
+
+test("live content shows published copy when present and the built-in fallback otherwise", async () => {
+  const { describeLive } = await import("../app/lib/live-content");
+  const built = describeLive({ route: "/about", key: "hero", type: "hero" }, null);
+  assert.equal(built.source, "built-in");
+  assert.ok(built.fields.some((field) => field.value === "About C21"));
+  const live = describeLive({ route: "/about", key: "hero", type: "hero" }, hero({ title: "Published title" }));
+  assert.equal(live.source, "published");
+  assert.ok(live.fields.some((field) => field.value === "Published title"));
+  assert.equal(describeLive({ route: "/faq", key: "faq", type: "faq" }, null).source, "none");
+  assert.match(describeLive({ route: "*", key: "site-header", type: "header_nav" }, null).gap ?? "", /Parity gap/);
+  for (const slot of sectionRegistry.filter((item) => item.type === "hero")) assert.notEqual(describeLive(slot, null).source, "none", slot.route);
 });

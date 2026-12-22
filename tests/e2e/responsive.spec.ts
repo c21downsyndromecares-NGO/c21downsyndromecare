@@ -17,7 +17,12 @@ const publicRoutes = [
 ];
 
 // Unauthenticated runs cover the sign-in view and guarded redirects; set E2E_ADMIN_STORAGE_STATE to cover the signed-in shell.
-const adminRoutes = ["/admin", "/admin/media", "/admin/email-templates", "/admin/sections"];
+const adminRoutes = [
+  "/admin", "/admin/media", "/admin/email-templates", "/admin/sections",
+  ...(process.env.E2E_ADMIN_STORAGE_STATE ? ["/admin/sections?route=%2Fabout", "/admin/sections?route=*", "/admin/pages", "/admin/programs", "/admin/consent", "/admin/audit"] : []),
+];
+// Static fixture of the signed-in shell (sidebar/drawer, section card, live and history panels); served only when the server runs with E2E_ADMIN_FIXTURE=1.
+const adminFixtureRoute = "/admin/layout-check";
 const adminStorageState = process.env.E2E_ADMIN_STORAGE_STATE;
 
 async function audit(page: Page, route: string) {
@@ -72,7 +77,31 @@ async function checkPrimaryNav(page: Page, width: number) {
   }
 }
 
+async function checkAdminShell(page: Page, width: number) {
+  await audit(page, adminFixtureRoute);
+  const nav = page.locator("#admin-nav-panel");
+  if (width > 1023) {
+    await expect(nav, "sidebar visible on desktop").toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Menu|Close menu)$/ })).toBeHidden();
+    return;
+  }
+  const toggle = page.getByRole("button", { name: "Menu" });
+  await expect(nav, "drawer closed by default").toBeHidden();
+  await toggle.click();
+  await expect(nav).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, "open drawer must not cause horizontal overflow").toBeLessThanOrEqual(0);
+  await page.keyboard.press("Escape");
+  await expect(nav).toBeHidden();
+}
+
 for (const viewport of viewports) {
+  test(`admin shell fixture ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    test.skip(Boolean(process.env.E2E_BASE_URL) && !process.env.E2E_ADMIN_FIXTURE, "External server without E2E_ADMIN_FIXTURE=1");
+    await page.setViewportSize(viewport);
+    await checkAdminShell(page, viewport.width);
+  });
   test(`primary navigation order and layout ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await checkPrimaryNav(page, viewport.width);
