@@ -6,6 +6,8 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { AdminShell } from "../AdminShell";
 import { AdminArchiveButton, AdminEmailRetryButton, AdminRecordEditor, AdminWorkflowForm } from "../AdminRecordEditor";
 import { AdminMediaItem, AdminMediaUpload } from "../AdminMediaTools";
+import { AdminSubscriptionCancelButton } from "../AdminSubscriptionCancel";
+import type { ConsentSummary } from "@/lib/media-service";
 
 type Props = {
   params: Promise<{ module: string }>;
@@ -26,7 +28,16 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
   if (!result.ok && result.reason === "missing") notFound();
   const writeAllowed = Boolean(cmsModule.writeRoles?.includes(session.role));
   const isCreate = query.create === "1" && writeAllowed && Boolean(cmsModule.fields);
-  if (query.edit && !writeAllowed) redirect(`/admin/${module.id}`);
+  if (query.edit && !writeAllowed) redirect(`/admin/${cmsModule.id}`);
+  const consentById = new Map<string, ConsentSummary>();
+  if (cmsModule.id === "media" && result.ok) {
+    const consentIds = [...new Set(result.rows.map((row) => row.consent_record_id).filter((value): value is string => typeof value === "string"))];
+    if (consentIds.length > 0) {
+      const { data } = await session.supabase.from("consent_records")
+        .select("id,consent_type,subject_type,granted,guardian_confirmed,withdrawn_at").in("id", consentIds);
+      for (const consent of data ?? []) consentById.set(consent.id, consent as ConsentSummary);
+    }
+  }
   const pages = result.ok ? Math.max(1, Math.ceil(result.count / 20)) : 1;
 
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
@@ -45,7 +56,7 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
     </form>
     {result.ok && result.rows.length > 0
       ? cmsModule.id === "media"
-        ? <div className="admin-media-grid">{result.rows.map((row) => <AdminMediaItem key={String(row.id)} record={row} />)}</div>
+        ? <div className="admin-media-grid">{result.rows.map((row) => <AdminMediaItem key={String(row.id)} record={row} consent={consentById.get(String(row.consent_record_id)) ?? null} />)}</div>
         : <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{cmsModule.displayColumns.map((column) => <th scope="col" key={column}>{column.replaceAll("_", " ")}</th>)}<th scope="col">Actions</th></tr></thead>
           <tbody>{result.rows.map((row) => <tr key={String(row.id)}>{cmsModule.displayColumns.map((column) => <td key={column}>{formatCell(row[column])}</td>)}
             <td className="admin-row-actions">
@@ -53,6 +64,7 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
               {cmsModule.fields && typeof row.slug === "string" && writeAllowed && <Link className="text-link" href={`/admin/preview/${cmsModule.id}/${encodeURIComponent(row.slug)}`}>Preview</Link>}
               {cmsModule.workflowStatuses && <AdminWorkflowForm module={cmsModule} id={String(row.id)} currentStatus={String(row.status)} />}
               {cmsModule.id === "email-jobs" && <AdminEmailRetryButton id={String(row.id)} status={String(row.status)} attempts={Number(row.attempts)} maxAttempts={Number(row.max_attempts)} />}
+              {cmsModule.id === "subscriptions" && ["owner", "admin", "finance"].includes(session.role) && <AdminSubscriptionCancelButton id={String(row.id)} status={String(row.status)} />}
               {cmsModule.canArchive && cmsModule.fields && writeAllowed && <AdminArchiveButton module={cmsModule} id={String(row.id)} />}
             </td>
           </tr>)}</tbody></table></div>

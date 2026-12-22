@@ -1,0 +1,178 @@
+{
+  "$comment": "status is the release gate and remains PENDING until evidence exists for the exact commit and environment. codeTestStatus records only automated code/test evidence from a local worktree; no staging or production environment was exercised.",
+  "baseCommit": "968b87b6e705232f19f6790a3a8595a9729d005a",
+  "evidenceScope": "local worktree on top of baseCommit (Node.js v26.13.1); migration 202612220003 not applied to any database",
+  "verification": {
+    "commands": [
+      "npm run lint",
+      "npm run typecheck",
+      "npm test",
+      "npm run build"
+    ],
+    "result": "lint, typecheck and build passed; 27 tests passed, 1 opt-in live RLS test skipped (no dedicated non-production credentials)"
+  },
+  "gates": [
+    {
+      "id": "ENG-01",
+      "requirement": "Next.js/TypeScript build and route inventory on release commit",
+      "status": "PENDING",
+      "codeTestStatus": "COMPLETE",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "npm run lint, typecheck, test and build passed locally; route inventory includes /admin/email-templates and /api/subscriptions/cancel."
+    },
+    {
+      "id": "ENG-02",
+      "requirement": "Dependency lock and supported Node/Netlify runtime verified",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "ENG-03",
+      "requirement": "C21 brand asset, responsive UI and keyboard/accessibility evidence",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "ENG-04",
+      "requirement": "Supabase migration and RLS role matrix tested in isolated C21 staging",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "FUN-01",
+      "requirement": "CMS pages/sections CRUD, review and publish lifecycle",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "FUN-02",
+      "requirement": "Program catalogue, enrolment review and confirmation email",
+      "status": "PENDING",
+      "codeTestStatus": "COMPLETE",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "Enrolment/volunteer confirmation emails render from CMS-editable templates with escaped placeholders (tests/email-templates.test.ts)."
+    },
+    {
+      "id": "FUN-03",
+      "requirement": "Donation tiers, NGN validation, Paystack initialisation and receipts",
+      "status": "PENDING",
+      "codeTestStatus": "COMPLETE",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "Receipt template rendering and in-app Paystack subscription cancellation (POST /subscription/disable) covered by unit/integration tests with mocked Paystack (tests/subscription-cancellation.test.ts)."
+    },
+    {
+      "id": "FUN-04",
+      "requirement": "Webhook signature, replay, reconciliation and refund handling",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "FUN-05",
+      "requirement": "Events, registrations, stories/consent, resources and public forms",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "FUN-06",
+      "requirement": "Admin CMS, media, roles and audit workflow",
+      "status": "PENDING",
+      "codeTestStatus": "COMPLETE",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "Media replace/archive/delete, consent-blocked publishing, orphan-object cleanup and audit recording covered by tests/media-safeguarding.test.ts."
+    },
+    {
+      "id": "SEC-01",
+      "requirement": "Threat model, RLS abuse tests, secrets scan and dependency review",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "SEC-02",
+      "requirement": "Turnstile, rate-limit, CSP, CSRF and input-validation tests",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "SEC-03",
+      "requirement": "Donation signature tampering, replay and ledger consistency tests",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "SEC-04",
+      "requirement": "Privacy, consent, retention, safeguarding and legal owner review",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "PERF-01",
+      "requirement": "Lighthouse/Core Web Vitals and 320px–1440px+ layout evidence",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "OPS-01",
+      "requirement": "Backup restore rehearsal, secrets/environment separation and monitoring",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "OPS-02",
+      "requirement": "Netlify deploy-preview/prod configuration and smoke-test evidence",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    },
+    {
+      "id": "OPS-03",
+      "requirement": "Rollback rehearsal, incident contacts and owner release sign-off",
+      "status": "PENDING",
+      "codeTestStatus": "PENDING",
+      "stagingStatus": "PENDING",
+      "productionStatus": "PENDING",
+      "evidence": "No verifying evidence recorded."
+    }
+  ]
+}
