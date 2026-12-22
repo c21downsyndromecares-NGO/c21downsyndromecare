@@ -26,6 +26,6 @@
 ## Validation record
 
 Environment: Linux coding worktree; Node.js v26.13.1; npm 11.20.0. The Netlify runtime is configured for Node.js 22, which was not available for this verification.
-Commit SHA: see the PR head; local checks ran against the uncommitted source tree before its PR commit.
+Tested implementation commit SHA: `9c4c32e8f8c62f686f5cfab2beee52b403513f4c`. The subsequent change to this evidence document records that verification; release testing must use the PR head and target environment.
 Automated local command results: `npm run lint`, `npm run typecheck`, `npm test` (6 passed, 0 failed), `npm run build`, `npm audit --audit-level=low` (0 vulnerabilities), and `git diff --check` completed successfully. These checks do not promote any release gate.
 Live Supabase, Turnstile, Paystack, Resend, Netlify, database/RLS integration tests, and production smoke tests were not run. No release gate is promoted; all remain PENDING.
