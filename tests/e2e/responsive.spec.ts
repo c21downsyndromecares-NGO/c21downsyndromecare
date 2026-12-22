@@ -12,7 +12,7 @@ const viewports = [
 const publicRoutes = [
   "/", "/about", "/programs", "/donate", "/stories", "/events", "/resources", "/get-involved", "/volunteer",
   "/partner", "/contact", "/faq", "/privacy", "/terms", "/accessibility", "/safeguarding", "/search",
-  "/donate/success", "/donate/verify",
+  "/donate/success", "/donate/verify", "/robots.txt", "/sitemap.xml", "/llms.txt",
   ...(process.env.E2E_DYNAMIC_ROUTES?.split(",").map((route) => route.trim()).filter(Boolean) ?? []),
 ];
 
@@ -33,6 +33,14 @@ async function audit(page: Page, route: string) {
   page.on("response", (response) => { if (response.status() >= 400 && response.request().resourceType() !== "document") problems.push(`http ${response.status()}: ${response.url()}`); });
   const response = await page.goto(route, { waitUntil: "networkidle" });
   expect(response?.status(), `${route} should respond successfully`).toBeLessThan(400);
+  if (["/robots.txt", "/sitemap.xml", "/llms.txt"].includes(route)) {
+    const content = await response!.text();
+    if (route === "/robots.txt") expect(content).toContain("Disallow: /admin");
+    if (route === "/sitemap.xml") expect(content).toContain("<urlset");
+    if (route === "/llms.txt") expect(content).toContain("# C21 Down Syndrome Care Foundation");
+    expect(problems, `${route} console/page/network errors`).toEqual([]);
+    return;
+  }
   await page.evaluate(async () => {
     document.querySelectorAll("img").forEach((img) => { img.loading = "eager"; });
     await Promise.all([...document.images].map((img) => img.complete ? null : new Promise((resolve) => { img.onload = img.onerror = () => resolve(null); })));
@@ -67,14 +75,90 @@ async function checkPrimaryNav(page: Page, width: number) {
   await page.goto("/");
   const labels = ["Home", "About", "Contact", "Volunteer", "Projects", "Articles", "FAQ"];
   if (width > 900) {
-    const tops = await page.$$eval(".desktop-nav a", (els) => els.map((el) => ({ label: el.textContent?.trim(), top: Math.round(el.getBoundingClientRect().top), height: el.getBoundingClientRect().height })));
+    const tops = await page.$$eval(".desktop-nav a", (els) => els.map((el) => ({ label: el.textContent?.trim(), top: Math.round(el.getBoundingClientRect().top), height: el.getBoundingClientRect().height, whiteSpace: getComputedStyle(el).whiteSpace })));
     expect(tops.map((item) => item.label)).toEqual(labels);
     expect(new Set(tops.map((item) => item.top)).size, "desktop nav links must share one row").toBe(1);
-    expect(Math.max(...tops.map((item) => item.height)), "nav labels must not wrap").toBeLessThan(40);
+    expect(Math.min(...tops.map((item) => item.height)), "nav links must meet the touch target").toBeGreaterThanOrEqual(44);
+    expect(tops.every((item) => item.whiteSpace === "nowrap"), "nav labels must not wrap").toBe(true);
   } else {
     await page.getByRole("button", { name: "Open menu" }).click();
     expect(await page.$$eval("#mobile-navigation > a", (els) => els.map((el) => el.textContent?.trim()))).toEqual([...labels, "Donate"]);
   }
+}
+
+async function checkPublicSettingsAndFooter(page: Page, width: number) {
+  await page.goto("/");
+  await expect(page.locator(".skip-link")).toHaveAttribute("href", "#main-content");
+  await expect(page.locator("#main-content")).toBeAttached();
+
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  const settingsBox = await settings.boundingBox();
+  expect(settingsBox).not.toBeNull();
+  expect(settingsBox!.width).toBeGreaterThanOrEqual(44);
+  expect(settingsBox!.height).toBeGreaterThanOrEqual(44);
+  expect(settingsBox!.x + settingsBox!.width).toBeLessThanOrEqual(width);
+  await settings.click();
+  const panel = page.getByRole("dialog", { name: "Settings" });
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: "Dark", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await panel.getByRole("button", { name: "125%", exact: true }).click();
+  await expect(page.locator("html")).toHaveCSS("font-size", "20px");
+  const darkContrast = await page.evaluate(() => {
+    const luminance = (color: string) => {
+      const channels = color.match(/\d+/g)?.slice(0, 3).map(Number) ?? [0, 0, 0];
+      const linear = channels.map((channel) => {
+        const value = channel / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    };
+    const ratio = (foreground: string, background: string) => {
+      const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+      return (values[0] + 0.05) / (values[1] + 0.05);
+    };
+    const body = getComputedStyle(document.body);
+    const mainLink = getComputedStyle(document.querySelector("main a")!);
+    const footer = getComputedStyle(document.querySelector("footer")!);
+    const footerLink = getComputedStyle(document.querySelector("footer a")!);
+    return [
+      ratio(body.color, body.backgroundColor),
+      ratio(mainLink.color, body.backgroundColor),
+      ratio(footerLink.color, footer.backgroundColor),
+    ];
+  });
+  expect(Math.min(...darkContrast), "dark-mode text contrast should meet WCAG AA").toBeGreaterThanOrEqual(4.5);
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(settings).toBeFocused();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, "dark mode and 125% font scale must not overflow").toBeLessThanOrEqual(0);
+
+  const footer = page.locator("footer");
+  await expect(footer.getByRole("heading", { name: "Explore" })).toBeVisible();
+  await expect(footer.getByRole("heading", { name: "Get Involved" })).toBeVisible();
+  await expect(footer.getByRole("heading", { name: "Stay Connected" })).toBeVisible();
+  for (const label of ["Home", "About", "Projects", "Articles", "Resources", "Volunteer", "Donate", "FAQ", "Contact", "Privacy Policy", "Terms of Service"]) {
+    await expect(footer.getByRole("link", { name: label, exact: true })).toBeVisible();
+  }
+  await expect(footer.getByLabel("Email address")).toBeVisible();
+  const subscribeBox = await footer.getByRole("button", { name: "Subscribe" }).boundingBox();
+  expect(subscribeBox?.height).toBeGreaterThanOrEqual(44);
+  const columns = await page.locator(".footer-main").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  expect(columns).toBe(width < 640 ? 1 : width < 1024 ? 2 : 4);
+  await footer.getByRole("button", { name: "Privacy Settings" }).click();
+  await expect(page.getByRole("dialog", { name: "Privacy & Cookie Preferences" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Privacy & Cookie Preferences" })).toBeHidden();
+
+  await page.evaluate(() => window.scrollTo(0, 500));
+  const backToTop = page.getByRole("button", { name: "Back to top" });
+  await expect(backToTop).toBeVisible();
+  const backBox = await backToTop.boundingBox();
+  const settingsAfterScroll = await settings.boundingBox();
+  expect(backBox!.x + backBox!.width).toBeLessThanOrEqual(width);
+  expect(settingsAfterScroll!.x + settingsAfterScroll!.width).toBeLessThanOrEqual(width);
+  expect(backBox!.y + backBox!.height).toBeLessThanOrEqual(settingsAfterScroll!.y);
 }
 
 async function checkAdminShell(page: Page, width: number) {
@@ -105,6 +189,10 @@ for (const viewport of viewports) {
   test(`primary navigation order and layout ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await checkPrimaryNav(page, viewport.width);
+  });
+  test(`public settings and footer ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await checkPublicSettingsAndFooter(page, viewport.width);
   });
   test.describe(`public ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });

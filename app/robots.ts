@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
+import { createRobotsMetadata } from "@/lib/public-metadata";
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://c21downsyndromcares.org";
-  return { rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/api/"] }], sitemap: `${siteUrl}/sitemap.xml` };
+  return createRobotsMetadata(process.env.NEXT_PUBLIC_SITE_URL ?? "https://c21downsyndromcares.org");
 }

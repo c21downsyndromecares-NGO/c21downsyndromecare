@@ -39,9 +39,9 @@ export const sectionDefaults: { [T in SectionType]: SectionContent<T> } = {
   footer: {
     tagline: "Every ability deserves opportunity.",
     columns: [
-      { heading: "Explore", links: [{ label: "About", href: "/about" }, { label: "Programs", href: "/programs" }, { label: "Stories", href: "/stories" }, { label: "Events", href: "/events" }, { label: "Resources", href: "/resources" }] },
-      { heading: "Get involved", links: [{ label: "Volunteer", href: "/volunteer" }, { label: "Partner with us", href: "/partner" }, { label: "Donate", href: "/donate" }, { label: "Contact", href: "/contact" }] },
-      { heading: "Policies", links: [{ label: "Privacy notice", href: "/privacy" }, { label: "Terms", href: "/terms" }, { label: "Accessibility", href: "/accessibility" }, { label: "Safeguarding", href: "/safeguarding" }] },
+      { heading: "Explore", links: [{ label: "Home", href: "/" }, { label: "About", href: "/about" }, { label: "Projects", href: "/programs" }, { label: "Articles", href: "/stories" }, { label: "Resources", href: "/resources" }] },
+      { heading: "Get Involved", links: [{ label: "Volunteer", href: "/volunteer" }, { label: "Donate", href: "/donate" }, { label: "FAQ", href: "/faq" }, { label: "Contact", href: "/contact" }] },
+      { heading: "Stay Connected", links: [] },
     ],
   },
 };
