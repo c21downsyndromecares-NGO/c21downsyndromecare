@@ -47,3 +47,8 @@ This workspace has no Supabase CLI, project reference, database credentials, env
 `tests/supabase-rls.integration.test.ts` is an opt-in test against a dedicated non-production, non-admin account. Set `C21_RLS_TEST_URL`, `C21_RLS_TEST_ANON_KEY`, `C21_RLS_TEST_USER_EMAIL` and `C21_RLS_TEST_USER_PASSWORD` only in the isolated test environment. Do not use production donor/family accounts. The test was skipped here because no Supabase credentials are available.
 
 The application database contract is checked into `app/lib/database.types.ts`. The Supabase CLI was unavailable, so types were not generated against the connected project. Regenerate and review types from the exact configured schema before claiming database type parity. See `docs/operations.md` for migration approval, backups, provider setup and rollback.
+
+## Copy seeds and header navigation
+
+- New section slots open in the editor pre-filled with approved starting copy (see `docs/copy-audit.md`). Nothing is published until an editor saves and publishes it; media and consent rules are unchanged.
+- The interactive header reads `app/lib/nav-links.ts` (Home, About, Contact, Volunteer, Projects, Articles, FAQ, Donate), the same list as the `header_nav` default. Publishing a `site-header` section does not yet change the live header; see the parity note in `docs/copy-audit.md`.

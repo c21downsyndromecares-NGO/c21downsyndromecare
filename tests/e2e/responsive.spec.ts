@@ -58,7 +58,25 @@ async function audit(page: Page, route: string) {
   expect(problems, `${route} console/page/network errors`).toEqual([]);
 }
 
+async function checkPrimaryNav(page: Page, width: number) {
+  await page.goto("/");
+  const labels = ["Home", "About", "Contact", "Volunteer", "Projects", "Articles", "FAQ"];
+  if (width > 900) {
+    const tops = await page.$$eval(".desktop-nav a", (els) => els.map((el) => ({ label: el.textContent?.trim(), top: Math.round(el.getBoundingClientRect().top), height: el.getBoundingClientRect().height })));
+    expect(tops.map((item) => item.label)).toEqual(labels);
+    expect(new Set(tops.map((item) => item.top)).size, "desktop nav links must share one row").toBe(1);
+    expect(Math.max(...tops.map((item) => item.height)), "nav labels must not wrap").toBeLessThan(40);
+  } else {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    expect(await page.$$eval("#mobile-navigation > a", (els) => els.map((el) => el.textContent?.trim()))).toEqual([...labels, "Donate"]);
+  }
+}
+
 for (const viewport of viewports) {
+  test(`primary navigation order and layout ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await checkPrimaryNav(page, viewport.width);
+  });
   test.describe(`public ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
     for (const route of publicRoutes) {

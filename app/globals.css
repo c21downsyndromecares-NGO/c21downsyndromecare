@@ -42,7 +42,7 @@ h3 { font-size: 1.25rem; }
 .brand-logo { display: block; width: 190px; height: auto; }
 .brand-logo-compact { width: 142px; }
 .desktop-nav, .nav-actions { display: flex; align-items: center; gap: 17px; }
-.nav-link { display: inline-flex; align-items: center; gap: 5px; padding: 8px 0; border: 0; background: none; color: var(--ink); font-size: .93rem; font-weight: 650; text-decoration: none; cursor: pointer; }
+.nav-link { display: inline-flex; white-space: nowrap; align-items: center; gap: 5px; padding: 8px 0; border: 0; background: none; color: var(--ink); font-size: .93rem; font-weight: 650; text-decoration: none; cursor: pointer; }
 .nav-link:hover { color: var(--c21-blue); }
 .nav-menu-wrap { position: relative; }
 .nav-popover { position: absolute; top: calc(100% + 10px); left: -12px; z-index: 25; min-width: 220px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 12px 30px #1f29371a; }
