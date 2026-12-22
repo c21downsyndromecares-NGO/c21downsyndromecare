@@ -1,0 +1,6 @@
+import Link from "next/link";
+import { SiteFrame } from "@/components/SiteFrame";
+
+export default function NotFound() {
+  return <SiteFrame><main id="main" className="page-main status-page"><p className="eyebrow">404 · Page not found</p><h1>We couldn’t find that page.</h1><Link className="button button-primary" href="/">Return home</Link></main></SiteFrame>;
+}
