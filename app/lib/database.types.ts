@@ -26,7 +26,7 @@ export type Database = {
       admin_roles: Table<IdRow & { user_id: string; role: string; created_by: string | null }>;
       cms_pages: Table<PublishedRecord & { description: string; published_at: string | null; created_by: string | null; updated_by: string | null }>;
       cms_sections: Table<IdRow & { page_id: string; position: number; section_type: string; heading: string | null; body: string; media_asset_id: string | null; created_by: string | null; updated_by: string | null }>;
-      media_assets: Table<IdRow & { storage_path: string; alt_text: string; decorative: boolean; mime_type: string; caption: string; consent_record_id: string | null; published: boolean; uploaded_by: string | null }>;
+      media_assets: Table<IdRow & { storage_path: string; alt_text: string; decorative: boolean; mime_type: string; caption: string; consent_record_id: string | null; published: boolean; uploaded_by: string | null; archived_at: string | null; archived_by: string | null }>;
       programs: Table<PublishedRecord & { summary: string; description: string; category: string; availability: string; created_by: string | null; updated_by: string | null }>;
       program_enrollments: Table<IdRow & { program_id: string | null; full_name: string; email: string; notes: string; status: string; reviewed_by: string | null; reviewed_at: string | null }>;
       events: Table<PublishedRecord & { description: string; starts_at: string | null; ends_at: string | null; timezone: string; capacity: number | null; created_by: string | null; updated_by: string | null }>;
@@ -44,7 +44,8 @@ export type Database = {
       consent_records: Table<IdRow & { subject_type: string; subject_id: string | null; consent_type: string; email: string | null; granted: boolean; guardian_confirmed: boolean; source: string; recorded_at: string; withdrawn_at: string | null; withdrawn_reason: string | null }>;
       webhook_events: Table<IdRow & { provider: string; payload_hash: string; event_type: string; provider_reference: string; received_at: string }>;
       email_jobs: Table<IdRow & { donation_id: string | null; entity_type: string | null; entity_id: string | null; recipient: string | null; payload: Json; job_type: string; idempotency_key: string; status: string; attempts: number; max_attempts: number; last_error: string | null; sent_at: string | null }>;
-      audit_logs: Table<{ id: string; actor_id: string | null; action: string; table_name: string; record_id: string | null; created_at: string }>;
+      audit_logs: Table<{ id: string; actor_id: string | null; action: string; table_name: string; record_id: string | null; created_at: string; details: Json }>;
+      email_templates: Table<IdRow & { template_key: string; subject: string; body: string; enabled: boolean; created_by: string | null; updated_by: string | null }>;
       site_settings: Table<IdRow & { setting_key: string; value: Json; status: string; created_by: string | null; updated_by: string | null }>;
     };
     Views: Record<string, never>;
@@ -60,6 +61,8 @@ export type Database = {
       claim_email_job: { Args: { p_job_id: string }; Returns: { id: string; job_type: string; recipient: string; payload: Json }[] };
       finish_email_job: { Args: { p_job_id: string; p_sent: boolean; p_error?: string | null }; Returns: boolean };
       claim_donation_receipt: { Args: { p_reference: string }; Returns: { job_id: string; email: string; amount_kobo: number }[] };
+      record_admin_audit: { Args: { p_action: string; p_table_name: string; p_record_id: string | null; p_details?: Json }; Returns: string };
+      finalize_subscription_cancellation: { Args: { p_subscription_id: string; p_actor_id: string; p_actor_kind: string }; Returns: { changed: boolean; job_enqueued: boolean }[] };
       media_object_is_published: { Args: { object_name: string }; Returns: boolean };
     };
     Enums: Record<string, never>;

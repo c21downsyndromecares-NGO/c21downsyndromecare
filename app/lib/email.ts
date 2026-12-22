@@ -1,13 +1,37 @@
 import { c21Brand } from "@/lib/branding";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { defaultEmailTemplate, escapeHtml, renderEmailTemplate, validateEmailTemplate, type EmailTemplateKey } from "@/lib/email-templates";
 
-export async function sendDonationReceipt(email: string, amountKobo: number, reference: string): Promise<boolean> {
+async function loadTemplate(key: EmailTemplateKey): Promise<{ subject: string; body: string }> {
+  try {
+    const service = createSupabaseAdminClient();
+    if (service) {
+      const { data } = await service.from("email_templates").select("subject,body").eq("template_key", key).eq("enabled", true).maybeSingle();
+      if (data) {
+        const checked = validateEmailTemplate(key, data.subject, data.body);
+        if (checked.ok) return { subject: checked.subject, body: checked.body };
+      }
+    }
+  } catch {
+    // Fall back to the built-in wording if the CMS template cannot be read.
+  }
+  return defaultEmailTemplate(key);
+}
+
+function layout(logoUrl: string, contentHtml: string, siteUrl: string): string {
+  return `<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:auto"><img src="${escapeHtml(logoUrl)}" alt="${c21Brand.name}" width="220">${contentHtml}<p><a href="${escapeHtml(siteUrl)}">Visit C21</a></p></div>`;
+}
+
+export async function sendDonationReceipt(email: string, amountKobo: number, reference: string, donorName?: string | null): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.C21_RECEIPT_FROM;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!apiKey || !from || !siteUrl) return false;
   const amount = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amountKobo / 100);
-  const safeReference = reference.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? "");
   const logoUrl = new URL(c21Brand.logoPath, siteUrl).toString();
+  const rendered = renderEmailTemplate("donation_receipt", await loadTemplate("donation_receipt"), {
+    donor_name: donorName?.trim() || "supporter", amount, reference, site_url: siteUrl,
+  });
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -15,12 +39,25 @@ export async function sendDonationReceipt(email: string, amountKobo: number, ref
       "Content-Type": "application/json",
       "Idempotency-Key": `c21-donation-receipt-${reference}`,
     },
-    body: JSON.stringify({
-      from,
-      to: [email],
-      subject: "Thank you for supporting C21",
-      html: `<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:auto"><img src="${logoUrl}" alt="${c21Brand.name}" width="220"><h1>Thank you for your contribution</h1><p>Your payment of <strong>${amount}</strong> has been verified by Paystack.</p><p>Payment reference: <code>${safeReference}</code></p><p>This receipt is for your records. Thank you for supporting inclusion and family support through C21.</p><p><a href="${siteUrl}">Visit C21</a></p></div>`,
-    }),
+    body: JSON.stringify({ from, to: [email], subject: rendered.subject, html: layout(logoUrl, rendered.html, siteUrl), text: rendered.text }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+  return response.ok;
+}
+
+export async function sendSubscriptionCancellation(email: string, jobId: string): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.C21_RECEIPT_FROM;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!apiKey || !from || !siteUrl) return false;
+  const logoUrl = new URL(c21Brand.logoPath, siteUrl).toString();
+  const body = "Your C21 monthly giving subscription has been cancelled and no further payments will be taken.\n\nThank you for your support. If you did not request this, please contact C21.";
+  const rendered = renderEmailTemplate("donation_receipt", { subject: "Your C21 monthly giving subscription is cancelled", body }, {});
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `c21-subscription-cancellation-${jobId}` },
+    body: JSON.stringify({ from, to: [email], subject: rendered.subject, html: layout(logoUrl, rendered.html, siteUrl), text: rendered.text }),
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
@@ -46,6 +83,18 @@ export async function sendApplicationConfirmation(
   };
   const description = descriptions[kind] ?? descriptions.inquiry;
   const logoUrl = new URL(c21Brand.logoPath, siteUrl).toString();
+  const templateKey: EmailTemplateKey | null = kind === "enrollment" ? "enrolment_confirmation" : kind === "volunteer" ? "volunteer_acknowledgement" : null;
+  if (templateKey) {
+    const rendered = renderEmailTemplate(templateKey, await loadTemplate(templateKey), { recipient_name: name, site_url: siteUrl });
+    const templated = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `c21-application-confirmation-${jobId}` },
+      body: JSON.stringify({ from, to: [email], subject: rendered.subject, html: layout(logoUrl, rendered.html, siteUrl), text: rendered.text }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    return templated.ok;
+  }
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },

@@ -2,7 +2,7 @@ export type AdminRole = "owner" | "admin" | "editor" | "reviewer" | "finance" | 
 export type AdminModuleId =
   | "pages" | "page-sections" | "programs" | "stories" | "events" | "resources" | "site-settings"
   | "media" | "donation-tiers" | "donation-plans" | "enrollments" | "registrations" | "volunteers"
-  | "inquiries" | "donors" | "donations" | "subscriptions" | "consent" | "email-jobs" | "audit";
+  | "inquiries" | "donors" | "donations" | "subscriptions" | "consent" | "email-jobs" | "email-templates" | "audit";
 
 export type AdminField = {
   name: string;
@@ -73,7 +73,7 @@ export const adminModules: readonly AdminModule[] = [
     { name: "value", label: "Setting value (JSON)", type: "json", required: true },
     { name: "status", label: "Workflow status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
   ] },
-  { id: "media", title: "Media library", table: "media_assets", columns: ["id", "storage_path", "alt_text", "caption", "mime_type", "published", "consent_record_id", "created_at"], displayColumns: ["storage_path", "alt_text", "mime_type", "published"], readRoles: contentRoles, writeRoles: contentRoles },
+  { id: "media", title: "Media library", table: "media_assets", columns: ["id", "storage_path", "alt_text", "caption", "mime_type", "decorative", "published", "consent_record_id", "archived_at", "created_at"], displayColumns: ["storage_path", "alt_text", "mime_type", "published"], readRoles: contentRoles, writeRoles: contentRoles },
   { id: "donation-tiers", title: "Donation tiers", table: "donation_tiers", columns: ["id", "label", "amount_kobo", "currency", "position", "enabled"], displayColumns: ["label", "amount_kobo", "currency", "enabled"], readRoles: financeRoles, writeRoles: financeRoles, canArchive: true, searchColumn: "label", fields: [
     { name: "label", label: "Tier label", required: true }, { name: "amount_ngn", label: "Amount (NGN)", type: "number", required: true },
     { name: "position", label: "Display order", type: "number", required: true }, { name: "enabled", label: "Published for donors", type: "checkbox" },
@@ -93,8 +93,11 @@ export const adminModules: readonly AdminModule[] = [
   { id: "subscriptions", title: "Subscriptions", table: "donor_subscriptions", columns: ["id", "donor_id", "plan_id", "provider_subscription_code", "status", "next_payment_at", "cancelled_at"], displayColumns: ["provider_subscription_code", "status", "next_payment_at"], readRoles: financeRoles },
   { id: "consent", title: "Consent records", table: "consent_records", columns: ["id", "subject_type", "subject_id", "consent_type", "email", "granted", "guardian_confirmed", "recorded_at", "withdrawn_at"], displayColumns: ["subject_type", "consent_type", "granted", "guardian_confirmed", "recorded_at", "withdrawn_at"], readRoles: safeguardingRoles },
   { id: "email-jobs", title: "Email jobs", table: "email_jobs", columns: ["id", "entity_type", "entity_id", "donation_id", "job_type", "recipient", "status", "attempts", "max_attempts", "last_error", "created_at"], displayColumns: ["entity_type", "job_type", "recipient", "status", "attempts", "created_at"], readRoles: ["owner", "admin", "finance"] },
+  { id: "email-templates", title: "Email templates", table: "email_templates", columns: ["id", "template_key", "subject", "body", "enabled", "updated_at"], displayColumns: ["template_key", "enabled"], readRoles: ["owner", "admin", "editor", "finance"], writeRoles: ["owner", "admin"] },
   { id: "audit", title: "Audit log", table: "audit_logs", columns: ["id", "actor_id", "action", "table_name", "record_id", "created_at"], displayColumns: ["action", "table_name", "record_id", "actor_id", "created_at"], readRoles: ["owner", "admin"] },
 ];
+
+export const mediaManageRoles: readonly AdminRole[] = contentRoles;
 
 export function getAdminModule(id: string): AdminModule | undefined {
   return adminModules.find((module) => module.id === id);

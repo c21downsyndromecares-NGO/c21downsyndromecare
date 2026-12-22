@@ -32,3 +32,7 @@ Commands run against the follow-up source tree: `npm run lint`, `npm run typeche
 Supabase CLI, `psql`, project reference, database URL, provider secrets and GitHub migration workflow were unavailable. The repository has no `.github/workflows` migration workflow; GitHub Actions secret-name access returned HTTP 403. No remote database query or migration apply was attempted. Project schema/history/data and whether baseline migration 001 has run are unknown.
 
 No live Supabase, Storage, Turnstile, Paystack, Resend, Netlify, integration/RLS, subscription or production smoke test was run. No release gate is promoted; all remain PENDING.
+
+## Media, email template and cancellation follow-up
+
+Machine-readable ledger: `releases/c21-gate-ledger.json`. Local lint, typecheck, test (27 passed, 1 skipped) and build passed for the code in this change; this is code/test evidence only. Migration `202612220003` has not been applied, and no live Supabase, Storage, Paystack, Resend or staging check was run, so every gate stays PENDING at the release level.

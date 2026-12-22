@@ -3,13 +3,12 @@
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { randomUUID } from "node:crypto";
 import { getAdminModule, roleCanAccess } from "@/lib/admin-cms";
-import { isAllowedImage } from "@/lib/admin-media";
 import { validateAdminRecord } from "@/lib/admin-validation";
 import { getAdminSession } from "@/lib/admin-auth";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendApplicationConfirmation, sendDonationReceipt } from "@/lib/email";
+import { deliverCancellationJob } from "@/lib/subscription-cancellation.server";
 
 export type AdminAuthState = { error?: string; success?: string };
 const credentialsSchema = z.object({ email: z.email().max(254), password: z.string().min(1).max(256) });
@@ -96,75 +95,6 @@ export async function updateAdminWorkflow(_previous: AdminAuthState, formData: F
   return { success: "Review status updated." };
 }
 
-export async function uploadMedia(_previous: AdminAuthState, formData: FormData): Promise<AdminAuthState> {
-  const session = await getAdminSession();
-  if (!session || !roleCanAccess(session.role, ["owner", "admin", "editor"])) return { error: "An authorised content editor must sign in to upload media." };
-  const file = formData.get("file");
-  const altText = String(formData.get("alt_text") ?? "").trim();
-  const caption = String(formData.get("caption") ?? "").trim();
-  const decorative = formData.get("decorative") === "on";
-  if (!(file instanceof File)) return { error: "Choose an image no larger than 5 MB." };
-  const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-  const extension = extensions[file.type];
-  if (!extension) return { error: "Only JPEG, PNG and WebP images are accepted." };
-  const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-  if (!isAllowedImage(file.type, file.size, signature)) return { error: "The image type or file signature is not supported, or the file exceeds 5 MB." };
-  if (!decorative && altText.length < 1) return { error: "Add meaningful alt text or mark the image decorative." };
-  if (altText.length > 300 || caption.length > 500) return { error: "Alt text or caption is too long." };
-  const storagePath = `${session.user.id}/${randomUUID()}.${extension}`;
-  const { error: uploadError } = await session.supabase.storage.from("c21-media").upload(storagePath, file, {
-    contentType: file.type,
-    upsert: false,
-  });
-  if (uploadError) return { error: "The image could not be uploaded. Check storage configuration and your content role." };
-  const { error: metadataError } = await session.supabase.from("media_assets").insert({
-    storage_path: storagePath,
-    mime_type: file.type,
-    alt_text: decorative ? "" : altText,
-    caption,
-    decorative,
-    uploaded_by: session.user.id,
-    published: false,
-  });
-  if (metadataError) {
-    const { error: cleanupError } = await session.supabase.storage.from("c21-media").remove([storagePath]);
-    if (cleanupError) return { error: "Media metadata could not be saved and the uploaded file needs administrator cleanup." };
-    return { error: "Media metadata could not be saved; the uploaded file was removed." };
-  }
-  revalidatePath("/admin/media");
-  return { success: "Image uploaded privately. Add consent metadata before publication." };
-}
-
-export async function saveMediaConsent(_previous: AdminAuthState, formData: FormData): Promise<AdminAuthState> {
-  const session = await getAdminSession();
-  const id = String(formData.get("id") ?? "");
-  const consentId = String(formData.get("consent_record_id") ?? "").trim();
-  const altText = String(formData.get("alt_text") ?? "").trim();
-  const caption = String(formData.get("caption") ?? "").trim();
-  const decorative = formData.get("decorative") === "on";
-  if (!session || !roleCanAccess(session.role, ["owner", "admin", "editor"])) return { error: "Your role cannot edit media." };
-  if (!z.uuid().safeParse(id).success || !decorative && !altText || altText.length > 300 || caption.length > 500) return { error: "Provide valid media metadata and meaningful alt text." };
-  const { error } = await session.supabase.from("media_assets").update({
-    consent_record_id: consentId || null, alt_text: decorative ? "" : altText, decorative, caption,
-  }).eq("id", id);
-  if (error) return { error: "Media metadata could not be updated. Verify the consent record exists." };
-  revalidatePath("/admin/media");
-  return { success: "Media metadata saved. The object remains private until separately approved for publication." };
-}
-
-export async function setMediaPublished(_previous: AdminAuthState, formData: FormData): Promise<AdminAuthState> {
-  const session = await getAdminSession();
-  const id = String(formData.get("id") ?? "");
-  const published = formData.get("published") === "true";
-  if (!session || !roleCanAccess(session.role, ["owner", "admin", "editor"])) return { error: "Your role cannot publish media." };
-  if (!z.uuid().safeParse(id).success) return { error: "Select a valid media item." };
-  const { error } = await session.supabase.from("media_assets").update({ published }).eq("id", id);
-  if (error) return { error: "Media was not published. Active publication and guardian consent are required." };
-  revalidatePath("/admin/media");
-  revalidatePath("/");
-  return { success: published ? "Media published with consent verification." : "Media unpublished." };
-}
-
 export async function retryEmailJob(_previous: AdminAuthState, formData: FormData): Promise<AdminAuthState> {
   const session = await getAdminSession();
   const jobId = String(formData.get("id") ?? "");
@@ -222,6 +152,8 @@ export async function retryEmailJob(_previous: AdminAuthState, formData: FormDat
       last_error: sent ? null : "Resend delivery failed.",
     }).eq("id", claimedJob.job_id);
     if (updateError) return { error: "Delivery was attempted but receipt status could not be saved." };
+  } else if (job.job_type === "subscription_cancellation" && job.recipient) {
+    sent = await deliverCancellationJob(job.id).catch(() => false);
   } else {
     return { error: "This email type does not have a supported retry workflow." };
   }

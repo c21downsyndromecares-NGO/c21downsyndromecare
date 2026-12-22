@@ -19,7 +19,7 @@ export default async function AdminPage() {
     <p className="eyebrow">C21 administration</p>
     <h1>Content management</h1>
     <p>Signed in as {session.user.email}. Your verified role is <strong>{session.role}</strong>; database policies remain the final access control.</p>
-    <section className="admin-status"><h2>Database setup</h2><p>CMS features require migration `202612220002_c21_cms_media_settings.sql` to be applied to the correct C21 development project and the administrator role to be provisioned out of band. No project connection was available to this workspace, so remote schema state is not verified.</p></section>
+    <section className="admin-status"><h2>Database setup</h2><p>CMS features require migrations `202612220002_c21_cms_media_settings.sql` and `202612220003_c21_media_templates_cancellation.sql` to be applied to the correct C21 development project and the administrator role to be provisioned out of band. No project connection was available to this workspace, so remote schema state is not verified.</p></section>
     <div className="admin-grid">{modules.map((module) => <article className="info-card" key={module.id}><h2>{module.title}</h2><p>Role-controlled records and workflow</p><Link className="text-link" href={`/admin/${module.id}`}>Open {module.title.toLowerCase()} <span aria-hidden="true">→</span></Link></article>)}</div>
   </AdminShell>;
 }
