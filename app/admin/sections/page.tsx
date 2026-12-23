@@ -8,6 +8,7 @@ import { pageLabels } from "@/lib/admin-nav";
 import { AdminShell } from "../AdminShell";
 import { describeContent, describeLive } from "@/lib/live-content";
 import { SectionEditor, type AssetOption, type HistoryEntry } from "../SectionEditor";
+import { sectionEditor } from "@/lib/layout-classes";
 
 export const metadata = { title: "Pages" };
 export const dynamic = "force-dynamic";
@@ -72,7 +73,7 @@ export default async function SectionsPage({ searchParams }: Props) {
     <p className="eyebrow"><Link href="/admin">Dashboard</Link> / <Link href="/admin/area/content">Pages &amp; Content</Link></p>
     <h1>{pageLabels[route] ?? route}</h1>
     <p>Change the text and pictures below, check them with Preview, then press Publish. Saving only stores a draft — visitors see nothing new until you publish. Pictures need recorded consent before they can go live.</p>
-    <nav aria-label="Choose a page" className="section-route-nav">
+    <nav aria-label="Choose a page" className={sectionEditor.routeNav}>
       {[...publicRoutes, globalRoute].map((item) => <Link key={item} href={`/admin/sections?route=${encodeURIComponent(item)}`} aria-current={item === route ? "page" : undefined} className={item === route ? "badge" : "text-link"}>{pageLabels[item] ?? item}</Link>)}
     </nav>
     {!canEdit && <p className="notice">Your role can view sections but only owners, administrators and editors can change them.</p>}

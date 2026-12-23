@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { hero } from "@/lib/layout-classes";
 
 export function HeroSublines({ lines }: { lines: readonly string[] }) {
   const [index, setIndex] = useState(0);
@@ -20,5 +21,5 @@ export function HeroSublines({ lines }: { lines: readonly string[] }) {
     return () => window.clearInterval(timer);
   }, [animate, lines.length]);
 
-  return <p className="lead hero-subline" data-testid="hero-subline">{lines[index]}</p>;
+  return <p className={`lead ${hero.subline}`} data-testid="hero-subline">{lines[index]}</p>;
 }
