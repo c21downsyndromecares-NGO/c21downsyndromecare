@@ -270,3 +270,17 @@ for (const width of [767, 768, 900, 901]) {
     }
   });
 }
+
+test("consent checkbox rows keep a small box and a fully visible label at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/volunteer");
+  const rows = page.locator("label:has(input[type=checkbox])");
+  expect(await rows.count()).toBeGreaterThan(0);
+  for (const row of await rows.all()) {
+    const box = await row.locator("input[type=checkbox]").boundingBox();
+    const label = await row.boundingBox();
+    expect(box!.width).toBeLessThan(40);
+    expect(label!.x + label!.width).toBeLessThanOrEqual(390);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

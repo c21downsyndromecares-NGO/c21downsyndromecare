@@ -68,6 +68,7 @@ export type Database = {
       publish_cms_section: { Args: { p_section_id: string }; Returns: undefined };
       unpublish_cms_section: { Args: { p_section_id: string }; Returns: undefined };
       rollback_cms_section: { Args: { p_snapshot_id: string }; Returns: string };
+      record_media_publication_consent: { Args: { p_media_id: string; p_subject_name: string; p_purpose: string; p_publish: boolean }; Returns: string };
       record_admin_audit: { Args: { p_action: string; p_table_name: string; p_record_id: string | null; p_details?: Json }; Returns: string };
       finalize_subscription_cancellation: { Args: { p_subscription_id: string; p_actor_id: string; p_actor_kind: string }; Returns: { changed: boolean; job_enqueued: boolean }[] };
       media_object_is_published: { Args: { object_name: string }; Returns: boolean };

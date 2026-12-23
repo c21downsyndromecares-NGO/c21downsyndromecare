@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useRef, useState } from "react";
 import { FormErrorBanner } from "../components/FormErrorBanner";
 import { networkMessage } from "../lib/action-result";
 import { localSaveProblem } from "../lib/admin-form-checks";
-import { InlineMediaUpload } from "./InlineMediaUpload";
+import { InlineMediaUpload, type UploadHandle } from "./InlineMediaUpload";
 import type { CompressionKind } from "../lib/image-compression";
 import type { AdminField, AdminModule } from "@/lib/admin-cms";
 import { archiveAdminRecord, deleteAdminRecord, moveAdminRecord, retryEmailJob, saveAdminRecord, updateAdminWorkflow, type AdminAuthState } from "./actions";
@@ -32,7 +32,7 @@ function localLagosDate(value: unknown): string {
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
 
-function Field({ field, value, moduleId }: { field: AdminField; value: unknown; moduleId: string }) {
+function Field({ field, value, moduleId, onHandle }: { field: AdminField; value: unknown; moduleId: string; onHandle?: (handle: UploadHandle) => void }) {
   const id = `${moduleId}-${field.name}`;
   const isCheckbox = field.type === "checkbox";
   let initial = value == null ? "" : String(value);
@@ -50,7 +50,7 @@ function Field({ field, value, moduleId }: { field: AdminField; value: unknown; 
       ? <label className={checkboxRow}><input type="checkbox" name={field.name} defaultChecked={value == null ? initial === "true" : Boolean(value)} />{field.label}</label>
       : <><label htmlFor={id}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</label>
         {field.type === "media"
-          ? <MediaField id={id} name={field.name} initial={initial} kind={moduleId === "volunteer-profiles" ? "portrait" : "editorial"} />
+          ? <MediaField id={id} name={field.name} initial={initial} kind={moduleId === "volunteer-profiles" ? "portrait" : "editorial"} onHandle={onHandle} altFallback={moduleId === "volunteer-profiles" ? () => { const name = (document.getElementById("volunteer-profiles-name") as HTMLInputElement | null)?.value.trim(); return name ? `Portrait of ${name}` : ""; } : undefined} />
           : field.type === "json"
           ? <SettingPairsField id={id} name={field.name} initial={initial} />
           : field.type === "textarea"
@@ -68,11 +68,23 @@ export function AdminRecordEditor({ module, record }: { module: AdminModule; rec
     catch { return { ok: false, error: networkMessage, attempt: (previous.attempt ?? 0) + 1 }; }
   }, initialState);
   const [clientError, setClientError] = useState("");
+  const uploader = useRef<UploadHandle | null>(null);
+  const setHandle = useCallback((handle: UploadHandle) => { uploader.current = handle; }, []);
+  const uploaded = useRef(false);
   const checkBeforeSave = (event: React.FormEvent<HTMLFormElement>) => {
     const form = event.currentTarget;
-    const problem = localSaveProblem(module.id, new FormData(form), Boolean(form.querySelector('.inline-upload[data-pending="true"]')));
+    const hasFile = uploader.current?.hasFile() ?? false;
+    const problem = localSaveProblem(module.id, new FormData(form), hasFile);
     setClientError(problem ?? "");
-    if (problem) event.preventDefault();
+    if (problem) return event.preventDefault();
+    if (!hasFile || uploaded.current) { uploaded.current = false; return; }
+    // Upload the chosen photo first, then submit again with its media asset ID filled in.
+    event.preventDefault();
+    void uploader.current!.upload().then((assetId) => {
+      if (!assetId) { setClientError("The photo could not be uploaded, so nothing was saved. See the message under the photo field."); return; }
+      uploaded.current = true;
+      setTimeout(() => form.requestSubmit(), 0);
+    });
   };
   // After a failed save, remount with the submitted values so React's form reset does not wipe the editor's input.
   const kept = state.ok === false ? state.fields : undefined;
@@ -85,7 +97,7 @@ export function AdminRecordEditor({ module, record }: { module: AdminModule; rec
       field.name === "amount_ngn" && typeof record?.amount_kobo === "number"
         ? record.amount_kobo / 100
         : record?.[field.name]
-    } moduleId={module.id} />)}
+    } moduleId={module.id} onHandle={setHandle} />)}
     <FormErrorBanner error={clientError || state.error} />
     {state.success && <p className={formStatus} role="status">{state.success}</p>}
     <div className={buttonRowClass}>
@@ -154,10 +166,10 @@ export function AdminMoveButtons({ module, id, name }: { module: AdminModule; id
   </form>;
 }
 
-function MediaField({ id, name, initial, kind }: { id: string; name: string; initial: string; kind: CompressionKind }) {
+function MediaField({ id, name, initial, kind, onHandle, altFallback }: { id: string; name: string; initial: string; kind: CompressionKind; onHandle?: (handle: UploadHandle) => void; altFallback?: () => string }) {
   const [value, setValue] = useState(initial);
   return <><input id={id} name={name} value={value} onChange={(event) => setValue(event.target.value)} placeholder="Media asset ID (filled in after upload)" />
-    <InlineMediaUpload idPrefix={id} kind={kind} onUploaded={(assetId) => setValue(assetId)} /></>;
+    <InlineMediaUpload idPrefix={id} kind={kind} onHandle={onHandle} altFallback={altFallback} onUploaded={(assetId) => setValue(assetId)} /></>;
 }
 
 type Pair = { key: string; value: string };
