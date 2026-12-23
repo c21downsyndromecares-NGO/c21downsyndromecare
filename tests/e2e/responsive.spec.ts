@@ -163,6 +163,14 @@ async function checkPublicSettingsAndFooter(page: Page, width: number) {
 
 async function checkAdminShell(page: Page, width: number) {
   await audit(page, adminFixtureRoute);
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  await expect(settings, "settings gear is available in admin").toBeVisible();
+  await settings.click();
+  await page.getByRole("button", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Light" }).click();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => window.scrollTo(0, 500));
   const nav = page.locator("#admin-nav-panel");
   if (width > 1023) {
     await expect(nav, "sidebar visible on desktop").toBeVisible();

@@ -34,7 +34,12 @@ export function AdminNav({ groups, email, role }: { groups: AdminNavGroup[]; ema
       <p className={adminRole}>Signed in as {role}</p>
       <nav aria-label="Administration">
         <Link href="/admin" aria-current={pathname === "/admin" ? "page" : undefined} onClick={() => setOpen(false)}>Dashboard</Link>
-        {tabs.map((group) => <Link key={group.id} href={group.href} aria-current={activeArea === group.id ? "page" : undefined} onClick={() => setOpen(false)}>{group.title}</Link>)}
+        {tabs.map((group) => <div key={group.id}>
+          <Link href={group.href} aria-current={activeArea === group.id ? "page" : undefined} onClick={() => setOpen(false)}>{group.title}</Link>
+          {activeArea === group.id && <ul aria-label={`${group.title} shortcuts`} className="m-0 mb-1 ml-3 list-none border-l border-(--line) p-0 pl-2 text-[.92rem]">
+            {[...group.records, ...group.items].map((item) => <li key={item.href}><Link href={item.href} aria-current={pathname === item.href ? "page" : undefined} onClick={() => setOpen(false)}>{item.label}</Link></li>)}
+          </ul>}
+        </div>)}
       </nav>
       <div className={adminNavFooter}>
         <Link href="/">← View website</Link>

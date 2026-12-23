@@ -4,7 +4,7 @@ const controls = "[&_:is(input,select,textarea)]:min-h-11 [&_:is(input,select,te
 export const adminLogin = "m-auto flex min-h-screen w-[min(100%-40px,540px)] flex-col items-start justify-center [&_.brand-logo]:mb-6";
 export const adminShell = "grid min-h-screen grid-cols-[minmax(0,1fr)] min-[1024px]:grid-cols-[260px_minmax(0,1fr)]";
 export const adminMain = "min-w-0 px-4 py-6 min-[1024px]:p-10";
-export const adminSidebar = "sticky top-0 z-30 flex max-h-screen flex-col gap-3.5 overflow-y-auto border-b border-(--line) bg-(--surface-soft) px-4 py-2.5 min-[1024px]:h-screen min-[1024px]:border-r min-[1024px]:border-b-0 min-[1024px]:py-5 [&_.brand-logo]:w-[170px] [&_nav]:flex [&_nav]:flex-col [&_nav]:gap-0.5 [&_nav_a]:rounded-md [&_nav_a]:p-2 [&_nav_a]:text-(--ink) [&_nav_a]:no-underline [&_nav_a:hover]:bg-(--blue-soft) [&_nav_a[aria-current=page]]:bg-(--blue-soft) [&_nav_a[aria-current=page]]:font-bold";
+export const adminSidebar = "sticky top-0 z-30 flex max-h-screen flex-col gap-3.5 overflow-y-auto border-b border-(--line) bg-(--surface-soft) px-4 py-2.5 min-[1024px]:h-screen min-[1024px]:border-r min-[1024px]:border-b-0 min-[1024px]:py-5 [&_.brand-logo]:w-[170px] [&_nav]:flex [&_nav]:flex-col [&_nav]:gap-0.5 [&_nav_a]:block [&_nav_a]:rounded-md [&_nav_a]:p-2 [&_nav_a]:text-(--ink) [&_nav_a]:no-underline [&_nav_a:hover]:bg-(--blue-soft) [&_nav_a[aria-current=page]]:bg-(--blue-soft) [&_nav_a[aria-current=page]]:font-bold";
 export const adminSidebarBar = "flex items-center justify-between gap-3";
 export const adminBrand = "inline-flex";
 export const adminNavPanel = "hidden max-h-[calc(100vh-80px)] flex-col gap-3.5 overflow-y-auto data-[open=true]:flex min-[1024px]:flex min-[1024px]:max-h-none min-[1024px]:overflow-visible";
