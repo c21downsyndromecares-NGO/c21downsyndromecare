@@ -3,13 +3,13 @@ export const section = "mx-auto w-[calc(100%-32px)] py-14 min-[768px]:w-[min(100
 export const sectionEvents = `${section} min-[768px]:pt-[50px]`;
 const headingChildren = "[&_h2]:mb-3 [&_p:last-child]:mb-0 [&_p:last-child]:text-(--muted)";
 export const sectionHeading = `mx-auto mb-8 max-w-[660px] text-center ${headingChildren}`;
-export const sectionHeadingRow = `mb-8 flex items-end justify-between text-left max-[767px]:flex-col max-[767px]:items-start max-[767px]:gap-2.5 [&>div]:max-w-[640px] [&>a]:mb-[7px] ${headingChildren}`;
+export const sectionHeadingRow = `mb-8 flex items-end justify-between text-left max-[768px]:flex-col max-[768px]:items-start max-[768px]:gap-2.5 [&>div]:max-w-[640px] [&>a]:mb-[7px] ${headingChildren}`;
 export const sectionFaq = "grid grid-cols-1 gap-[18px] min-[768px]:grid-cols-[.8fr_1.2fr] min-[768px]:gap-[60px]";
 
 export const hero = {
   section: "mx-auto mt-2 grid w-[calc(100%-32px)] grid-cols-1 items-center gap-2.5 min-[768px]:mt-6 min-[768px]:min-h-[460px] min-[768px]:w-[min(100%-48px,var(--content-width))] min-[768px]:grid-cols-[55fr_45fr] min-[768px]:gap-8 min-[1024px]:min-h-[540px] min-[1440px]:min-h-[600px]",
   copy: "pt-6 pb-3.5 min-[768px]:pt-[34px] min-[768px]:pb-[50px]",
-  title: "mt-3 mb-5 max-w-[620px] text-(--ink) text-[length:clamp(2.4rem,12vw,3.65rem)] max-[380px]:text-[length:2.4rem] min-[768px]:text-[length:clamp(2.25rem,5vw,4.35rem)]",
+  title: "mt-3 mb-5 max-w-[620px] text-(--ink) text-[length:clamp(2.4rem,12vw,3.65rem)] max-[381px]:text-[length:2.4rem] min-[768px]:text-[length:clamp(2.25rem,5vw,4.35rem)]",
   note: "mt-5 mb-0 text-[.9rem] text-(--muted)",
   art: "relative grid min-h-[280px] place-items-center overflow-hidden rounded-2xl bg-(--c21-blue) before:absolute before:size-[260px] before:rounded-full before:border before:border-white/[.33] before:content-[''] after:absolute after:size-[360px] after:rounded-full after:border after:border-white/[.33] after:content-[''] min-[768px]:min-h-[340px] min-[768px]:rounded-3xl min-[768px]:before:size-[380px] min-[768px]:after:size-[500px] min-[1024px]:min-h-[400px]",
   circle: "z-10 flex size-[188px] flex-col items-center justify-center gap-2.5 rounded-full bg-(--c21-gold) text-center text-(--ink) min-[768px]:size-[230px] min-[1024px]:size-[265px]",
