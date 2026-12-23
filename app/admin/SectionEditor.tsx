@@ -1,5 +1,6 @@
 "use client";
 
+import { ConsentPublish } from "./ConsentPublish";
 import { InlineMediaUpload } from "./InlineMediaUpload";
 import { ButtonFields, DestinationList, FaqRows, FooterColumnRows, GalleryRows, LinkRows, type FaqItem, type FooterColumn, type GalleryItem, type LinkItem } from "./RepeaterFields";
 import { useActionState, useMemo, useState } from "react";
@@ -83,7 +84,8 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
               {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.label}{asset.publishable ? "" : " — consent required"}</option>)}
             </select>
             {canEdit && <InlineMediaUpload idPrefix={id} onUploaded={(assetId) => setField(name, assetId)} />}
-            {selected && !selected.publishable && <p role="alert" className={formStatusError}>This image cannot be published until verified consent is recorded in the media library.</p>}</div>;
+            {selected && !selected.publishable && <p role="alert" className={formStatusError}>This image cannot be published until verified consent is recorded.</p>}
+            {selected && !selected.publishable && canEdit && <ConsentPublish mediaId={selected.id} />}</div>;
         }
         if (typeof value === "string") {
           const long = name === "body" || name === "description" || name === "tagline";
@@ -94,7 +96,7 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
         if (name === "links" && Array.isArray(value)) return <LinkRows key={name} idPrefix={id} title="Menu links" links={value as LinkItem[]} canEdit={canEdit} max={8} onChange={(links) => setField(name, links)} />;
         if (name === "columns" && Array.isArray(value)) return <FooterColumnRows key={name} idPrefix={id} columns={value as FooterColumn[]} canEdit={canEdit} max={4} onChange={(columns) => setField(name, columns)} />;
         if (name === "items" && slot.type === "faq" && Array.isArray(value)) return <FaqRows key={name} idPrefix={id} items={value as FaqItem[]} canEdit={canEdit} max={30} onChange={(items) => setField(name, items)} />;
-        if (name === "items" && slot.type === "media_gallery" && Array.isArray(value)) return <GalleryRows key={name} idPrefix={id} items={value as GalleryItem[]} assets={assets} canEdit={canEdit} max={12} onChange={(items) => setField(name, items)} />;
+        if (name === "items" && slot.type === "media_gallery" && Array.isArray(value)) return <GalleryRows key={name} idPrefix={id} items={value as GalleryItem[]} assets={assets} canEdit={canEdit} max={12} consentAction={(mediaId) => <ConsentPublish mediaId={mediaId} />} onChange={(items) => setField(name, items)} />;
         if (value && typeof value === "object" && !Array.isArray(value) && "label" in value && "href" in value) return <ButtonFields key={name} idPrefix={id} title={fieldTitle(name)} value={value as LinkItem} canEdit={canEdit} onChange={(next) => setField(name, next)} />;
         return null;
       })}

@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { mediaManageRoles, roleCanAccess } from "@/lib/admin-cms";
 import { isAllowedImage } from "@/lib/admin-media";
 import { getAdminSession } from "@/lib/admin-auth";
+import { applyMediaConsent } from "@/lib/media-consent.server";
 import {
   deleteMedia, replaceMedia, saveMediaMetadata, setMediaArchived, setMediaPublication,
   type MediaAsset, type MediaDeps, type MediaResult,
@@ -107,7 +108,45 @@ export async function uploadMedia(_previous: MediaActionState, formData: FormDat
   }
   await deps.audit("media.upload", data.id, { storage_path: storagePath, mime_type: file.type });
   revalidatePath("/admin/media");
-  return { success: "Image uploaded privately. Add consent metadata before publication.", id: data.id, label: decorative ? caption || file.name : altText };
+  const label = decorative ? caption || file.name : altText;
+  if (formData.get("consent_confirmed") !== "on") return { success: "Image uploaded privately. Add consent metadata before publication.", id: data.id, label };
+  // Optional one-step path: record consent (and publish) right after the upload.
+  const publish = formData.get("publish_now") === "on";
+  const consent = await applyMediaConsent(session, {
+    mediaId: data.id, subjectName: String(formData.get("subject_name") ?? ""), purpose: String(formData.get("consent_note") ?? ""), publish,
+  });
+  revalidateMediaPaths();
+  if (!consent.ok) return { success: "Image uploaded privately.", warning: `${consent.error} The image stays private.`, id: data.id, label };
+  return { success: publish ? "Image uploaded, consent recorded and published." : "Image uploaded and consent recorded; it stays private until you publish it.", id: data.id, label };
+}
+
+function revalidateMediaPaths() {
+  for (const path of ["/admin/media", "/admin/sections", "/admin/volunteer-profiles", "/", "/about"]) revalidatePath(path);
+}
+
+// One step: records the consent (name, purpose, admin and time) and publishes or keeps private. Volunteer banners pass volunteer_id instead of typing a name.
+export async function grantMediaConsent(_previous: MediaActionState, formData: FormData): Promise<MediaActionState> {
+  const session = await mediaSession();
+  if (!session) return denied;
+  const id = String(formData.get("id") ?? "");
+  const volunteerId = String(formData.get("volunteer_id") ?? "");
+  let subjectName = String(formData.get("subject_name") ?? "");
+  if (volunteerId) {
+    if (!z.uuid().safeParse(volunteerId).success) return { error: "Select a valid volunteer." };
+    const { data: volunteer } = await session.supabase.from("volunteer_profiles").select("name,consent_confirmed,media_asset_id").eq("id", volunteerId).maybeSingle();
+    if (!volunteer || volunteer.media_asset_id !== id || !volunteer.consent_confirmed) {
+      return { error: "Confirm documented consent on the volunteer record first, then publish the portrait." };
+    }
+    subjectName = volunteer.name;
+  } else if (formData.get("confirm") !== "on") {
+    return { error: "Tick the box to confirm that documented consent is on file." };
+  }
+  const result = await applyMediaConsent(session, {
+    mediaId: id, subjectName, purpose: String(formData.get("consent_note") ?? ""), publish: formData.get("publish") !== "false",
+  });
+  revalidateMediaPaths();
+  if (!result.ok) return { error: result.error };
+  return { success: formData.get("publish") === "false" ? "Consent recorded. The image stays private." : "Consent recorded and the image is published." };
 }
 
 export async function saveMediaConsent(_previous: MediaActionState, formData: FormData): Promise<MediaActionState> {

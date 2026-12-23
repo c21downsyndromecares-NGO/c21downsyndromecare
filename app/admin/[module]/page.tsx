@@ -1,4 +1,5 @@
-import { volunteersHiddenByPortrait } from "@/lib/volunteer-visibility";
+import { hiddenVolunteerPortraits, type HiddenPortrait } from "@/lib/volunteer-visibility";
+import { ConsentPublish } from "../ConsentPublish";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getAdminModule } from "@/lib/admin-cms";
@@ -44,12 +45,12 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
       for (const consent of data ?? []) consentById.set(consent.id, consent as ConsentSummary);
     }
   }
-  let hiddenVolunteers: string[] = [];
+  let hiddenVolunteers: HiddenPortrait[] = [];
   if (cmsModule.id === "volunteer-profiles" && result.ok) {
     const assetIds = [...new Set(result.rows.map((row) => row.media_asset_id).filter((value): value is string => typeof value === "string" && value !== ""))];
     if (assetIds.length > 0) {
       const { data } = await session.supabase.from("media_assets").select("id").in("id", assetIds).eq("published", true).is("archived_at", null);
-      hiddenVolunteers = volunteersHiddenByPortrait(result.rows, new Set((data ?? []).map((asset) => asset.id)));
+      hiddenVolunteers = hiddenVolunteerPortraits(result.rows, new Set((data ?? []).map((asset) => asset.id)));
     }
   }
   const pages = result.ok ? Math.max(1, Math.ceil(result.count / 20)) : 1;
@@ -64,7 +65,7 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
     </div>
     {!result.ok && <div className={notice} role="alert"><p><strong>We couldn’t load {cmsModule.title.toLowerCase()} right now.</strong> This is usually temporary, or this part of the system hasn’t been set up yet. Nothing has been lost.</p>
       <p><Link className={buttonClass("outline", { small: true })} href={`/admin/${cmsModule.id}${query.q ? `?q=${encodeURIComponent(query.q)}` : ""}`}>Try again</Link> If it keeps happening, ask your administrator to check System / Diagnostics.</p></div>}
-    {hiddenVolunteers.length > 0 && <div className={notice} role="alert"><p><strong>{hiddenVolunteers.join(", ")} {hiddenVolunteers.length === 1 ? "is" : "are"} not showing on the website yet.</strong> The portrait is still unpublished in <Link href="/admin/media">Media &amp; Consent</Link>, so it won’t show publicly yet. Record consent and publish the image there.</p></div>}
+    {hiddenVolunteers.length > 0 && <div className={notice} role="alert"><p><strong>{hiddenVolunteers.map((item) => item.name).join(", ")} {hiddenVolunteers.length === 1 ? "is" : "are"} not showing on the website yet.</strong> The portrait is still unpublished in <Link href="/admin/media">Media &amp; Consent</Link>, so it won’t show publicly yet. Confirm consent below to publish {hiddenVolunteers.length === 1 ? "it" : "each"} in one click.</p>{hiddenVolunteers.map((item) => <p key={item.id}><ConsentPublish mediaId={item.mediaAssetId} volunteerId={item.id} label={`Confirm consent & publish portrait${hiddenVolunteers.length > 1 ? ` — ${item.name}` : ""}`} /></p>)}</div>}
     {result.ok && cmsModule.fields && (isCreate || query.edit) && <AdminRecordEditor module={cmsModule} record={result.current} />}
     {cmsModule.id === "media" && writeAllowed && <AdminMediaUpload />}
     <form className={adminSearch} action={`/admin/${cmsModule.id}`} role="search">

@@ -15,10 +15,10 @@ test("formatDatabaseError maps check constraints, unique, permission and unknown
   assert.equal(formatDatabaseError({ code: "XX000", message: "select * from secret_table" }), "The record was not saved. Check the entry and try again.");
 });
 
-test("volunteer save is blocked without a photo or with an un-uploaded file", () => {
+test("volunteer save is blocked without a photo; a chosen file uploads on Save", () => {
   const data = new FormData(); data.set("media_asset_id", ""); data.set("image_url", "  ");
-  assert.match(localSaveProblem("volunteer-profiles", data, false) ?? "", /upload a photo.*valid photo URL/);
-  assert.match(localSaveProblem("volunteer-profiles", data, true) ?? "", /click 'Upload and select'/);
+  assert.match(localSaveProblem("volunteer-profiles", data, false) ?? "", /choose a photo.*valid photo URL/);
+  assert.equal(localSaveProblem("volunteer-profiles", data, true), null); // chosen file is uploaded automatically on Save
   data.set("image_url", "/team/ada.png");
   assert.equal(localSaveProblem("volunteer-profiles", data, false), null);
   assert.equal(localSaveProblem("inquiries", new FormData(), false), null);

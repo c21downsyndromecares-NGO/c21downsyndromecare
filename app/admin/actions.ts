@@ -7,6 +7,7 @@ import { getAdminModule, roleCanAccess } from "@/lib/admin-cms";
 import { validateAdminRecord } from "@/lib/admin-validation";
 import { formatDatabaseError } from "@/lib/action-result";
 import { getAdminSession } from "@/lib/admin-auth";
+import { applyMediaConsent } from "@/lib/media-consent.server";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendApplicationConfirmation, sendDonationReceipt } from "@/lib/email";
 import { deliverCancellationJob } from "@/lib/subscription-cancellation.server";
@@ -57,6 +58,16 @@ export async function saveAdminRecord(_previous: AdminAuthState, formData: FormD
     ...validation.values,
     ...(tracksAuthor ? { updated_by: session.user.id, ...(!recordId ? { created_by: session.user.id } : {}) } : {}),
   };
+  // Volunteer portraits: consent confirmed + photo = consent record and publication in the same save (idempotent if retried).
+  let portraitNote = "";
+  const person = validation.values as Record<string, unknown>;
+  if (cmsModule.id === "volunteer-profiles" && person.consent_confirmed === true && typeof person.media_asset_id === "string") {
+    const consent = await applyMediaConsent(session, {
+      mediaId: person.media_asset_id, subjectName: String(person.name ?? ""), purpose: "Volunteer carousel (name and photo)", publish: person.published === true,
+    });
+    if (!consent.ok) return fail(`The portrait could not be published: ${consent.error} Nothing was saved.`);
+    portraitNote = person.published === true ? " Portrait consent recorded and published." : " Portrait consent recorded; it stays private until the volunteer is shown publicly.";
+  }
   const query = session.supabase.from(cmsModule.table);
   const { error } = recordId
     ? await query.update(writeValues).eq("id", recordId)
@@ -65,8 +76,8 @@ export async function saveAdminRecord(_previous: AdminAuthState, formData: FormD
   revalidatePath("/admin");
   revalidatePath(`/admin/${cmsModule.id}`);
   revalidatePath("/");
-  if (cmsModule.id === "volunteer-profiles") revalidatePath("/about");
-  return { ok: true, success: recordId ? "Changes saved." : "Record created.", attempt };
+  if (cmsModule.id === "volunteer-profiles") { revalidatePath("/about"); revalidatePath("/admin/media"); }
+  return { ok: true, success: `${recordId ? "Changes saved." : "Record created."}${portraitNote}`, attempt };
 }
 
 export async function archiveAdminRecord(_previous: AdminAuthState, formData: FormData): Promise<AdminAuthState> {

@@ -11,6 +11,7 @@ import {
 } from "./media-actions";
 import { buttonClass } from "@/lib/button-classes";
 import { checkboxRow, formCard, formStatus, formStatusError } from "@/lib/ui-classes";
+import { ConsentPublish } from "./ConsentPublish";
 import { adminMediaCard, adminMediaPublish, adminRecordForm } from "@/lib/admin-classes";
 
 const initialState: MediaActionState = {};
@@ -40,7 +41,13 @@ export function AdminMediaUpload() {
     <label htmlFor="media-alt">Alternative text</label><input id="media-alt" name="alt_text" maxLength={300} />
     <label htmlFor="media-caption">Caption</label><input id="media-caption" name="caption" maxLength={500} />
     <label className={checkboxRow}><input type="checkbox" name="decorative" /> Decorative image (no informative alt text)</label>
-    <button className={buttonClass("primary", { extra: "mt-4" })} type="submit" disabled={pending}>{pending ? "Uploading…" : "Upload privately"}</button>
+    <fieldset className="my-3 rounded-lg border border-(--line) p-3"><legend>Optional: consent &amp; publish now</legend>
+      <label className={checkboxRow}><input type="checkbox" name="consent_confirmed" /> Documented consent is on file for this image</label>
+      <label htmlFor="media-subject">Who is pictured (or group name)</label><input id="media-subject" name="subject_name" maxLength={120} />
+      <label htmlFor="media-consent-note">Consent note</label><input id="media-consent-note" name="consent_note" maxLength={300} />
+      <label className={checkboxRow}><input type="checkbox" name="publish_now" /> Publish immediately</label>
+    </fieldset>
+    <button className={buttonClass("primary", { extra: "mt-4" })} type="submit" disabled={pending}>{pending ? "Uploading…" : "Upload"}</button>
     {status?.error ? <FormErrorBanner error={status.text} /> : <CompressionPill status={status} />}
     <FormErrorBanner error={localError} />
     <Status state={state} />
@@ -78,12 +85,13 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
       <input type="hidden" name="id" value={id} />
       <label htmlFor={`alt-${id}`}>Alternative text</label><input id={`alt-${id}`} name="alt_text" defaultValue={String(record.alt_text ?? "")} maxLength={300} />
       <label htmlFor={`caption-${id}`}>Caption</label><input id={`caption-${id}`} name="caption" defaultValue={String(record.caption ?? "")} maxLength={500} />
-      <label htmlFor={`consent-${id}`}>Publication consent record ID</label><input id={`consent-${id}`} name="consent_record_id" defaultValue={String(record.consent_record_id ?? "")} />
+      <input type="hidden" name="consent_record_id" value={String(record.consent_record_id ?? "")} />
       <label className={checkboxRow}><input type="checkbox" name="decorative" defaultChecked={Boolean(record.decorative)} /> Decorative image</label>
       <button type="submit" className={buttonClass("outline")} disabled={metadataPending}>{metadataPending ? "Saving…" : "Save metadata"}</button>
       <Status state={metadataState} />
     </form>
 
+    {!published && !archived && <ConsentPublish mediaId={id} />}
     <form action={publishAction} className={adminMediaPublish}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="published" value={published ? "false" : "true"} />

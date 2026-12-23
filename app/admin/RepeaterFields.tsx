@@ -69,7 +69,7 @@ export function FooterColumnRows({ idPrefix, columns, onChange, canEdit, max }: 
   </fieldset>;
 }
 
-export function GalleryRows({ idPrefix, items, assets, onChange, canEdit, max }: { idPrefix: string; items: GalleryItem[]; assets: RepeaterAsset[]; onChange: (items: GalleryItem[]) => void; canEdit: boolean; max: number }) {
+export function GalleryRows({ idPrefix, items, assets, onChange, canEdit, max, consentAction }: { idPrefix: string; items: GalleryItem[]; assets: RepeaterAsset[]; onChange: (items: GalleryItem[]) => void; canEdit: boolean; max: number; consentAction?: (mediaId: string) => React.ReactNode }) {
   return <fieldset className={repeater}><legend>Gallery images</legend>
     {items.length === 0 && <p className="help">No images yet. Upload images in Media &amp; Consent, then add them here.</p>}
     <ol>{items.map((item, index) => {
@@ -80,7 +80,8 @@ export function GalleryRows({ idPrefix, items, assets, onChange, canEdit, max }:
           <option value="">Choose an image…</option>
           {assets.map((option) => <option key={option.id} value={option.id}>{option.label}{option.publishable ? "" : " — consent needed"}</option>)}
         </select>
-        {asset && !asset.publishable && <p role="alert" className={formStatusError}>This image can’t go live until consent is recorded in Media &amp; Consent.</p>}
+        {asset && !asset.publishable && <p role="alert" className={formStatusError}>This image can’t go live until consent is recorded.</p>}
+        {asset && !asset.publishable && canEdit && consentAction?.(asset.id)}
         <label htmlFor={`${idPrefix}-${index}-caption`}>Caption</label>
         <input id={`${idPrefix}-${index}-caption`} value={item.caption} maxLength={300} disabled={!canEdit} onChange={(event) => onChange(updateItem(items, index, { caption: event.target.value }))} />
       </Row>;
