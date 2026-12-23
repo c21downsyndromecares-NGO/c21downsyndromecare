@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin-auth";
 import { buildAdminNav } from "@/lib/admin-nav";
 import { AdminShell } from "../../AdminShell";
+import { eyebrow } from "@/lib/ui-classes";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export default async function AdminAreaPage({ params }: { params: Promise<{ area
   const area = buildAdminNav(session.role).find((group) => group.id === id);
   if (!area) notFound();
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
-    <p className="eyebrow"><Link href="/admin">Dashboard</Link></p>
+    <p className={eyebrow}><Link href="/admin">Dashboard</Link></p>
     <h1>{area.title}</h1>
     <p>{area.description}</p>
     {area.items.length > 0 && <section aria-labelledby="area-pages"><h2 id="area-pages">Choose a page to edit</h2>

@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/admin-auth";
 import { getAdminModule, type AdminModuleId } from "@/lib/admin-cms";
 import { cms } from "@/lib/layout-classes";
+import { eyebrow, lead } from "@/lib/ui-classes";
 
 type Props = { params: Promise<{ module: string; slug: string }> };
 const previewModules: AdminModuleId[] = ["pages", "programs", "stories", "events", "resources"];
@@ -29,9 +30,9 @@ export default async function AdminPreviewPage({ params }: Props) {
   }
 
   return <main className="admin-preview">
-    <p className="eyebrow">Private preview · {String(content.status)}</p>
+    <p className={eyebrow}>Private preview · {String(content.status)}</p>
     <h1>{String(content.title ?? "Untitled")}</h1>
-    <p className="lead">{String(content.summary ?? content.description ?? "")}</p>
+    <p className={lead}>{String(content.summary ?? content.description ?? "")}</p>
     {cmsModule.id === "pages" ? sections?.map((section) => <section className={cms.section} key={section.position}>
       {section.heading && <h2>{section.heading}</h2>}
       {section.body.split(/\n{2,}/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}

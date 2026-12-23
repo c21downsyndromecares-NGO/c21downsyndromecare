@@ -5,6 +5,7 @@ import { parseYouTubeId } from "@/lib/youtube";
 import type { SectionContent, SectionType } from "@/lib/cms-sections";
 import { buttonClass, buttonRowClass } from "@/lib/button-classes";
 import { cms } from "@/lib/layout-classes";
+import { eyebrow, lead } from "@/lib/ui-classes";
 
 export type SectionMedia = { url: string; alt: string; decorative: boolean; caption: string };
 
@@ -37,7 +38,7 @@ export function SectionView({ type, content, media = {}, videoReachable = true }
   if (type === "hero") {
     const hero = content as SectionContent<"hero">;
     return <section className={cms.hero}>
-      <div>{hero.eyebrow && <p className="eyebrow">{hero.eyebrow}</p>}<h2>{hero.title}</h2><p className="lead">{hero.description}</p>
+      <div>{hero.eyebrow && <p className={eyebrow}>{hero.eyebrow}</p>}<h2>{hero.title}</h2><p className={lead}>{hero.description}</p>
         <div className={buttonRowClass}><Cta {...hero.primaryCta} /><Cta {...hero.secondaryCta} variant="outline" /></div></div>
       <Figure media={hero.mediaAssetId ? media[hero.mediaAssetId] : undefined} sizes={heroSizes} ratio="16 / 9" />
     </section>;

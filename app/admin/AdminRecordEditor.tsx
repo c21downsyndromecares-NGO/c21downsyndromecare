@@ -10,6 +10,7 @@ import type { CompressionKind } from "../lib/image-compression";
 import type { AdminField, AdminModule } from "@/lib/admin-cms";
 import { archiveAdminRecord, deleteAdminRecord, moveAdminRecord, retryEmailJob, saveAdminRecord, updateAdminWorkflow, type AdminAuthState } from "./actions";
 import { buttonClass, buttonRowClass } from "@/lib/button-classes";
+import { checkboxRow, formCard, formStatus } from "@/lib/ui-classes";
 
 const initialState: AdminAuthState = {};
 
@@ -45,7 +46,7 @@ function Field({ field, value, moduleId }: { field: AdminField; value: unknown; 
   if (value == null && field.name === "consent_required") initial = "true";
   return <div className="admin-field">
     {isCheckbox
-      ? <label className="checkbox-row"><input type="checkbox" name={field.name} defaultChecked={value == null ? initial === "true" : Boolean(value)} />{field.label}</label>
+      ? <label className={checkboxRow}><input type="checkbox" name={field.name} defaultChecked={value == null ? initial === "true" : Boolean(value)} />{field.label}</label>
       : <><label htmlFor={id}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</label>
         {field.type === "media"
           ? <MediaField id={id} name={field.name} initial={initial} kind={moduleId === "volunteer-profiles" ? "portrait" : "editorial"} />
@@ -74,7 +75,7 @@ export function AdminRecordEditor({ module, record }: { module: AdminModule; rec
   };
   // After a failed save, remount with the submitted values so React's form reset does not wipe the editor's input.
   const kept = state.ok === false ? state.fields : undefined;
-  return <form key={state.ok === false ? `retry-${state.attempt}` : "form"} action={action} onSubmit={checkBeforeSave} className="form-card admin-record-form">
+  return <form key={state.ok === false ? `retry-${state.attempt}` : "form"} action={action} onSubmit={checkBeforeSave} className={`${formCard} admin-record-form`}>
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={typeof record?.id === "string" ? record.id : ""} />
     <h2>{record ? `Edit ${module.title.toLowerCase()}` : `Create ${module.title.toLowerCase()}`}</h2>
@@ -85,7 +86,7 @@ export function AdminRecordEditor({ module, record }: { module: AdminModule; rec
         : record?.[field.name]
     } moduleId={module.id} />)}
     <FormErrorBanner error={clientError || state.error} />
-    {state.success && <p className="form-status" role="status">{state.success}</p>}
+    {state.success && <p className={formStatus} role="status">{state.success}</p>}
     <div className={buttonRowClass}>
       <button type="submit" className={buttonClass("primary")} disabled={pending}>{pending ? "Saving…" : "Save changes"}</button>
       <Link className={buttonClass("outline")} href={`/admin/${module.id}`}>Cancel</Link>
@@ -99,8 +100,8 @@ export function AdminArchiveButton({ module, id }: { module: AdminModule; id: st
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={id} />
     <button type="submit" className={buttonClass("outline")} disabled={pending}>{pending ? "Archiving…" : "Archive"}</button>
-    {state.error && <span role="alert" className="form-status">{state.error}</span>}
-    {state.success && <span role="status" className="form-status">{state.success}</span>}
+    {state.error && <span role="alert" className={formStatus}>{state.error}</span>}
+    {state.success && <span role="status" className={formStatus}>{state.success}</span>}
   </form>;
 }
 
@@ -125,8 +126,8 @@ export function AdminEmailRetryButton({ id, status, attempts, maxAttempts }: { i
     <button type="submit" className={buttonClass("outline")} disabled={!available || pending}>
       {pending ? "Retrying…" : "Retry"}
     </button>
-    {state.error && <span role="alert" className="form-status">{state.error}</span>}
-    {state.success && <span role="status" className="form-status">{state.success}</span>}
+    {state.error && <span role="alert" className={formStatus}>{state.error}</span>}
+    {state.success && <span role="status" className={formStatus}>{state.success}</span>}
   </form>;
 }
 
@@ -136,8 +137,8 @@ export function AdminDeleteButton({ module, id }: { module: AdminModule; id: str
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={id} />
     <button type="submit" className={buttonClass("outline")} disabled={pending}>{pending ? "Deleting…" : "Delete"}</button>
-    {state.error && <span role="alert" className="form-status">{state.error}</span>}
-    {state.success && <span role="status" className="form-status">{state.success}</span>}
+    {state.error && <span role="alert" className={formStatus}>{state.error}</span>}
+    {state.success && <span role="status" className={formStatus}>{state.success}</span>}
   </form>;
 }
 
@@ -148,7 +149,7 @@ export function AdminMoveButtons({ module, id, name }: { module: AdminModule; id
     <input type="hidden" name="_id" value={id} />
     <button type="submit" name="direction" value="up" className={buttonClass("outline")} disabled={pending} aria-label={`Move ${name} up`}>Up</button>
     <button type="submit" name="direction" value="down" className={buttonClass("outline")} disabled={pending} aria-label={`Move ${name} down`}>Down</button>
-    {state.error && <span role="alert" className="form-status">{state.error}</span>}
+    {state.error && <span role="alert" className={formStatus}>{state.error}</span>}
   </form>;
 }
 

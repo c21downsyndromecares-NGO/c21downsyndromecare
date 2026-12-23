@@ -8,6 +8,7 @@ import { networkMessage } from "../lib/action-result";
 import { uploadMedia } from "./media-actions";
 import { CompressionPill, useImageCompression } from "./useImageCompression";
 import { buttonClass } from "@/lib/button-classes";
+import { checkboxRow, formStatus } from "@/lib/ui-classes";
 
 // Not a <form>: it is embedded inside other admin forms. accept + capture-free input lets phones choose camera or gallery.
 export function InlineMediaUpload({ onUploaded, idPrefix, kind = "editorial" }: { onUploaded: (id: string, label: string) => void; idPrefix: string; kind?: CompressionKind }) {
@@ -43,10 +44,10 @@ export function InlineMediaUpload({ onUploaded, idPrefix, kind = "editorial" }: 
     <input id={`${idPrefix}-file`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const chosen = event.target.files?.[0] ?? null; setFile(chosen); setMessage(null); }} />
     <label htmlFor={`${idPrefix}-alt`}>Alternative text</label>
     <input id={`${idPrefix}-alt`} value={alt} maxLength={300} onChange={(event) => setAlt(event.target.value)} />
-    <label className="checkbox-row"><input type="checkbox" checked={decorative} onChange={(event) => setDecorative(event.target.checked)} /> Decorative image</label>
+    <label className={checkboxRow}><input type="checkbox" checked={decorative} onChange={(event) => setDecorative(event.target.checked)} /> Decorative image</label>
     <button type="button" className={buttonClass("plain")} disabled={pending} onClick={upload}>{pending ? "Uploading…" : "Upload and select"}</button>
     {status?.error ? <FormErrorBanner error={status.text} /> : <CompressionPill status={status} />}
     <FormErrorBanner error={message?.error ? message.text : null} />
-    {message && !message.error && <p role="status" className="form-status">{message.text}</p>}
+    {message && !message.error && <p role="status" className={formStatus}>{message.text}</p>}
   </fieldset>;
 }

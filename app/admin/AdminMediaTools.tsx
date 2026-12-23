@@ -10,14 +10,15 @@ import {
   type MediaActionState,
 } from "./media-actions";
 import { buttonClass } from "@/lib/button-classes";
+import { checkboxRow, formCard, formStatus } from "@/lib/ui-classes";
 
 const initialState: MediaActionState = {};
 
 function Status({ state }: { state: MediaActionState }) {
   return <>
-    {state.error && <p role="alert" className="form-status">{state.error}</p>}
-    {state.success && <p role="status" className="form-status">{state.success}</p>}
-    {state.warning && <p role="alert" className="form-status">{state.warning}</p>}
+    {state.error && <p role="alert" className={formStatus}>{state.error}</p>}
+    {state.success && <p role="status" className={formStatus}>{state.success}</p>}
+    {state.warning && <p role="alert" className={formStatus}>{state.warning}</p>}
   </>;
 }
 
@@ -31,13 +32,13 @@ export function AdminMediaUpload() {
     if (file instanceof File) { const ready = await prepare(file); if (!ready) return; data.set("file", ready); }
     try { await rawAction(data); } catch { setLocalError(networkMessage); }
   };
-  return <form action={action} className="form-card admin-record-form">
+  return <form action={action} className={`${formCard} admin-record-form`}>
     <h2>Upload an image</h2>
     <p>JPEG, PNG or WebP; large photos are shrunk to under 5 MB automatically. Uploads are private until consent is checked and an authorised editor publishes them.</p>
     <label htmlFor="media-file">Image file</label><input id="media-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
     <label htmlFor="media-alt">Alternative text</label><input id="media-alt" name="alt_text" maxLength={300} />
     <label htmlFor="media-caption">Caption</label><input id="media-caption" name="caption" maxLength={500} />
-    <label className="checkbox-row"><input type="checkbox" name="decorative" /> Decorative image (no informative alt text)</label>
+    <label className={checkboxRow}><input type="checkbox" name="decorative" /> Decorative image (no informative alt text)</label>
     <button className={buttonClass("primary", { extra: "mt-4" })} type="submit" disabled={pending}>{pending ? "Uploading…" : "Upload privately"}</button>
     {status?.error ? <FormErrorBanner error={status.text} /> : <CompressionPill status={status} />}
     <FormErrorBanner error={localError} />
@@ -77,7 +78,7 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
       <label htmlFor={`alt-${id}`}>Alternative text</label><input id={`alt-${id}`} name="alt_text" defaultValue={String(record.alt_text ?? "")} maxLength={300} />
       <label htmlFor={`caption-${id}`}>Caption</label><input id={`caption-${id}`} name="caption" defaultValue={String(record.caption ?? "")} maxLength={500} />
       <label htmlFor={`consent-${id}`}>Publication consent record ID</label><input id={`consent-${id}`} name="consent_record_id" defaultValue={String(record.consent_record_id ?? "")} />
-      <label className="checkbox-row"><input type="checkbox" name="decorative" defaultChecked={Boolean(record.decorative)} /> Decorative image</label>
+      <label className={checkboxRow}><input type="checkbox" name="decorative" defaultChecked={Boolean(record.decorative)} /> Decorative image</label>
       <button type="submit" className={buttonClass("outline")} disabled={metadataPending}>{metadataPending ? "Saving…" : "Save metadata"}</button>
       <Status state={metadataState} />
     </form>
@@ -88,7 +89,7 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
       <button type="submit" className={published ? buttonClass("outline") : buttonClass("primary")} disabled={publishPending || publishBlocked} aria-describedby={publishBlocked ? `publish-blocked-${id}` : undefined}>
         {publishPending ? "Updating…" : published ? "Unpublish" : "Publish with consent"}
       </button>
-      {publishBlocked && !check.ok && <p id={`publish-blocked-${id}`} className="form-status">Publishing blocked: {check.reason}</p>}
+      {publishBlocked && !check.ok && <p id={`publish-blocked-${id}`} className={formStatus}>Publishing blocked: {check.reason}</p>}
       <Status state={publishState} />
     </form>
 
@@ -96,7 +97,7 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
       <label htmlFor={`replace-${id}`}>Replace image file</label>
       <input id={`replace-${id}`} name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
       <input type="hidden" name="id" value={id} />
-      <p className="form-status">Replacing returns the image to private; consent must be re-verified before publishing. The old file is deleted from storage.</p>
+      <p className={formStatus}>Replacing returns the image to private; consent must be re-verified before publishing. The old file is deleted from storage.</p>
       <button type="submit" className={buttonClass("outline")} disabled={replacePending}>{replacePending ? "Replacing…" : "Replace file"}</button>
       {replaceStatus?.error ? <FormErrorBanner error={replaceStatus.text} /> : <CompressionPill status={replaceStatus} />}
       <FormErrorBanner error={localReplaceError} />
@@ -112,7 +113,7 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
 
     <form action={deleteAction} className="admin-media-publish">
       <input type="hidden" name="id" value={id} />
-      <label className="checkbox-row"><input type="checkbox" name="confirm" required /> Permanently delete this unused, unpublished image</label>
+      <label className={checkboxRow}><input type="checkbox" name="confirm" required /> Permanently delete this unused, unpublished image</label>
       <button type="submit" className={buttonClass("outline")} disabled={deletePending || published}>{deletePending ? "Deleting…" : "Delete permanently"}</button>
       <Status state={deleteState} />
     </form>

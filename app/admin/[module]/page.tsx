@@ -11,6 +11,7 @@ import { AdminMediaItem, AdminMediaUpload } from "../AdminMediaTools";
 import { AdminSubscriptionCancelButton } from "../AdminSubscriptionCancel";
 import type { ConsentSummary } from "@/lib/media-service";
 import { buttonClass } from "@/lib/button-classes";
+import { eyebrow } from "@/lib/ui-classes";
 
 type Props = {
   params: Promise<{ module: string }>;
@@ -55,7 +56,7 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
   const areaTitle = buildAdminNav(session.role).find((group) => group.id === area)?.title ?? "Administration";
   const areaHref = area ? `/admin/area/${area}` : "/admin";
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
-    <p className="eyebrow"><Link href="/admin">Dashboard</Link> / <Link href={areaHref}>{areaTitle}</Link></p>
+    <p className={eyebrow}><Link href="/admin">Dashboard</Link> / <Link href={areaHref}>{areaTitle}</Link></p>
     <div className="admin-heading"><div><h1>{cmsModule.title}</h1><p>{result.ok ? `${result.count} record${result.count === 1 ? "" : "s"}` : "Records unavailable"}</p></div>
       {writeAllowed && cmsModule.fields && <Link href={`/admin/${cmsModule.id}?create=1`} className={buttonClass("primary")}>Create new</Link>}
     </div>

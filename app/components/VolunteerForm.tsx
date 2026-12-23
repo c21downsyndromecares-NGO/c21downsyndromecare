@@ -1,9 +1,11 @@
 "use client";
 
 import { postJson } from "../lib/action-result";
+import { FormStatus, emptyStatus, type FormStatusState } from "./FormStatus";
 import { useState, type FormEvent } from "react";
 import { TurnstileField } from "./TurnstileField";
 import { buttonClass } from "@/lib/button-classes";
+import { checkboxRow, formCard, formIntro } from "@/lib/ui-classes";
 
 const lines: [string, string][] = [
   ["phone", "Phone"], ["originState", "State of origin"], ["originLga", "LGA of origin"],
@@ -12,7 +14,7 @@ const lines: [string, string][] = [
 ];
 
 export function VolunteerForm() {
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<FormStatusState>(emptyStatus);
   const [busy, setBusy] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
 
@@ -23,24 +25,24 @@ export function VolunteerForm() {
     const text = (name: string) => String(data.get(name) ?? "").trim();
     const body = lines.map(([name, label]) => `${label}: ${text(name) || "—"}`).join("\n");
     setBusy(true);
-    setMessage("");
+    setMessage(emptyStatus);
     try {
       const result = await postJson("/api/forms", { kind: "volunteer", name: text("name"), email: text("email"), message: body, consent: data.get("accuracy") === "true", turnstileToken }, "We could not send your application.");
-      if (!result.ok) { setMessage(result.error); return; }
+      if (!result.ok) { setMessage({ text: result.error, failed: true }); return; }
       if (data.get("newsletter") === "true") {
         await postJson("/api/newsletter", { email: text("email"), consent: true, website: "" }, "");
       }
       form.reset();
-      setMessage("Thank you. Your volunteer application has been received.");
+      setMessage({ text: "Thank you. Your volunteer application has been received.", failed: false });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "We could not send your application.");
+      setMessage({ text: error instanceof Error ? error.message : "We could not send your application.", failed: true });
     } finally {
       setBusy(false);
     }
   }
 
-  return <form className="form-card" onSubmit={submit}>
-    <p className="form-intro">Please share only the information needed for us to respond. Do not include medical records or sensitive details about a child.</p>
+  return <form className={formCard} onSubmit={submit}>
+    <p className={formIntro}>Please share only the information needed for us to respond. Do not include medical records or sensitive details about a child.</p>
     <div className="grid grid-cols-1 gap-x-4.5 min-[701px]:grid-cols-2">
       <div><label htmlFor="v-name">Name <span aria-hidden="true">*</span></label><input id="v-name" name="name" autoComplete="name" maxLength={100} required /></div>
       <div><label htmlFor="v-email">Email <span aria-hidden="true">*</span></label><input id="v-email" name="email" type="email" autoComplete="email" maxLength={254} required /></div>
@@ -54,10 +56,10 @@ export function VolunteerForm() {
     <label htmlFor="v-address">Address</label><input id="v-address" name="address" autoComplete="street-address" maxLength={200} />
     <label htmlFor="v-skills">Skills</label><textarea id="v-skills" name="skills" rows={3} maxLength={500} />
     <label htmlFor="v-motivation">Why would you like to volunteer? <span aria-hidden="true">*</span></label><textarea id="v-motivation" name="motivation" rows={4} maxLength={800} required />
-    <label className="checkbox-row"><input type="checkbox" name="accuracy" value="true" required /> I confirm that the information provided is accurate and that C21 Down Syndrome Care may use it to respond to my application.</label>
-    <label className="checkbox-row"><input type="checkbox" name="newsletter" value="true" /> I would like to receive C21 Down Syndrome Care email updates.</label>
+    <label className={checkboxRow}><input type="checkbox" name="accuracy" value="true" required /> I confirm that the information provided is accurate and that C21 Down Syndrome Care may use it to respond to my application.</label>
+    <label className={checkboxRow}><input type="checkbox" name="newsletter" value="true" /> I would like to receive C21 Down Syndrome Care email updates.</label>
     <TurnstileField onToken={setTurnstileToken} />
     <button type="submit" className={buttonClass("primary", { extra: "mt-4" })} disabled={busy || !turnstileToken}>{busy ? "Sending…" : "Submit application"}</button>
-    <p className="form-status" aria-live="polite" role="status">{message}</p>
+    <FormStatus status={message} />
   </form>;
 }
