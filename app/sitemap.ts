@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 import { listEvents, listPrograms, listResources, listStories } from "@/lib/public-content";
 import { createStaticSitemapEntries } from "@/lib/public-metadata";
+import { getSiteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://c21downsyndromcares.org";
+  const siteUrl = getSiteUrl();
   const [programs, stories, events, resources] = await Promise.all([listPrograms(), listStories(), listEvents(), listResources()]);
   return [
     ...createStaticSitemapEntries(siteUrl),

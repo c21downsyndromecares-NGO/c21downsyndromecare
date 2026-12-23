@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createRobotsMetadata } from "@/lib/public-metadata";
+import { getSiteUrl } from "@/lib/site-url";
 
 export default function robots(): MetadataRoute.Robots {
-  return createRobotsMetadata(process.env.NEXT_PUBLIC_SITE_URL ?? "https://c21downsyndromcares.org");
+  return createRobotsMetadata(getSiteUrl());
 }

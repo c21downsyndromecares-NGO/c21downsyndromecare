@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import { getSiteUrl } from "@/lib/site-url";
 
 const themeScript = `(()=>{try{const mode=localStorage.getItem("c21-theme")||"system";const dark=mode==="dark"||(mode==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=dark?"dark":"light";const scale=localStorage.getItem("c21-font-scale");if(["100%","112.5%","125%"].includes(scale||""))document.documentElement.style.fontSize=scale}catch{document.documentElement.dataset.theme=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}})();`;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://c21downsyndromcares.org"),
+  metadataBase: new URL(getSiteUrl()),
   title: { default: "C21 Down Syndrome Care Foundation", template: "%s | C21 Down Syndrome Care Foundation" },
   description: "Every ability deserves opportunity. Learn about C21 Down Syndrome Care Foundation, inclusive programmes and ways to get involved.",
   openGraph: { type: "website", siteName: "C21 Down Syndrome Care Foundation", title: "C21 Down Syndrome Care Foundation", description: "Every ability deserves opportunity." },
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://c21downsyndromcares.org";
+  const siteUrl = getSiteUrl();
   const organization = {
     "@context": "https://schema.org",
     "@type": ["NGO", "Organization"],

@@ -3,14 +3,14 @@
 C21 Down Syndrome Care Foundation publishes information about its work, programmes, and ways to get involved. Programme and community content appears only when published by C21 Down Syndrome Care.
 
 ## Public pages
-- Home: https://c21downsyndromcares.org/
-- About: https://c21downsyndromcares.org/about
-- Programmes: https://c21downsyndromcares.org/programs
-- Volunteer: https://c21downsyndromcares.org/volunteer
-- Donate: https://c21downsyndromcares.org/donate
-- Contact: https://c21downsyndromcares.org/contact
-- Privacy: https://c21downsyndromcares.org/privacy
-- Terms: https://c21downsyndromcares.org/terms
-- Safeguarding: https://c21downsyndromcares.org/safeguarding
+- Home: https://c21downsyndromecare.netlify.app/
+- About: https://c21downsyndromecare.netlify.app/about
+- Programmes: https://c21downsyndromecare.netlify.app/programs
+- Volunteer: https://c21downsyndromecare.netlify.app/volunteer
+- Donate: https://c21downsyndromecare.netlify.app/donate
+- Contact: https://c21downsyndromecare.netlify.app/contact
+- Privacy: https://c21downsyndromecare.netlify.app/privacy
+- Terms: https://c21downsyndromecare.netlify.app/terms
+- Safeguarding: https://c21downsyndromecare.netlify.app/safeguarding
 
 Stories and images are published only with appropriate documented consent. Do not infer unpublished programmes, events, impact figures, or beneficiary details.
