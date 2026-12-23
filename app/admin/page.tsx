@@ -10,11 +10,12 @@ import { adminAreaTile, adminAreas, adminLogin } from "@/lib/admin-classes";
 export const metadata = { title: "Administration" };
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
+  const { expired } = await searchParams;
   const session = await getAdminSession();
   if (!session) {
     const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-    return <main className={adminLogin}><Brand /><h1>Administration</h1><p>{configured ? "Sign in with an authorised C21 administrator account to continue." : "Configure the C21 Supabase URL and anonymous key to enable administrator sign-in. No admin access is granted until the service is configured."}</p>{configured && <AdminLoginForm />}<Link href="/">Return to C21</Link></main>;
+    return <main className={adminLogin}><Brand /><h1>Administration</h1>{expired && <p role="status">You were signed out after a period of inactivity. Sign in again to continue where you left off.</p>}<p>{configured ? "Sign in with an authorised C21 administrator account to continue." : "Configure the C21 Supabase URL and anonymous key to enable administrator sign-in. No admin access is granted until the service is configured."}</p>{configured && <AdminLoginForm />}<Link href="/">Return to C21</Link></main>;
   }
   const areas = buildAdminNav(session.role).filter((group) => group.id !== "system");
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>

@@ -56,3 +56,16 @@ test("Turnstile rejects missing credentials or token", async () => {
     else process.env.TURNSTILE_SECRET_KEY = previousSecret;
   }
 });
+
+test("admin idle policy expires stale activity and only resumes safe, recent admin paths", async () => {
+  const { isActivityFresh, safeAdminPath, resumePath, encodeResume, ADMIN_IDLE_LIMIT_MS, ADMIN_RESUME_WINDOW_MS } = await import("../app/lib/admin-session-policy");
+  const now = 1_800_000_000_000;
+  assert.equal(isActivityFresh(String(now - 1000), now), true);
+  assert.equal(isActivityFresh(String(now - ADMIN_IDLE_LIMIT_MS), now), false);
+  assert.equal(isActivityFresh(undefined, now), false);
+  assert.equal(safeAdminPath("/admin/sections?route=/about"), "/admin/sections?route=/about");
+  for (const bad of ["//evil.com", "https://evil.com", "/administrator", "/admin\\evil", "/"]) assert.equal(safeAdminPath(bad), null, bad);
+  assert.equal(resumePath(encodeResume("/admin/media", now - 60_000), now), "/admin/media");
+  assert.equal(resumePath(encodeResume("/admin/media", now - ADMIN_RESUME_WINDOW_MS), now), null);
+  assert.equal(resumePath("not json", now), null);
+});

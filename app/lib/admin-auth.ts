@@ -1,8 +1,12 @@
 import "server-only";
 import { createSupabaseAdminConsoleClient } from "@/lib/supabase/server";
+import { readAdminCookies } from "@/lib/admin-session-cookies.server";
+import { isActivityFresh } from "@/lib/admin-session-policy";
 import type { AdminRole } from "@/lib/admin-cms";
 
 export async function getAdminSession() {
+  // An idle admin must sign in again even though the Supabase session cookie may still be valid.
+  if (!isActivityFresh((await readAdminCookies()).activity)) return null;
   const supabase = await createSupabaseAdminConsoleClient();
   if (!supabase) return null;
   const { data: { user }, error: userError } = await supabase.auth.getUser();

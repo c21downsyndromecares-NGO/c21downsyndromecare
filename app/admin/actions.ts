@@ -7,6 +7,8 @@ import { getAdminModule, roleCanAccess } from "@/lib/admin-cms";
 import { validateAdminRecord } from "@/lib/admin-validation";
 import { formatDatabaseError } from "@/lib/action-result";
 import { getAdminSession } from "@/lib/admin-auth";
+import { clearAdminActivity, markAdminActivity, readAdminCookies } from "@/lib/admin-session-cookies.server";
+import { resumePath, safeAdminPath } from "@/lib/admin-session-policy";
 import { applyMediaConsent } from "@/lib/media-consent.server";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendApplicationConfirmation, sendDonationReceipt } from "@/lib/email";
@@ -25,10 +27,22 @@ export async function signInAdmin(_previous: AdminAuthState, formData: FormData)
   if (!supabase) return { error: "Supabase authentication is not configured." };
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: "Sign-in failed. Check your credentials or contact the C21 administrator." };
-  redirect("/admin");
+  const resume = resumePath((await readAdminCookies()).resume);
+  await markAdminActivity(resume);
+  redirect(resume ?? "/admin");
+}
+
+// Ends an idle session but remembers the screen so a prompt sign-in continues from it.
+export async function expireAdminSession(path: string): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  if (supabase) await supabase.auth.signOut();
+  const safe = safeAdminPath(path);
+  if (safe) await markAdminActivity(safe);
+  await clearAdminActivity(true);
 }
 
 export async function signOutAdmin(): Promise<void> {
+  await clearAdminActivity(false);
   const supabase = await createSupabaseServerClient();
   if (supabase) {
     const { error } = await supabase.auth.signOut();
