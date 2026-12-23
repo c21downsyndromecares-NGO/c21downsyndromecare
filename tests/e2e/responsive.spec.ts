@@ -37,7 +37,7 @@ async function audit(page: Page, route: string) {
     const content = await response!.text();
     if (route === "/robots.txt") expect(content).toContain("Disallow: /admin");
     if (route === "/sitemap.xml") expect(content).toContain("<urlset");
-    if (route === "/llms.txt") expect(content).toContain("# C21 Down Syndrome Care Foundation");
+    if (route === "/llms.txt") expect(content).toContain("# Chromosome 21 Down Syndrome Care Foundation");
     expect(problems, `${route} console/page/network errors`).toEqual([]);
     return;
   }
@@ -52,6 +52,15 @@ async function audit(page: Page, route: string) {
 
   const brokenImages = await page.evaluate(() => [...document.images].filter((img) => !(img.complete && img.naturalWidth > 0)).map((img) => img.currentSrc || img.src));
   expect(brokenImages, `${route} images failed to load`).toEqual([]);
+
+  if (!route.startsWith("/admin")) {
+    const fullName = "Chromosome 21 Down Syndrome Care Foundation";
+    expect(await page.locator("header img").first().getAttribute("alt"), `${route} header logo name`).toBe(fullName);
+    expect(await page.locator("footer").last().innerText(), `${route} footer name`).toContain(fullName);
+    expect(await page.title(), `${route} title`).toContain(fullName);
+    expect(await page.locator('meta[property="og:site_name"]').getAttribute("content"), `${route} og:site_name`).toBe(fullName);
+    expect(await page.locator("body").innerText(), `${route} legacy casing`).not.toMatch(/Down Syndrome care/);
+  }
 
   const boxes = await page.evaluate(() => {
     const visible = (el: Element) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };

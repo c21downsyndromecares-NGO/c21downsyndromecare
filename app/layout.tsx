@@ -7,10 +7,10 @@ const themeScript = `(()=>{try{const mode=localStorage.getItem("c21-theme")||"sy
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: { default: "C21 Down Syndrome Care Foundation", template: "%s | C21 Down Syndrome Care Foundation" },
-  description: "Every ability deserves opportunity. Learn about C21 Down Syndrome Care Foundation, inclusive programmes and ways to get involved.",
-  openGraph: { type: "website", siteName: "C21 Down Syndrome Care Foundation", title: "C21 Down Syndrome Care Foundation", description: "Every ability deserves opportunity." },
-  twitter: { card: "summary_large_image", title: "C21 Down Syndrome Care Foundation", description: "Every ability deserves opportunity." },
+  title: { default: "Chromosome 21 Down Syndrome Care Foundation", template: "%s | Chromosome 21 Down Syndrome Care Foundation" },
+  description: "Every ability deserves opportunity. Learn about Chromosome 21 Down Syndrome Care Foundation, inclusive programmes and ways to get involved.",
+  openGraph: { type: "website", siteName: "Chromosome 21 Down Syndrome Care Foundation", title: "Chromosome 21 Down Syndrome Care Foundation", description: "Every ability deserves opportunity." },
+  twitter: { card: "summary_large_image", title: "Chromosome 21 Down Syndrome Care Foundation", description: "Every ability deserves opportunity." },
   robots: { index: true, follow: true },
 };
 
@@ -19,7 +19,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   const organization = {
     "@context": "https://schema.org",
     "@type": ["NGO", "Organization"],
-    name: "C21 Down Syndrome Care Foundation",
+    name: "Chromosome 21 Down Syndrome Care Foundation",
     description: "Every ability deserves opportunity.",
     url: siteUrl,
     logo: `${siteUrl}/c21-logo.png`,

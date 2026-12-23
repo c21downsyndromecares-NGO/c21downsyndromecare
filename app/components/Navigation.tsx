@@ -30,7 +30,7 @@ export function Navigation() {
   return (
     <header className="sticky top-0 z-20 border-b border-(--line) bg-white/98 [[data-theme=dark]_&]:bg-[rgb(17_24_39/.98)]">
       <nav className="mx-auto flex h-[82px] w-[min(100%-40px,var(--content-width))] items-center justify-between gap-6 max-[1024px]:h-[72px] max-[768px]:h-[68px] max-[768px]:w-[calc(100%-32px)] max-[768px]:gap-2" aria-label="Main navigation">
-        <Link href="/" className="inline-flex flex-none items-center" aria-label="C21 Down Syndrome Care home"><Brand /></Link>
+        <Link href="/" className="inline-flex flex-none items-center" aria-label="Chromosome 21 Down Syndrome Care Foundation home"><Brand /></Link>
         <div className="flex items-center gap-[17px] max-[1024px]:gap-[11px] max-[901px]:hidden">
           {primaryNavLinks.map((link) => <Link className={navLink} key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}>{link.label}</Link>)}
         </div>
@@ -40,7 +40,7 @@ export function Navigation() {
           <button ref={menuButton} className={`${iconButton} min-[901px]:hidden`} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}>{open ? "×" : "☰"}</button>
         </div>
       </nav>
-      {searchOpen && <form className={searchPanel} id="site-search-panel" action="/search"><label htmlFor="site-search">Search C21 Down Syndrome Care</label><input id="site-search" name="q" type="search" autoFocus placeholder="Search programs, stories and resources" /><button className={buttonClass("primary")} type="submit">Search</button></form>}
+      {searchOpen && <form className={searchPanel} id="site-search-panel" action="/search"><label htmlFor="site-search">Search Chromosome 21 Down Syndrome Care Foundation</label><input id="site-search" name="q" type="search" autoFocus placeholder="Search programs, stories and resources" /><button className={buttonClass("primary")} type="submit">Search</button></form>}
       {open && <div className="hidden max-[901px]:flex max-[901px]:max-h-[calc(100vh-114px)] max-[901px]:flex-col max-[901px]:overflow-y-auto max-[901px]:border-t max-[901px]:border-(--line) max-[901px]:bg-(--surface) max-[901px]:px-4 max-[901px]:pt-2 max-[901px]:pb-[18px]" id="mobile-navigation" role="navigation" aria-label="Mobile navigation">
         {primaryNavLinks.map((link) => <Link className={drawerLink} key={link.href} href={link.href} onClick={() => setOpen(false)}>{link.label}</Link>)}
         <Link className={buttonClass("gold", { extra: "mt-2.5" })} href={navCta.href} onClick={() => setOpen(false)}>{navCta.label}</Link>

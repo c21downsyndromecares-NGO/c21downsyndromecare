@@ -1,4 +1,4 @@
-# C21 Down Syndrome Care Foundation
+# Chromosome 21 Down Syndrome Care Foundation
 
 A Next.js App Router rebuild of the C21 public website, based on the supplied approved desktop/mobile design sheet. The prior Create React App source and image library remain under `src/` for reference; the active application is `app/`.
 
