@@ -1,6 +1,6 @@
 # React Project README
 
-# Cromosome 21 down syndrome care
+# Chromosome 21 Down Syndrome Care Foundation
 
 A modern React-based web application built with reusable components, modular architecture, and scalable project structure.
 
@@ -240,4 +240,4 @@ This project is proprietary and confidential.
 Unauthorized copying, modification, distribution, or use is strictly prohibited.
 
 All rights reserved.
-This project and its source code are proprietary and may not be copied, modified, or distributed without permission from the owner (cromosome 21 down syndrome care).
+This project and its source code are proprietary and may not be copied, modified, or distributed without permission from the owner (Chromosome 21 Down Syndrome Care Foundation).

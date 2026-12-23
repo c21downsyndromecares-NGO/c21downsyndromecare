@@ -97,10 +97,10 @@ const slotSeeds: Record<string, SectionContent> = {
   "/programs|hero": heroSeed({ title: "Transforming Ideas into Impactful Projects", description: "Innovative Solutions for Community" }),
   "/about|hero": heroSeed({ title: "About us", description: "We are a nonprofit organization dedicated to uplifting individuals with Down syndrome through education, advocacy, and community support." }),
   "/about|story": {
-    heading: "Empowering every voice | Chromosome 21 Down Syndrome Care",
+    heading: "Empowering every voice | Chromosome 21 Down Syndrome Care Foundation",
     body: [
       "We are a nonprofit organization dedicated to uplifting individuals with Down syndrome through education, advocacy, and community support.",
-      "At Chromosome 21 Down Syndrome Care, we believe that every person deserves dignity, opportunity, and a voice that is heard. Our mission is to foster inclusion, celebrate abilities, and build a world where differences are embraced, not just accepted.",
+      "At Chromosome 21 Down Syndrome Care Foundation, we believe that every person deserves dignity, opportunity, and a voice that is heard. Our mission is to foster inclusion, celebrate abilities, and build a world where differences are embraced, not just accepted.",
       "Through outreach programs, family support, and awareness campaigns, we stand beside individuals with Down syndrome and their families, amplifying their strengths and advocating for their rights.",
       "Whether you are a parent, educator, ally, or advocate, there is a place for you here.",
     ].join("\n\n"),

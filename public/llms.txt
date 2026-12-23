@@ -1,6 +1,6 @@
-# C21 Down Syndrome Care Foundation
+# Chromosome 21 Down Syndrome Care Foundation
 
-C21 Down Syndrome Care Foundation publishes information about its work, programmes, and ways to get involved. Programme and community content appears only when published by C21 Down Syndrome Care.
+Chromosome 21 Down Syndrome Care Foundation publishes information about its work, programmes, and ways to get involved. Programme and community content appears only when published by Chromosome 21 Down Syndrome Care Foundation.
 
 ## Public pages
 - Home: https://c21downsyndromecare.netlify.app/

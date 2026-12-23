@@ -56,8 +56,8 @@ export function VolunteerForm() {
     <label htmlFor="v-address">Address</label><input id="v-address" name="address" autoComplete="street-address" maxLength={200} />
     <label htmlFor="v-skills">Skills</label><textarea id="v-skills" name="skills" rows={3} maxLength={500} />
     <label htmlFor="v-motivation">Why would you like to volunteer? <span aria-hidden="true">*</span></label><textarea id="v-motivation" name="motivation" rows={4} maxLength={800} required />
-    <label className={checkboxRow}><input type="checkbox" name="accuracy" value="true" required /> I confirm that the information provided is accurate and that C21 Down Syndrome Care may use it to respond to my application.</label>
-    <label className={checkboxRow}><input type="checkbox" name="newsletter" value="true" /> I would like to receive C21 Down Syndrome Care email updates.</label>
+    <label className={checkboxRow}><input type="checkbox" name="accuracy" value="true" required /> I confirm that the information provided is accurate and that Chromosome 21 Down Syndrome Care Foundation may use it to respond to my application.</label>
+    <label className={checkboxRow}><input type="checkbox" name="newsletter" value="true" /> I would like to receive Chromosome 21 Down Syndrome Care Foundation email updates.</label>
     <TurnstileField onToken={setTurnstileToken} />
     <button type="submit" className={buttonClass("primary", { extra: "mt-4" })} disabled={busy || !turnstileToken}>{busy ? "Sending…" : "Submit application"}</button>
     <FormStatus status={message} />

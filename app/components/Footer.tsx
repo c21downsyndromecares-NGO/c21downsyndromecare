@@ -28,9 +28,9 @@ export async function Footer() {
   return <footer className="bg-(--footer-surface) px-6 pt-[52px] pb-[18px] text-white">
     <div className={`mx-auto grid w-[min(100%,var(--content-width))] grid-cols-1 gap-7 pb-10 max-[768px]:gap-x-[18px] max-[768px]:gap-y-[26px] min-[640px]:grid-cols-2 min-[1024px]:grid-cols-5 ${columns}`}>
       <div className="max-[768px]:col-span-full max-[381px]:col-auto">
-        <Link href="/" aria-label="C21 Down Syndrome Care home" className="text-white"><Brand footer /></Link>
+        <Link href="/" aria-label="Chromosome 21 Down Syndrome Care Foundation home" className="text-white"><Brand footer /></Link>
         <p className={`${about} mt-3.5`}>{footer.tagline}</p>
-        <p className={`${about} mt-3.5`}>Chromosome 21 Down Syndrome Care: join us in our mission to empower individuals with Down syndrome and promote acceptance, understanding, and love.</p>
+        <p className={`${about} mt-3.5`}>Chromosome 21 Down Syndrome Care Foundation: join us in our mission to empower individuals with Down syndrome and promote acceptance, understanding, and love.</p>
         <p className="mt-3.5 border-t border-white/25 pt-3 text-[.86rem] text-[#e0e5ea]">Stories and images are shared only with appropriate documented consent and, where relevant, guardian consent.</p>
       </div>
       <div><h2 className={heading}>Explore</h2>{[...explore, ...extras(explore, footer.columns[0])].map((link) => <Link className={linkClass} key={link.href + link.label} href={link.href}>{link.label}</Link>)}</div>
@@ -43,13 +43,13 @@ export async function Footer() {
           {contactInfo.hours.map((line) => <p className={contactLine} key={line}>{line}</p>)}
         </address>
       </div>
-      <div><h2 className={heading}>Stay Connected</h2><p className={`${about} mt-0`}>Get C21 Down Syndrome Care updates by email.</p><NewsletterForm /></div>
+      <div><h2 className={heading}>Stay Connected</h2><p className={`${about} mt-0`}>Get Chromosome 21 Down Syndrome Care Foundation updates by email.</p><NewsletterForm /></div>
     </div>
     <div className="mx-auto flex w-[min(100%,var(--content-width))] justify-between gap-2 border-t border-white/25 pt-4 text-[.83rem] text-[#e0e5ea] max-[768px]:flex-col max-[768px]:items-start">
       <nav className="flex flex-wrap gap-x-[22px] gap-y-3" aria-label="Privacy and legal">
         <Link className="inline-flex min-h-11 items-center text-white" href="/privacy">Privacy Policy</Link><Link className="inline-flex min-h-11 items-center text-white" href="/terms">Terms &amp; Conditions</Link><PrivacySettingsButton />
       </nav>
-      <span>© {new Date().getFullYear()} Chromosome 21 Down Syndrome Care</span>
+      <span>© {new Date().getFullYear()} Chromosome 21 Down Syndrome Care Foundation</span>
     </div>
   </footer>;
 }
