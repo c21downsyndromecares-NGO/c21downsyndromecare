@@ -4,13 +4,13 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getAdminModule, roleCanAccess } from "@/lib/admin-cms";
-import { validateAdminRecord } from "@/lib/admin-validation";
+import { describeDatabaseError, validateAdminRecord } from "@/lib/admin-validation";
 import { getAdminSession } from "@/lib/admin-auth";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendApplicationConfirmation, sendDonationReceipt } from "@/lib/email";
 import { deliverCancellationJob } from "@/lib/subscription-cancellation.server";
 
-export type AdminAuthState = { error?: string; success?: string };
+export type AdminAuthState = { ok?: boolean; error?: string; success?: string; fields?: Record<string, string>; attempt?: number };
 const credentialsSchema = z.object({ email: z.email().max(254), password: z.string().min(1).max(256) });
 
 export async function signInAdmin(_previous: AdminAuthState, formData: FormData): Promise<AdminAuthState> {
@@ -36,15 +36,19 @@ export async function signOutAdmin(): Promise<void> {
 }
 
 export async function saveAdminRecord(_previous: AdminAuthState, formData: FormData): Promise<AdminAuthState> {
+  const fields: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) if (typeof value === "string" && !key.startsWith("_") && !key.startsWith("$")) fields[key] = value;
+  const attempt = (_previous.attempt ?? 0) + 1;
+  const fail = (error: string): AdminAuthState => ({ ok: false, error, fields, attempt });
   const moduleId = String(formData.get("_module") ?? "");
   const cmsModule = getAdminModule(moduleId);
-  if (!cmsModule?.fields || !cmsModule.writeRoles) return { error: "This content type cannot be edited here." };
+  if (!cmsModule?.fields || !cmsModule.writeRoles) return fail("This content type cannot be edited here.");
   const session = await getAdminSession();
-  if (!session) return { error: "Your administrator session has expired. Sign in again." };
-  if (!roleCanAccess(session.role, cmsModule.writeRoles)) return { error: "Your assigned role cannot edit this content." };
+  if (!session) return fail("Your administrator session has expired. Sign in again.");
+  if (!roleCanAccess(session.role, cmsModule.writeRoles)) return fail("Your assigned role cannot edit this content.");
 
   const validation = validateAdminRecord(cmsModule, formData);
-  if (!validation.ok) return { error: validation.error };
+  if (!validation.ok) return fail(validation.error);
 
   const recordId = String(formData.get("_id") ?? "");
   const tracksAuthor = ["pages", "page-sections", "programs", "stories", "events", "resources", "site-settings", "donation-plans", "volunteer-profiles"].includes(cmsModule.id);
@@ -56,12 +60,12 @@ export async function saveAdminRecord(_previous: AdminAuthState, formData: FormD
   const { error } = recordId
     ? await query.update(writeValues).eq("id", recordId)
     : await query.insert(writeValues);
-  if (error) return { error: "The record was not saved. Check the entry and your role, then try again." };
+  if (error) return fail(describeDatabaseError(error));
   revalidatePath("/admin");
   revalidatePath(`/admin/${cmsModule.id}`);
   revalidatePath("/");
   if (cmsModule.id === "volunteer-profiles") revalidatePath("/about");
-  return { success: recordId ? "Changes saved." : "Record created." };
+  return { ok: true, success: recordId ? "Changes saved." : "Record created.", attempt };
 }
 
 export async function archiveAdminRecord(_previous: AdminAuthState, formData: FormData): Promise<AdminAuthState> {

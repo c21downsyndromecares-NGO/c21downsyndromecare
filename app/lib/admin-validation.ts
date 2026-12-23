@@ -62,6 +62,17 @@ export function validateAdminRecord(cmsModule: AdminModule, formData: FormData):
   }
 
   if (cmsModule.id === "volunteer-profiles") {
+    for (const key of ["name", "role"] as const) {
+      const text = typeof candidate[key] === "string" ? candidate[key].trim() : "";
+      if (text.length < 1 || text.length > 120) return { ok: false, error: `${key === "name" ? "Name" : "Role"} must be between 1 and 120 characters.` };
+      candidate[key] = text;
+    }
+    if (candidate.sort_order == null || Number.isNaN(candidate.sort_order)) {
+      if (String(formData.get("sort_order") ?? "").trim() === "") candidate.sort_order = 0;
+    }
+    if (typeof candidate.sort_order === "number" && !(Number.isInteger(candidate.sort_order) && candidate.sort_order >= 0)) {
+      return { ok: false, error: "Display order must be a whole number, 0 or higher." };
+    }
     const hasAsset = typeof candidate.media_asset_id === "string" && candidate.media_asset_id.trim() !== "";
     if (!hasAsset && !isValidVolunteerImageUrl(candidate.image_url)) {
       return { ok: false, error: "Upload a photo, or use a https://*.supabase.co image URL or a /path on this site." };
@@ -77,6 +88,13 @@ export function validateAdminRecord(cmsModule: AdminModule, formData: FormData):
   const parsed = z.object(schemaShape).safeParse(candidate);
   if (!parsed.success) return { ok: false, error: "Check required fields and use valid values." };
   const values = { ...parsed.data } as Record<string, unknown>;
+  if (cmsModule.id === "volunteer-profiles") {
+    // Blank strings would fail the image_url check or collide on the unique external_id.
+    for (const key of ["image_url", "external_id", "media_asset_id"]) {
+      if (typeof values[key] === "string" && values[key].trim() === "") values[key] = null;
+    }
+    if (values.consent_confirmed !== true) values.published = false;
+  }
   if (cmsModule.id === "donation-tiers" || cmsModule.id === "donation-plans") {
     const amount = values.amount_ngn;
     if (typeof amount !== "number" || amount < 100 || amount > 100_000_000) {
@@ -94,4 +112,23 @@ export function validateAdminRecord(cmsModule: AdminModule, formData: FormData):
     return { ok: false, error: "Use a short lowercase key with letters, numbers, underscores or hyphens." };
   }
   return { ok: true, values };
+}
+
+const databaseMessages: Record<string, string> = {
+  volunteer_profiles_has_image: "Add a photo before saving: upload one or enter a valid image URL.",
+  volunteer_profiles_image_url_check: "The photo URL is not valid. Use a https://*.supabase.co image URL or a /path on this site.",
+  volunteer_profiles_publish_requires_consent: "Confirm documented consent before showing this volunteer in the public carousel.",
+  volunteer_profiles_external_id_key: "A volunteer with this import ID already exists.",
+  volunteer_profiles_name_check: "Name must be between 1 and 120 characters.",
+  volunteer_profiles_role_check: "Role must be between 1 and 120 characters.",
+  volunteer_profiles_sort_order_check: "Display order must be 0 or higher.",
+};
+
+// Turns a Postgres/PostgREST error into plain English without exposing SQL details.
+export function describeDatabaseError(error: { message?: string; details?: string | null; code?: string } | null | undefined): string {
+  const text = `${error?.message ?? ""} ${error?.details ?? ""}`;
+  for (const [name, message] of Object.entries(databaseMessages)) if (text.includes(name)) return message;
+  if (error?.code === "42501" || /row-level security/i.test(text)) return "Your role is not allowed to save this record.";
+  if (error?.code === "23505") return "A record with these details already exists.";
+  return "The record was not saved. Check the entry and your role, then try again.";
 }
