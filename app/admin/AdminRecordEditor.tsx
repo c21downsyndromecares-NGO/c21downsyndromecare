@@ -58,11 +58,14 @@ function Field({ field, value, moduleId }: { field: AdminField; value: unknown; 
 
 export function AdminRecordEditor({ module, record }: { module: AdminModule; record?: Record<string, unknown> }) {
   const [state, action, pending] = useActionState(saveAdminRecord, initialState);
-  return <form action={action} className="form-card admin-record-form">
+  // After a failed save, remount with the submitted values so React's form reset does not wipe the editor's input.
+  const kept = state.ok === false ? state.fields : undefined;
+  return <form key={state.ok === false ? `retry-${state.attempt}` : "form"} action={action} className="form-card admin-record-form">
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={typeof record?.id === "string" ? record.id : ""} />
     <h2>{record ? `Edit ${module.title.toLowerCase()}` : `Create ${module.title.toLowerCase()}`}</h2>
     {module.fields?.map((field) => <Field key={field.name} field={field} value={
+      kept ? (field.type === "checkbox" ? kept[field.name] === "on" : kept[field.name] ?? "") :
       field.name === "amount_ngn" && typeof record?.amount_kobo === "number"
         ? record.amount_kobo / 100
         : record?.[field.name]
