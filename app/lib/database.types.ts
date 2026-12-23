@@ -35,11 +35,11 @@ export type Database = {
       resources: Table<PublishedRecord & { summary: string; body: string; created_by: string | null; updated_by: string | null }>;
       volunteer_profiles: Table<IdRow & { name: string; role: string; image_url: string | null; media_asset_id: string | null; sort_order: number; consent_confirmed: boolean; published: boolean; created_by: string | null; updated_by: string | null }>;
       donors: Table<IdRow & { email: string; full_name: string | null }>;
-      donations: Table<IdRow & { donor_id: string; reference: string; amount_kobo: number; currency: string; status: string; public_anonymous: boolean; provider: string; paid_at: string | null; frequency: string; plan_id: string | null }>;
+      donations: Table<IdRow & { donor_id: string; reference: string; amount_kobo: number; currency: string; status: string; public_anonymous: boolean; provider: string; paid_at: string | null; frequency: string; plan_id: string | null; channel: string | null; reconciled_at: string | null; subscription_id: string | null }>;
       donation_ledger: Table<IdRow & { donation_id: string; entry_type: string; amount_kobo: number; provider_reference: string; idempotency_key: string }>;
       donation_plans: Table<IdRow & { name: string; amount_kobo: number; currency: string; interval: string; provider_plan_code: string | null; enabled: boolean }>;
       donation_tiers: Table<IdRow & { label: string; amount_kobo: number; currency: string; position: number; enabled: boolean; updated_by: string | null }>;
-      donor_subscriptions: Table<IdRow & { donor_id: string; plan_id: string | null; provider_subscription_code: string; status: string; next_payment_at: string | null; cancelled_at: string | null; public_anonymous: boolean }>;
+      donor_subscriptions: Table<IdRow & { donor_id: string; plan_id: string | null; provider_subscription_code: string; status: string; next_payment_at: string | null; cancelled_at: string | null; public_anonymous: boolean; email_token: string | null }>;
       volunteer_applications: Table<IdRow & { full_name: string; email: string; message: string; status: string }>;
       inquiries: Table<IdRow & { name: string; email: string; message: string; category: string; status: string }>;
       consent_records: Table<IdRow & { subject_type: string; subject_id: string | null; consent_type: string; email: string | null; granted: boolean; guardian_confirmed: boolean; source: string; recorded_at: string; withdrawn_at: string | null; withdrawn_reason: string | null }>;
@@ -56,11 +56,9 @@ export type Database = {
     Functions: {
       has_c21_role: { Args: { allowed_roles: string[] }; Returns: boolean };
       record_public_form: { Args: { p_kind: string; p_name: string; p_email: string; p_message: string; p_program_slug?: string | null; p_event_slug?: string | null }; Returns: string };
-      prepare_donation: { Args: { p_reference: string; p_amount_kobo: number; p_email: string; p_is_anonymous: boolean }; Returns: string };
-      prepare_monthly_donation: { Args: { p_reference: string; p_amount_kobo: number; p_email: string; p_is_anonymous: boolean; p_plan_id: string }; Returns: string };
-      record_verified_donation: { Args: { p_reference: string; p_amount_kobo: number; p_email: string; p_payload_hash: string; p_is_anonymous?: boolean }; Returns: boolean };
-      record_subscription_event: { Args: { p_payload_hash: string; p_event_type: string; p_subscription_code: string; p_email: string; p_provider_plan_code: string; p_status: string; p_next_payment_at?: string | null; p_is_anonymous?: boolean }; Returns: boolean };
-      record_subscription_payment: { Args: { p_reference: string; p_amount_kobo: number; p_email: string; p_payload_hash: string; p_subscription_code: string }; Returns: boolean };
+      prepare_donation_intent: { Args: { p_reference: string; p_amount_minor: number; p_currency: string; p_email: string; p_full_name: string | null; p_is_anonymous: boolean; p_frequency: string; p_plan_id: string | null; p_channel: string }; Returns: string };
+      confirm_donation: { Args: { p_reference: string; p_amount_minor: number; p_currency: string; p_email: string; p_payload_hash: string; p_channel: string | null; p_subscription_code: string | null; p_provider_plan_code: string | null }; Returns: string };
+      record_subscription_event: { Args: { p_payload_hash: string; p_event_type: string; p_subscription_code: string; p_email: string; p_provider_plan_code: string | null; p_status: string; p_next_payment_at?: string | null; p_email_token?: string | null }; Returns: boolean };
       get_published_media: { Args: { p_media_ids: string[] }; Returns: { id: string; storage_path: string; alt_text: string; decorative: boolean; caption: string }[] };
       claim_email_job: { Args: { p_job_id: string }; Returns: { id: string; job_type: string; recipient: string; payload: Json }[] };
       finish_email_job: { Args: { p_job_id: string; p_sent: boolean; p_error?: string | null }; Returns: boolean };

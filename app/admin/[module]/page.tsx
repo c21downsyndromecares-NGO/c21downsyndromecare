@@ -1,3 +1,4 @@
+import { formatMoney } from "@/lib/donation-config";
 import { hiddenVolunteerPortraits, type HiddenPortrait } from "@/lib/volunteer-visibility";
 import { ConsentPublish } from "../ConsentPublish";
 import Link from "next/link";
@@ -77,8 +78,8 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
     {result.ok && result.rows.length > 0
       ? cmsModule.id === "media"
         ? <div className={adminMediaGrid}>{result.rows.map((row) => <AdminMediaItem key={String(row.id)} record={row} consent={consentById.get(String(row.consent_record_id)) ?? null} />)}</div>
-        : <div className={adminTableWrap}><table className={adminTable}><thead><tr>{cmsModule.displayColumns.map((column) => <th scope="col" key={column}>{column.replaceAll("_", " ")}</th>)}<th scope="col">Actions</th></tr></thead>
-          <tbody>{result.rows.map((row) => <tr key={String(row.id)}>{cmsModule.displayColumns.map((column) => <td key={column}>{formatCell(row[column])}</td>)}
+        : <div className={adminTableWrap}><table className={adminTable}><thead><tr>{cmsModule.displayColumns.map((column) => <th scope="col" key={column}>{columnLabel(column)}</th>)}<th scope="col">Actions</th></tr></thead>
+          <tbody>{result.rows.map((row) => <tr key={String(row.id)}>{cmsModule.displayColumns.map((column) => <td key={column}>{formatCell(row, column)}</td>)}
             <td className={adminRowActions}>
               {cmsModule.fields && writeAllowed && <Link className={textLink} href={`/admin/${cmsModule.id}?edit=${encodeURIComponent(String(row.id))}`}>Edit</Link>}
               {cmsModule.fields && typeof row.slug === "string" && writeAllowed && <Link className={textLink} href={`/admin/preview/${cmsModule.id}/${encodeURIComponent(row.slug)}`}>Preview</Link>}
@@ -99,7 +100,20 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
   </AdminShell>;
 }
 
-function formatCell(value: unknown): string {
+const columnLabels: Record<string, string> = {
+  amount_kobo: "amount", "donation_plans.amount_kobo": "amount", "donation_plans.currency": "currency",
+  "donors.full_name": "donor", "donors.email": "donor email", public_anonymous: "anonymous publicly",
+};
+const columnLabel = (column: string) => columnLabels[column] ?? column.replaceAll("_", " ");
+
+// Columns may be nested (e.g. "donors.email") for rows that embed a related record.
+function formatCell(row: Record<string, unknown>, column: string): string {
+  const path = column.split(".");
+  const leaf = path.pop() ?? column;
+  const container = path.reduce<Record<string, unknown> | undefined>((value, key) => value?.[key] && typeof value[key] === "object" ? value[key] as Record<string, unknown> : undefined, row);
+  const value = container?.[leaf];
+  if (leaf === "amount_kobo" && typeof value === "number" && typeof container?.currency === "string") return formatMoney(value, container.currency);
+  if (column === "status" && value === "verified" && "reference" in row) return "confirmed";
   if (value == null || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "object") return "[structured value]";
