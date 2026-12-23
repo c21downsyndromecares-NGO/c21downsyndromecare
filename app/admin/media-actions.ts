@@ -11,7 +11,7 @@ import {
   type MediaAsset, type MediaDeps, type MediaResult,
 } from "@/lib/media-service";
 
-export type MediaActionState = { error?: string; success?: string; warning?: string };
+export type MediaActionState = { error?: string; success?: string; warning?: string; id?: string; label?: string };
 
 const bucket = "c21-media";
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -105,7 +105,7 @@ export async function uploadMedia(_previous: MediaActionState, formData: FormDat
   }
   await deps.audit("media.upload", data.id, { storage_path: storagePath, mime_type: file.type });
   revalidatePath("/admin/media");
-  return { success: "Image uploaded privately. Add consent metadata before publication." };
+  return { success: "Image uploaded privately. Add consent metadata before publication.", id: data.id, label: decorative ? caption || file.name : altText };
 }
 
 export async function saveMediaConsent(_previous: MediaActionState, formData: FormData): Promise<MediaActionState> {

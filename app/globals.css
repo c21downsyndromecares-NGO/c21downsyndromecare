@@ -403,3 +403,8 @@ textarea { min-height: 130px; resize: vertical; }
 .hero-subline { min-height: 3.2em; }
 .volunteer-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
 @media (max-width: 700px) { .volunteer-form-grid { grid-template-columns: minmax(0, 1fr); } }
+.video-frame { position: relative; width: min(100%, 760px); aspect-ratio: 16 / 9; margin: 16px 0; overflow: hidden; border-radius: 12px; background: var(--surface-soft); }
+.video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-caption { color: var(--muted); }
+.inline-upload { margin: 8px 0; padding: 12px; border: 1px dashed var(--border, #94a3b8); border-radius: 8px; }
+.inline-upload input[type="file"] { max-width: 100%; }

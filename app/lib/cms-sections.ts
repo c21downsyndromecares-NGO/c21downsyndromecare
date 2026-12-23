@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { parseYouTubeId, youTubeUrlMessage } from "./youtube";
 import { navCta, primaryNavLinks } from "./nav-links";
 
-export const sectionTypes = ["header_nav", "hero", "content_block", "media_gallery", "cta", "faq", "footer"] as const;
+export const sectionTypes = ["header_nav", "hero", "content_block", "media_gallery", "cta", "faq", "footer", "video"] as const;
 export type SectionType = (typeof sectionTypes)[number];
 
 const text = (max: number) => z.string().trim().max(max);
@@ -18,6 +19,10 @@ export const sectionSchemas = {
   media_gallery: z.object({ heading: text(160), items: z.array(z.object({ mediaAssetId: z.uuid(), caption: text(300) })).max(12) }),
   cta: z.object({ heading: text(160), body: text(600), buttonLabel: text(60), buttonHref: z.union([href, z.literal("")]) }),
   faq: z.object({ heading: text(160), items: z.array(z.object({ question: text(250).min(1), answer: text(1000).min(1) })).max(30) }),
+  video: z.object({
+    heading: text(160), caption: text(300), mediaAssetId: mediaId,
+    youtubeUrl: text(300).refine((value) => value === "" || parseYouTubeId(value) !== null, youTubeUrlMessage),
+  }),
   footer: z.object({ tagline: text(200), columns: z.array(z.object({ heading: text(60).min(1), links: z.array(link).max(8) })).max(4) }),
 } satisfies Record<SectionType, z.ZodType>;
 
@@ -36,6 +41,7 @@ export const sectionDefaults: { [T in SectionType]: SectionContent<T> } = {
   media_gallery: { heading: "", items: [] },
   cta: { heading: "", body: "", buttonLabel: "", buttonHref: "" },
   faq: { heading: "", items: [] },
+  video: { heading: "", youtubeUrl: "", caption: "", mediaAssetId: "" },
   footer: {
     tagline: "Every ability deserves opportunity.",
     columns: [
@@ -61,7 +67,7 @@ const extraSections: Record<string, { key: string; type: SectionType; label: str
     { key: "faq", type: "faq", label: "Home FAQs" },
     { key: "support-cta", type: "cta", label: "Support call to action" },
   ],
-  "/about": [{ key: "story", type: "content_block", label: "About content" }, { key: "gallery", type: "media_gallery", label: "About gallery" }],
+  "/about": [{ key: "story", type: "content_block", label: "About content" }, { key: "video", type: "video", label: "About video (YouTube)" }, { key: "gallery", type: "media_gallery", label: "About gallery" }],
   "/programs": [{ key: "intro", type: "content_block", label: "Programmes introduction" }],
   "/donate": [{ key: "support-cta", type: "cta", label: "Donation call to action" }],
   "/get-involved": [{ key: "ways", type: "content_block", label: "Ways to support" }, { key: "cta", type: "cta", label: "Get involved call to action" }],

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { InlineMediaUpload } from "./InlineMediaUpload";
 import type { AdminField, AdminModule } from "@/lib/admin-cms";
 import { archiveAdminRecord, deleteAdminRecord, moveAdminRecord, retryEmailJob, saveAdminRecord, updateAdminWorkflow, type AdminAuthState } from "./actions";
 
@@ -41,7 +42,9 @@ function Field({ field, value, moduleId }: { field: AdminField; value: unknown; 
     {isCheckbox
       ? <label className="checkbox-row"><input type="checkbox" name={field.name} defaultChecked={value == null ? initial === "true" : Boolean(value)} />{field.label}</label>
       : <><label htmlFor={id}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</label>
-        {field.type === "textarea" || field.type === "json"
+        {field.type === "media"
+          ? <MediaField id={id} name={field.name} initial={initial} />
+          : field.type === "textarea" || field.type === "json"
           ? <textarea id={id} name={field.name} defaultValue={initial} rows={field.type === "json" ? 8 : 5} required={field.required} maxLength={field.type === "json" ? 20000 : 20000} />
           : field.type === "select"
             ? <select id={id} name={field.name} defaultValue={initial} required={field.required}>{field.options?.map((option) => <option key={option} value={option}>{option.replaceAll("_", " ")}</option>)}</select>
@@ -127,4 +130,10 @@ export function AdminMoveButtons({ module, id, name }: { module: AdminModule; id
     <button type="submit" name="direction" value="down" className="button button-outline" disabled={pending} aria-label={`Move ${name} down`}>Down</button>
     {state.error && <span role="alert" className="form-status">{state.error}</span>}
   </form>;
+}
+
+function MediaField({ id, name, initial }: { id: string; name: string; initial: string }) {
+  const [value, setValue] = useState(initial);
+  return <><input id={id} name={name} value={value} onChange={(event) => setValue(event.target.value)} placeholder="Media asset ID (filled in after upload)" />
+    <InlineMediaUpload idPrefix={id} onUploaded={(assetId) => setValue(assetId)} /></>;
 }

@@ -43,10 +43,23 @@ export async function listResources(): Promise<ResourceRecord[]> {
 export async function listVolunteerProfiles(): Promise<VolunteerProfile[]> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return [];
-  const { data, error } = await supabase.from("volunteer_profiles").select("id,name,role,image_url")
+  const { data, error } = await supabase.from("volunteer_profiles").select("id,name,role,image_url,media_asset_id")
     .eq("published", true).eq("consent_confirmed", true).order("sort_order").order("created_at");
-  if (error) return [];
-  return data ?? [];
+  if (error || !data) return [];
+  const assetIds = [...new Set(data.map((row) => row.media_asset_id).filter((id): id is string => Boolean(id)))];
+  const signed = new Map<string, string>();
+  if (assetIds.length) {
+    const { data: assets } = await supabase.rpc("get_published_media", { p_media_ids: assetIds });
+    for (const asset of assets ?? []) {
+      const { data: url } = await supabase.storage.from("c21-media").createSignedUrl(asset.storage_path, 86400);
+      if (url?.signedUrl) signed.set(asset.id, url.signedUrl);
+    }
+  }
+  // Uploaded photos appear only once the media asset itself is published with consent.
+  return data.flatMap((row) => {
+    const image = (row.media_asset_id && signed.get(row.media_asset_id)) || (row.media_asset_id ? null : row.image_url);
+    return image ? [{ id: row.id, name: row.name, role: row.role, image_url: image }] : [];
+  });
 }
 
 export async function getResource(slug: string): Promise<ResourceRecord | null> {

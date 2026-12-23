@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineMediaUpload } from "./InlineMediaUpload";
 import { useActionState, useMemo, useState } from "react";
 import { SectionView, type SectionMedia } from "@/components/SectionView";
 import type { LiveContent } from "@/lib/live-content";
@@ -70,6 +71,7 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
               <option value="">No image</option>
               {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.label}{asset.publishable ? "" : " — consent required"}</option>)}
             </select>
+            {canEdit && <InlineMediaUpload idPrefix={id} onUploaded={(assetId) => setField(name, assetId)} />}
             {selected && !selected.publishable && <p role="alert" className="form-status">This image cannot be published until verified consent is recorded in the media library.</p>}</div>;
         }
         if (typeof value === "string") {

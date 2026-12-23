@@ -11,7 +11,7 @@ const csp = [
   "img-src 'self' data: blob: https://*.supabase.co",
   "font-src 'self' data:",
   "connect-src 'self' https://challenges.cloudflare.com https://api.paystack.co https://*.supabase.co",
-  "frame-src https://challenges.cloudflare.com https://checkout.paystack.com",
+  "frame-src https://challenges.cloudflare.com https://checkout.paystack.com https://www.youtube-nocookie.com",
   "upgrade-insecure-requests",
 ].join("; ");
 

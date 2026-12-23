@@ -227,3 +227,17 @@ test("live content shows published copy when present and the built-in fallback o
   assert.match(describeLive({ route: "*", key: "site-header", type: "header_nav" }, null).gap ?? "", /Parity gap/);
   for (const slot of sectionRegistry.filter((item) => item.type === "hero")) assert.notEqual(describeLive(slot, null).source, "none", slot.route);
 });
+
+import { parseYouTubeId } from "../app/lib/youtube";
+import { sectionSchemas as videoSchemas } from "../app/lib/cms-sections";
+
+test("YouTube links parse to video ids and reject unsafe URLs", () => {
+  assert.equal(parseYouTubeId("https://www.youtube.com/watch?v=dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+  assert.equal(parseYouTubeId("https://youtu.be/dQw4w9WgXcQ?t=5"), "dQw4w9WgXcQ");
+  assert.equal(parseYouTubeId("https://www.youtube.com/shorts/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+  assert.equal(parseYouTubeId("http://www.youtube.com/watch?v=dQw4w9WgXcQ"), null);
+  assert.equal(parseYouTubeId("https://evil.example/watch?v=dQw4w9WgXcQ"), null);
+  assert.equal(parseYouTubeId("javascript:alert(1)"), null);
+  assert.equal(videoSchemas.video.safeParse({ heading: "", caption: "", mediaAssetId: "", youtubeUrl: "https://example.com/x" }).success, false);
+  assert.equal(videoSchemas.video.safeParse({ heading: "", caption: "", mediaAssetId: "", youtubeUrl: "" }).success, true);
+});

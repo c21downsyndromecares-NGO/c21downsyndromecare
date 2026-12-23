@@ -25,7 +25,7 @@ function readField(field: AdminField, formData: FormData): unknown {
   }
   if (field.type === "select" && field.options && !field.options.includes(value)) return undefined;
   const trimmed = value.trim();
-  if (!trimmed && ["consent_record_id", "media_asset_id", "provider_plan_code"].includes(field.name)) return null;
+  if (!trimmed && ["consent_record_id", "media_asset_id", "provider_plan_code", "image_url"].includes(field.name)) return null;
   return trimmed;
 }
 
@@ -52,7 +52,7 @@ export function validateAdminRecord(cmsModule: AdminModule, formData: FormData):
     else if (field.type === "json") schema = z.record(z.string(), z.unknown());
     else if (field.type === "datetime-local") schema = z.string().datetime().nullable();
     else if (field.type === "select" && field.options) schema = z.enum(field.options as [string, ...string[]]);
-    else if (["consent_record_id", "media_asset_id", "provider_plan_code"].includes(field.name)) schema = z.string().max(160).nullable();
+    else if (["consent_record_id", "media_asset_id", "provider_plan_code", "image_url"].includes(field.name)) schema = z.string().max(160).nullable();
     else schema = z.string().max(field.name === "body" || field.name === "description" ? 20000 : 500);
     if (field.required && (field.type === "text" || field.type === "email" || field.type === "textarea" || !field.type)) {
       schema = z.string().trim().min(1).max(field.name === "body" || field.name === "description" ? 20000 : 500);
@@ -62,7 +62,11 @@ export function validateAdminRecord(cmsModule: AdminModule, formData: FormData):
   }
 
   if (cmsModule.id === "volunteer-profiles") {
-    if (!isValidVolunteerImageUrl(candidate.image_url)) {
+    const hasAsset = typeof candidate.media_asset_id === "string" && candidate.media_asset_id.trim() !== "";
+    if (!hasAsset && !isValidVolunteerImageUrl(candidate.image_url)) {
+      return { ok: false, error: "Upload a photo, or use a https://*.supabase.co image URL or a /path on this site." };
+    }
+    if (typeof candidate.image_url === "string" && candidate.image_url.trim() !== "" && !isValidVolunteerImageUrl(candidate.image_url)) {
       return { ok: false, error: "Use a https://*.supabase.co image URL or a /path on this site." };
     }
     if (candidate.published === true && candidate.consent_confirmed !== true) {

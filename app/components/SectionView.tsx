@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { VideoEmbed } from "./VideoEmbed";
+import { parseYouTubeId } from "@/lib/youtube";
 import type { SectionContent, SectionType } from "@/lib/cms-sections";
 
 export type SectionMedia = { url: string; alt: string; decorative: boolean; caption: string };
@@ -22,7 +24,14 @@ function Figure({ media, sizes, ratio }: { media: SectionMedia | undefined; size
 }
 
 // Presentational and side-effect free so the admin live preview and the public site share one renderer.
-export function SectionView({ type, content, media = {} }: { type: SectionType; content: SectionContent; media?: Record<string, SectionMedia> }) {
+export function SectionView({ type, content, media = {}, videoReachable = true }: { type: SectionType; content: SectionContent; media?: Record<string, SectionMedia>; videoReachable?: boolean }) {
+  if (type === "video") {
+    const video = content as SectionContent<"video">;
+    const fallback = video.mediaAssetId ? media[video.mediaAssetId] : undefined;
+    const videoId = parseYouTubeId(video.youtubeUrl);
+    if (!videoId && !fallback) return null;
+    return <section className="cms-section cms-video">{video.heading && <h2>{video.heading}</h2>}<VideoEmbed videoId={videoReachable ? videoId : null} title={video.heading || "Video"} fallback={fallback} />{video.caption && <p className="video-caption">{video.caption}</p>}</section>;
+  }
   if (type === "hero") {
     const hero = content as SectionContent<"hero">;
     return <section className="cms-hero">

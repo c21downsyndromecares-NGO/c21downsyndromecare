@@ -7,7 +7,7 @@ export type AdminModuleId =
 export type AdminField = {
   name: string;
   label: string;
-  type?: "text" | "email" | "textarea" | "number" | "datetime-local" | "checkbox" | "select" | "json";
+  type?: "text" | "email" | "textarea" | "number" | "datetime-local" | "checkbox" | "select" | "json" | "media";
   required?: boolean;
   options?: readonly string[];
   help?: string;
@@ -89,9 +89,10 @@ export const adminModules: readonly AdminModule[] = [
   { id: "enrollments", title: "Enrolments", table: "program_enrollments", columns: ["id", "program_id", "full_name", "email", "notes", "status", "created_at"], displayColumns: ["full_name", "email", "status", "created_at"], readRoles: reviewRoles, workflowStatuses: ["pending", "reviewing", "contacted", "accepted", "waitlisted", "declined", "withdrawn"] },
   { id: "registrations", title: "Event registrations", table: "event_registrations", columns: ["id", "event_id", "full_name", "email", "status", "created_at"], displayColumns: ["full_name", "email", "status", "created_at"], readRoles: reviewRoles, workflowStatuses: ["pending", "confirmed", "cancelled", "waitlisted"] },
   { id: "volunteers", title: "Volunteer applications", table: "volunteer_applications", columns: ["id", "full_name", "email", "message", "status", "created_at"], displayColumns: ["full_name", "email", "status", "created_at"], readRoles: reviewRoles, workflowStatuses: ["pending", "reviewing", "contacted", "accepted", "declined", "withdrawn"] },
-  { id: "volunteer-profiles", title: "Volunteer carousel", table: "volunteer_profiles", columns: ["id", "name", "role", "image_url", "sort_order", "consent_confirmed", "published"], displayColumns: ["name", "role", "sort_order", "published"], readRoles: reviewRoles, writeRoles: contentRoles, canDelete: true, orderColumn: "sort_order", searchColumn: "name", fields: [
+  { id: "volunteer-profiles", title: "Volunteer carousel", table: "volunteer_profiles", columns: ["id", "name", "role", "image_url", "media_asset_id", "sort_order", "consent_confirmed", "published"], displayColumns: ["name", "role", "sort_order", "published"], readRoles: reviewRoles, writeRoles: contentRoles, canDelete: true, orderColumn: "sort_order", searchColumn: "name", fields: [
     { name: "name", label: "Volunteer name", required: true }, { name: "role", label: "Role", required: true },
-    { name: "image_url", label: "Photo URL", required: true, help: "Use a https://*.supabase.co storage URL or a /path on this site." },
+    { name: "media_asset_id", label: "Photo (upload from this device)", type: "media", help: "Upload a photo or camera shot. It stays private until consent is recorded in the media library and the image is published there." },
+    { name: "image_url", label: "Or photo URL", help: "Optional when a photo is uploaded. Use a https://*.supabase.co storage URL or a /path on this site." },
     { name: "sort_order", label: "Display order", type: "number", required: true, help: "Lower numbers appear first. Use the Up/Down buttons to reorder." },
     { name: "consent_confirmed", label: "Documented consent to publish this person's name and photo is on file", type: "checkbox" },
     { name: "published", label: "Show in the public carousel", type: "checkbox" },
