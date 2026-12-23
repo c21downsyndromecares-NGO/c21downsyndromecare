@@ -14,7 +14,7 @@ export default function AdminLayoutCheck() {
   if (process.env.E2E_ADMIN_FIXTURE !== "1") notFound();
   const slot = sectionRegistry.find((item) => item.route === "/about" && item.key === "story")!;
   const published = { heading: "A long published heading that should wrap inside the card without creating horizontal page overflow", body: "Paragraph one of the live copy.\n\nParagraph two of the live copy with a veryveryveryveryveryveryveryveryveryveryverylongunbrokenwordtocheckwrapping." };
-  return <AdminShell email="fixture@example.invalid" role="owner">
+  return <AdminShell email="fixture@example.invalid" role="owner" idleGuard={false}>
     <p className={eyebrow}>Fixture</p>
     <h1>Pages</h1>
     <div className={adminMediaGrid}>
