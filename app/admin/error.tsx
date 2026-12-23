@@ -1,0 +1,7 @@
+"use client";
+
+export default function AdminError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  return <main id="main" className="section container"><h1>This admin page couldn’t load</h1>
+    <p role="alert">Something went wrong while loading this page. Your saved content is safe. Try again, or sign in again if the problem continues.</p>
+    <button type="button" className="button button-primary" onClick={reset}>Try again</button></main>;
+}

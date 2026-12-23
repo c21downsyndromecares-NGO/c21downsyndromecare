@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { CompressionKind } from "../lib/image-compression";
+import { FormErrorBanner } from "../components/FormErrorBanner";
+import { networkMessage } from "../lib/action-result";
 import { uploadMedia } from "./media-actions";
 import { CompressionPill, useImageCompression } from "./useImageCompression";
 
@@ -24,8 +26,10 @@ export function InlineMediaUpload({ onUploaded, idPrefix, kind = "editorial" }: 
       const ready = await prepare(file);
       if (!ready) return;
       data.set("file", ready);
-      const result = await uploadMedia({}, data);
-      if (result.error || !result.id) return setMessage({ error: true, text: result.error ?? "Upload failed." });
+      let result: Awaited<ReturnType<typeof uploadMedia>>;
+      try { result = await uploadMedia({}, data); }
+      catch { return setMessage({ error: true, text: `${networkMessage} If the photo is very large, try a smaller one.` }); }
+      if (result.error || !result.id) return setMessage({ error: true, text: result.error ?? "The upload didn’t finish. Please try again." });
       onUploaded(result.id, result.label ?? file.name);
       setMessage({ text: `${result.success} Selected.` });
       setFile(null); setAlt("");
@@ -33,14 +37,15 @@ export function InlineMediaUpload({ onUploaded, idPrefix, kind = "editorial" }: 
     });
   };
 
-  return <fieldset className="inline-upload"><legend>Upload from this device</legend>
+  return <fieldset className="inline-upload" data-pending={file ? "true" : "false"}><legend>Upload from this device</legend>
     <label htmlFor={`${idPrefix}-file`}>Image file (JPEG, PNG or WebP — large photos are shrunk automatically)</label>
-    <input id={`${idPrefix}-file`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+    <input id={`${idPrefix}-file`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const chosen = event.target.files?.[0] ?? null; setFile(chosen); setMessage(null); }} />
     <label htmlFor={`${idPrefix}-alt`}>Alternative text</label>
     <input id={`${idPrefix}-alt`} value={alt} maxLength={300} onChange={(event) => setAlt(event.target.value)} />
     <label className="checkbox-row"><input type="checkbox" checked={decorative} onChange={(event) => setDecorative(event.target.checked)} /> Decorative image</label>
     <button type="button" className="button" disabled={pending} onClick={upload}>{pending ? "Uploading…" : "Upload and select"}</button>
-    <CompressionPill status={status} />
-    {message && <p role={message.error ? "alert" : "status"} className="form-status">{message.text}</p>}
+    {status?.error ? <FormErrorBanner error={status.text} /> : <CompressionPill status={status} />}
+    <FormErrorBanner error={message?.error ? message.text : null} />
+    {message && !message.error && <p role="status" className="form-status">{message.text}</p>}
   </fieldset>;
 }

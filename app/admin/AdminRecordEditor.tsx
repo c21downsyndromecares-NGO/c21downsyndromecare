@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { FormErrorBanner } from "../components/FormErrorBanner";
+import { networkMessage } from "../lib/action-result";
+import { localSaveProblem } from "../lib/admin-form-checks";
 import { InlineMediaUpload } from "./InlineMediaUpload";
 import type { CompressionKind } from "../lib/image-compression";
 import type { AdminField, AdminModule } from "@/lib/admin-cms";
@@ -57,10 +60,20 @@ function Field({ field, value, moduleId }: { field: AdminField; value: unknown; 
 }
 
 export function AdminRecordEditor({ module, record }: { module: AdminModule; record?: Record<string, unknown> }) {
-  const [state, action, pending] = useActionState(saveAdminRecord, initialState);
+  const [state, action, pending] = useActionState(async (previous: AdminAuthState, data: FormData): Promise<AdminAuthState> => {
+    try { return await saveAdminRecord(previous, data); }
+    catch { return { ok: false, error: networkMessage, attempt: (previous.attempt ?? 0) + 1 }; }
+  }, initialState);
+  const [clientError, setClientError] = useState("");
+  const checkBeforeSave = (event: React.FormEvent<HTMLFormElement>) => {
+    const form = event.currentTarget;
+    const problem = localSaveProblem(module.id, new FormData(form), Boolean(form.querySelector('.inline-upload[data-pending="true"]')));
+    setClientError(problem ?? "");
+    if (problem) event.preventDefault();
+  };
   // After a failed save, remount with the submitted values so React's form reset does not wipe the editor's input.
   const kept = state.ok === false ? state.fields : undefined;
-  return <form key={state.ok === false ? `retry-${state.attempt}` : "form"} action={action} className="form-card admin-record-form">
+  return <form key={state.ok === false ? `retry-${state.attempt}` : "form"} action={action} onSubmit={checkBeforeSave} className="form-card admin-record-form">
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={typeof record?.id === "string" ? record.id : ""} />
     <h2>{record ? `Edit ${module.title.toLowerCase()}` : `Create ${module.title.toLowerCase()}`}</h2>
@@ -70,7 +83,7 @@ export function AdminRecordEditor({ module, record }: { module: AdminModule; rec
         ? record.amount_kobo / 100
         : record?.[field.name]
     } moduleId={module.id} />)}
-    {state.error && <p className="form-status" role="alert">{state.error}</p>}
+    <FormErrorBanner error={clientError || state.error} />
     {state.success && <p className="form-status" role="status">{state.success}</p>}
     <div className="button-row">
       <button type="submit" className="button button-primary" disabled={pending}>{pending ? "Saving…" : "Save changes"}</button>

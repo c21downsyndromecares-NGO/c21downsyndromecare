@@ -1,5 +1,6 @@
 "use client";
 
+import { postJson } from "../lib/action-result";
 import { useState, type FormEvent } from "react";
 import { TurnstileField } from "./TurnstileField";
 
@@ -15,17 +16,10 @@ export function ContactForm({ kind = "inquiry", programSlug, eventSlug }: { kind
     setBusy(true);
     setMessage("");
     try {
-      const response = await fetch("/api/forms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, kind, programSlug, eventSlug, turnstileToken }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "We could not send your message.");
+      const result = await postJson("/api/forms", { ...values, kind, programSlug, eventSlug, turnstileToken }, "We could not send your message.");
+      if (!result.ok) { setMessage(result.error); return; }
       form.reset();
       setMessage("Thank you. Your message has been received.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "We could not send your message.");
     } finally {
       setBusy(false);
     }
