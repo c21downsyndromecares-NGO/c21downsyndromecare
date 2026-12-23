@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { ContactForm } from "@/components/ContactForm";
+import { VolunteerForm } from "@/components/VolunteerForm";
+import { VolunteersSection } from "@/components/VolunteersSection";
+import { contactInfo } from "@/lib/contact-info";
 import { ProgramFilters } from "@/components/ProgramFilters";
 import { PublishedSections } from "@/components/PublishedSections";
 import { SiteFrame } from "@/components/SiteFrame";
@@ -39,10 +42,11 @@ export default async function ContentPage({ params }: Props) {
   const { segments } = await params;
   const path = segments.join("/");
   if (path === "admin") notFound();
+  if (path === "projects") redirect("/programs");
   const hero = await getHeroOverride(`/${path}`);
   if (path === "programs") {
     const programs = await listPrograms();
-    return <SiteFrame><main id="main-content" className="page-main"><div className="page-heading"><p className="eyebrow">Discover</p><h1>{hero.title || fixedHeroCopy["/programs"].title}</h1><p>{hero.description || fixedHeroCopy["/programs"].description}</p></div>{programs.length ? <ProgramFilters programs={programs} /> : <p className="empty-state">No programmes are currently published. Please contact C21 Down Syndrome Care for verified information.</p>}<PublishedSections route="/programs" /></main></SiteFrame>;
+    return <SiteFrame><main id="main-content" className="page-main"><div className="page-heading"><p className="eyebrow">Projects</p><h1>{hero.title || fixedHeroCopy["/programs"].title}</h1><p>{hero.description || fixedHeroCopy["/programs"].description}</p></div>{programs.length ? <ProgramFilters programs={programs} /> : <p className="empty-state">No programmes are currently published. Please contact C21 Down Syndrome Care for verified information.</p>}<PublishedSections route="/programs" /></main></SiteFrame>;
   }
   if (path === "resources") {
     const resources = await listResources();
@@ -74,7 +78,13 @@ export default async function ContentPage({ params }: Props) {
   const withForm = ["contact", "volunteer", "partner"].includes(path);
   return <SiteFrame><main id="main-content" className="page-main"><div className="page-heading"><p className="eyebrow">{page?.eyebrow ?? "Get involved"}</p><h1>{title}</h1><p>{copy}</p></div>
     {page?.points && <div className="info-grid">{page.points.map((point) => <article className="info-card" id={point === "Our mission" ? "mission" : point === "Governance and transparency" ? "governance" : undefined} key={point}><span className="card-icon" aria-hidden="true">✳</span><h2>{point}</h2><p>{path === "faq" ? "For personal guidance, please contact the C21 Down Syndrome Care team." : "Learn more by contacting the foundation."}</p></article>)}</div>}
-    {withForm && <div className="form-layout"><div><h2>{path === "volunteer" ? "Volunteer enquiry" : path === "partner" ? "Partnership enquiry" : "Send us a message"}</h2><p>We will use your details only to respond to your request. Please avoid sharing sensitive personal or medical information.</p></div><ContactForm kind={path === "volunteer" ? "volunteer" : "inquiry"} /></div>}
+    {path === "about" && <>
+      <section className="section"><div className="section-heading"><p className="eyebrow">Our vision</p><h2>A world where differences are embraced</h2><p>At Chromosome 21 Down Syndrome Care, we believe that every person deserves dignity, opportunity, and a voice that is heard. Our mission is to foster inclusion, celebrate abilities, and build a world where differences are embraced, not just accepted.</p></div></section>
+      <VolunteersSection />
+      <section className="section"><div className="section-heading"><p className="eyebrow">Our impact</p><h2>Success Of Our Completed Projects</h2><p>Completed project updates will be published here when confirmed by C21 Down Syndrome Care.</p></div><div className="button-row"><Link className="button button-primary" href="/volunteer">Volunteer</Link><Link className="button button-gold" href="/donate">Donate</Link><Link className="button button-outline" href="/programs">Find out more</Link></div></section>
+    </>}
+    {path === "contact" && <address className="contact-details"><strong>{contactInfo.location}</strong>{contactInfo.hours.map((line) => <span key={line}>{line}</span>)}{contactInfo.emails.map((email) => <a key={email} href={`mailto:${email}`}>{email}</a>)}{contactInfo.phones.map((phone) => <a key={phone.href} href={phone.href}>{phone.label}</a>)}</address>}
+    {withForm && <div className="form-layout"><div><h2>{path === "volunteer" ? "Volunteer With Us" : path === "partner" ? "Partnership enquiry" : "Your Feedback Is Much Appreciated!"}</h2><p>We will use your details only to respond to your request. Please avoid sharing sensitive personal or medical information.</p></div>{path === "volunteer" ? <VolunteerForm /> : <ContactForm kind="inquiry" />}</div>}
     {path === "stories" && <Link className="button button-primary" href="/contact">Share a story</Link>}
     <PublishedSections route={`/${path}`} />
   </main></SiteFrame>;

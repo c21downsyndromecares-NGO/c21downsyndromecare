@@ -32,3 +32,13 @@ test("floating dock sits above the Netlify badge", () => {
   const match = css.match(/\.floating-controls \{[^}]*bottom: (\d+)px/);
   assert.ok(match && Number(match[1]) >= 64);
 });
+
+test("volunteer carousel is accessible, keyboard/touch driven and respects reduced motion", () => {
+  const source = read("app/components/VolunteerCarousel.tsx");
+  assert.match(source, /aria-roledescription="carousel"/);
+  assert.match(source, /ArrowLeft/);
+  assert.match(source, /onTouchEnd/);
+  assert.match(source, /prefers-reduced-motion: reduce/);
+  assert.match(source, /Our volunteers will be introduced here/);
+  assert.match(read("supabase/migrations/202612230001_c21_volunteer_profiles.sql"), /not published or consent_confirmed/);
+});

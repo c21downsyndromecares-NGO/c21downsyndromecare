@@ -6,6 +6,7 @@ export type ProgramRecord = { slug: string; title: string; summary: string; desc
 export type StoryRecord = { slug: string; title: string; summary: string; body: string; category: string; featured: boolean };
 export type EventRecord = { slug: string; title: string; description: string; starts_at: string | null; ends_at: string | null; timezone: string; category: string; featured: boolean };
 export type ResourceRecord = { slug: string; title: string; summary: string; body: string };
+export type VolunteerProfile = { id: string; name: string; role: string; image_url: string };
 export type DonationTier = { id: string; label: string; amount_kobo: number; currency: string; position: number };
 export type DonationPlan = { id: string; name: string; amount_kobo: number; currency: string; interval: "monthly" | "annually" };
 export type PublishedPage = {
@@ -36,6 +37,15 @@ export async function listResources(): Promise<ResourceRecord[]> {
   if (!supabase) return [];
   const { data, error } = await supabase.from("resources").select("slug,title,summary,body").eq("status", "published").order("title");
   if (error) throw new Error("Published resources could not be loaded.");
+  return data ?? [];
+}
+
+export async function listVolunteerProfiles(): Promise<VolunteerProfile[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("volunteer_profiles").select("id,name,role,image_url")
+    .eq("published", true).eq("consent_confirmed", true).order("sort_order").order("created_at");
+  if (error) return [];
   return data ?? [];
 }
 

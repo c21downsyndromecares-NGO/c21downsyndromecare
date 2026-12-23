@@ -138,14 +138,14 @@ async function checkPublicSettingsAndFooter(page: Page, width: number) {
   await expect(footer.getByRole("heading", { name: "Explore" })).toBeVisible();
   await expect(footer.getByRole("heading", { name: "Get Involved" })).toBeVisible();
   await expect(footer.getByRole("heading", { name: "Stay Connected" })).toBeVisible();
-  for (const label of ["Home", "About", "Projects", "Articles", "Resources", "Volunteer", "Donate", "FAQ", "Contact", "Privacy Policy", "Terms of Service"]) {
+  for (const label of ["Home", "About", "Projects", "Articles", "Resources", "Volunteer", "Donate", "FAQ", "Contact", "Privacy Policy", "Terms & Conditions"]) {
     await expect(footer.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
   await expect(footer.getByLabel("Email address")).toBeVisible();
   const subscribeBox = await footer.getByRole("button", { name: "Subscribe" }).boundingBox();
   expect(subscribeBox?.height).toBeGreaterThanOrEqual(44);
   const columns = await page.locator(".footer-main").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
-  expect(columns).toBe(width < 640 ? 1 : width < 1024 ? 2 : 4);
+  expect(columns).toBe(width < 640 ? 1 : width < 1024 ? 2 : 5);
   await footer.getByRole("button", { name: "Privacy Settings" }).click();
   await expect(page.getByRole("dialog", { name: "Privacy & Cookie Preferences" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -237,4 +237,20 @@ test("dark mode logo is transparent and wordmark shares the emblem blue", async 
   await expect(logo).toBeVisible();
   expect(await logo.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   expect(await page.locator(".footer-about .brand-logo-dark").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+});
+
+test("home shows the parity hero, six pillars and a clean volunteer empty state or carousel", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Every Ability Deserves Opportunity");
+  await expect(page.locator(".focus-card")).toHaveCount(6);
+  const carousel = page.getByRole("group", { name: "Our volunteers" });
+  if (await carousel.count()) {
+    await carousel.focus();
+    await page.keyboard.press("ArrowRight");
+  } else {
+    await expect(page.getByText("Our volunteers will be introduced here")).toBeVisible();
+  }
+  await page.goto("/contact", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Your Feedback Is Much Appreciated!" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "contact@c21downsyndromecare.org" }).first()).toBeVisible();
 });

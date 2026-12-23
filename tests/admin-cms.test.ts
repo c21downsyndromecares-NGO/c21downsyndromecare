@@ -60,3 +60,26 @@ test("NGN tiers convert to kobo and enabled monthly plans require a provider pla
   const plan = validateAdminRecord(planModule, planForm);
   assert.equal(plan.ok, false);
 });
+
+test("volunteer carousel records validate image URL, consent and ordering fields", () => {
+  const cmsModule = adminModules.find((item) => item.id === "volunteer-profiles");
+  assert.ok(cmsModule);
+  assert.equal(cmsModule.canDelete, true);
+  assert.equal(roleCanAccess("editor", cmsModule.writeRoles ?? []), true);
+  assert.equal(roleCanAccess("finance", cmsModule.writeRoles ?? []), false);
+  const build = (overrides: Record<string, string>) => {
+    const form = new FormData();
+    const values: Record<string, string> = { name: "Ada Obi", role: "Events volunteer", image_url: "https://abc.supabase.co/storage/v1/object/public/x/a.jpg", sort_order: "2", consent_confirmed: "on", published: "on", ...overrides };
+    for (const [key, value] of Object.entries(values)) if (value !== "") form.set(key, value);
+    return form;
+  };
+  const ok = validateAdminRecord(cmsModule, build({}));
+  assert.equal(ok.ok, true);
+  assert.equal(ok.ok && ok.values.sort_order, 2);
+  for (const image_url of ["javascript:alert(1)", "http://abc.supabase.co/a.jpg", "https://evil.example/a.jpg", "//evil.example/a.jpg", "/../secret.png"]) {
+    assert.equal(validateAdminRecord(cmsModule, build({ image_url })).ok, false, image_url);
+  }
+  assert.equal(validateAdminRecord(cmsModule, build({ consent_confirmed: "" })).ok, false);
+  assert.equal(validateAdminRecord(cmsModule, build({ consent_confirmed: "", published: "" })).ok, true);
+  assert.equal(validateAdminRecord(cmsModule, build({ sort_order: "-1" })).ok, false);
+});

@@ -33,6 +33,7 @@ export type Database = {
       event_registrations: Table<IdRow & { event_id: string; full_name: string; email: string; status: string }>;
       stories: Table<PublishedRecord & { summary: string; body: string; consent_record_id: string | null; consent_required: boolean; published_at: string | null; created_by: string | null; updated_by: string | null }>;
       resources: Table<PublishedRecord & { summary: string; body: string; created_by: string | null; updated_by: string | null }>;
+      volunteer_profiles: Table<IdRow & { name: string; role: string; image_url: string; sort_order: number; consent_confirmed: boolean; published: boolean; created_by: string | null; updated_by: string | null }>;
       donors: Table<IdRow & { email: string; full_name: string | null }>;
       donations: Table<IdRow & { donor_id: string; reference: string; amount_kobo: number; currency: string; status: string; public_anonymous: boolean; provider: string; paid_at: string | null; frequency: string; plan_id: string | null }>;
       donation_ledger: Table<IdRow & { donation_id: string; entry_type: string; amount_kobo: number; provider_reference: string; idempotency_key: string }>;

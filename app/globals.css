@@ -143,7 +143,7 @@ h3 { font-size: 1.25rem; }
 .site-footer { padding: 52px 24px 18px; background: var(--footer-surface); color: #fff; }
 .site-footer a { color: #fff; }
 .footer-main, .footer-bottom { width: min(100%, var(--content-width)); margin: 0 auto; }
-.footer-main { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; padding-bottom: 40px; }
+.footer-main { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px; padding-bottom: 40px; }
 .footer-main > div:not(:first-child) { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .footer-main h2 { margin: 5px 0 10px; font-size: 1rem; letter-spacing: 0; }
 .footer-main > div:not(:first-child) a { min-height: 44px; display: inline-flex; align-items: center; font-size: .92rem; }
@@ -382,3 +382,24 @@ textarea { min-height: 130px; resize: vertical; }
 @media (min-width: 640px) and (max-width: 1023px) {
   .footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.volunteer-carousel { max-width: 420px; margin: 0 auto; text-align: center; }
+.volunteer-carousel:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+.volunteer-slide { margin: 0; }
+.volunteer-slide[hidden] { display: none; }
+.volunteer-slide img { width: min(320px, 70vw); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 4px solid var(--c21-blue); }
+.volunteer-slide figcaption { display: grid; gap: 2px; margin-top: 12px; }
+.volunteer-slide figcaption span { color: var(--muted); }
+.volunteer-controls { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
+.volunteer-controls .button { min-width: 44px; min-height: 44px; padding: 0 14px; }
+.volunteer-dots { display: flex; gap: 4px; }
+.volunteer-dots button { position: relative; width: 24px; height: 44px; border: 0; background: transparent; cursor: pointer; }
+.volunteer-dots button::before { content: ""; position: absolute; inset: 50% auto auto 50%; width: 12px; height: 12px; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid var(--c21-blue); background: transparent; }
+.volunteer-dots button.is-active::before { background: var(--c21-blue); }
+.admin-move-form { display: inline-flex; gap: 6px; }
+.footer-contact address { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-style: normal; overflow-wrap: anywhere; }
+.footer-contact address p { margin: 0; color: #e0e5ea; font-size: .92rem; }
+.contact-details { display: grid; gap: 6px; margin: 18px 0 0; padding: 0; font-style: normal; overflow-wrap: anywhere; }
+.hero-subline { min-height: 3.2em; }
+.volunteer-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+@media (max-width: 700px) { .volunteer-form-grid { grid-template-columns: minmax(0, 1fr); } }

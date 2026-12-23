@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import type { AdminField, AdminModule } from "@/lib/admin-cms";
-import { archiveAdminRecord, retryEmailJob, saveAdminRecord, updateAdminWorkflow, type AdminAuthState } from "./actions";
+import { archiveAdminRecord, deleteAdminRecord, moveAdminRecord, retryEmailJob, saveAdminRecord, updateAdminWorkflow, type AdminAuthState } from "./actions";
 
 const initialState: AdminAuthState = {};
 
@@ -104,5 +104,27 @@ export function AdminEmailRetryButton({ id, status, attempts, maxAttempts }: { i
     </button>
     {state.error && <span role="alert" className="form-status">{state.error}</span>}
     {state.success && <span role="status" className="form-status">{state.success}</span>}
+  </form>;
+}
+
+export function AdminDeleteButton({ module, id }: { module: AdminModule; id: string }) {
+  const [state, action, pending] = useActionState(deleteAdminRecord, initialState);
+  return <form action={action} onSubmit={(event) => { if (!window.confirm("Delete this record permanently?")) event.preventDefault(); }}>
+    <input type="hidden" name="_module" value={module.id} />
+    <input type="hidden" name="_id" value={id} />
+    <button type="submit" className="button button-outline" disabled={pending}>{pending ? "Deleting…" : "Delete"}</button>
+    {state.error && <span role="alert" className="form-status">{state.error}</span>}
+    {state.success && <span role="status" className="form-status">{state.success}</span>}
+  </form>;
+}
+
+export function AdminMoveButtons({ module, id, name }: { module: AdminModule; id: string; name: string }) {
+  const [state, action, pending] = useActionState(moveAdminRecord, initialState);
+  return <form action={action} className="admin-move-form">
+    <input type="hidden" name="_module" value={module.id} />
+    <input type="hidden" name="_id" value={id} />
+    <button type="submit" name="direction" value="up" className="button button-outline" disabled={pending} aria-label={`Move ${name} up`}>Up</button>
+    <button type="submit" name="direction" value="down" className="button button-outline" disabled={pending} aria-label={`Move ${name} down`}>Down</button>
+    {state.error && <span role="alert" className="form-status">{state.error}</span>}
   </form>;
 }

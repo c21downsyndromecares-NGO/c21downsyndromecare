@@ -29,6 +29,12 @@ function readField(field: AdminField, formData: FormData): unknown {
   return trimmed;
 }
 
+// Matches the volunteer_profiles.image_url check constraint and the img-src CSP.
+export function isValidVolunteerImageUrl(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 500
+    && /^(https:\/\/[A-Za-z0-9-]+\.supabase\.co\/[^\s<>"']*|\/[A-Za-z0-9._~-][A-Za-z0-9._~/-]*)$/.test(value) && !value.includes("..");
+}
+
 export function validateAdminRecord(cmsModule: AdminModule, formData: FormData): ValidationResult {
   if (!cmsModule.fields) return { ok: false, error: "This content type cannot be edited here." };
   const candidate: Record<string, unknown> = {};
@@ -53,6 +59,15 @@ export function validateAdminRecord(cmsModule: AdminModule, formData: FormData):
     }
     if (!field.required && field.type !== "checkbox") schema = schema.optional();
     schemaShape[field.name] = schema;
+  }
+
+  if (cmsModule.id === "volunteer-profiles") {
+    if (!isValidVolunteerImageUrl(candidate.image_url)) {
+      return { ok: false, error: "Use a https://*.supabase.co image URL or a /path on this site." };
+    }
+    if (candidate.published === true && candidate.consent_confirmed !== true) {
+      return { ok: false, error: "Confirm documented consent before publishing a volunteer's name and photo." };
+    }
   }
 
   const parsed = z.object(schemaShape).safeParse(candidate);

@@ -47,7 +47,7 @@ export async function saveAdminRecord(_previous: AdminAuthState, formData: FormD
   if (!validation.ok) return { error: validation.error };
 
   const recordId = String(formData.get("_id") ?? "");
-  const tracksAuthor = ["pages", "page-sections", "programs", "stories", "events", "resources", "site-settings", "donation-plans"].includes(cmsModule.id);
+  const tracksAuthor = ["pages", "page-sections", "programs", "stories", "events", "resources", "site-settings", "donation-plans", "volunteer-profiles"].includes(cmsModule.id);
   const writeValues = {
     ...validation.values,
     ...(tracksAuthor ? { updated_by: session.user.id, ...(!recordId ? { created_by: session.user.id } : {}) } : {}),
@@ -60,6 +60,7 @@ export async function saveAdminRecord(_previous: AdminAuthState, formData: FormD
   revalidatePath("/admin");
   revalidatePath(`/admin/${cmsModule.id}`);
   revalidatePath("/");
+  if (cmsModule.id === "volunteer-profiles") revalidatePath("/about");
   return { success: recordId ? "Changes saved." : "Record created." };
 }
 
@@ -160,4 +161,49 @@ export async function retryEmailJob(_previous: AdminAuthState, formData: FormDat
 
   revalidatePath("/admin/email-jobs");
   return sent ? { success: "Email delivery completed." } : { error: "Delivery failed; the job is available for retry within its limit." };
+}
+
+export async function deleteAdminRecord(_previous: AdminAuthState, formData: FormData): Promise<AdminAuthState> {
+  const cmsModule = getAdminModule(String(formData.get("_module") ?? ""));
+  const recordId = String(formData.get("_id") ?? "");
+  if (!cmsModule?.canDelete || !cmsModule.writeRoles || !z.uuid().safeParse(recordId).success) return { error: "The record could not be deleted." };
+  const session = await getAdminSession();
+  if (!session || !roleCanAccess(session.role, cmsModule.writeRoles)) return { error: "Your role does not permit this action." };
+  const { error } = await session.supabase.from(cmsModule.table).delete().eq("id", recordId);
+  if (error) return { error: "The record was not deleted. Check your role and try again." };
+  revalidateVolunteerPages(cmsModule.id);
+  return { success: "Record deleted." };
+}
+
+export async function moveAdminRecord(_previous: AdminAuthState, formData: FormData): Promise<AdminAuthState> {
+  const cmsModule = getAdminModule(String(formData.get("_module") ?? ""));
+  const recordId = String(formData.get("_id") ?? "");
+  const direction = String(formData.get("direction") ?? "");
+  if (cmsModule?.id !== "volunteer-profiles" || !cmsModule.writeRoles || !z.uuid().safeParse(recordId).success || !["up", "down"].includes(direction)) {
+    return { error: "The record could not be moved." };
+  }
+  const session = await getAdminSession();
+  if (!session || !roleCanAccess(session.role, cmsModule.writeRoles)) return { error: "Your role does not permit this action." };
+  const { data, error } = await session.supabase.from(cmsModule.table).select("id,sort_order")
+    .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+  if (error || !data) return { error: "The order could not be loaded." };
+  const ids = data.map((row) => row.id);
+  const index = ids.indexOf(recordId);
+  const target = direction === "up" ? index - 1 : index + 1;
+  if (index < 0 || target < 0 || target >= ids.length) return { error: "This record cannot move further." };
+  [ids[index], ids[target]] = [ids[target], ids[index]];
+  const results = await Promise.all(ids.map((id, position) => {
+    const current = data.find((row) => row.id === id);
+    return current?.sort_order === position
+      ? Promise.resolve({ error: null })
+      : session.supabase.from(cmsModule.table).update({ sort_order: position, updated_by: session.user.id }).eq("id", id);
+  }));
+  if (results.some((result) => result.error)) return { error: "The new order was not saved." };
+  revalidateVolunteerPages(cmsModule.id);
+  return { success: "Order updated." };
+}
+
+function revalidateVolunteerPages(moduleId: string) {
+  revalidatePath(`/admin/${moduleId}`);
+  if (moduleId === "volunteer-profiles") { revalidatePath("/"); revalidatePath("/about"); }
 }

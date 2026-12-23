@@ -7,7 +7,7 @@ const groupDefinitions: { title: string; modules: readonly AdminModuleId[]; sect
   { title: "Website content", sections: true, modules: ["pages", "page-sections", "programs", "stories", "events", "resources", "site-settings"] },
   { title: "Media and safeguarding", modules: ["media", "consent"] },
   { title: "Supporters", modules: ["donors", "donations", "subscriptions", "donation-tiers", "donation-plans"] },
-  { title: "People and enquiries", modules: ["enrollments", "registrations", "volunteers", "inquiries"] },
+  { title: "People and enquiries", modules: ["enrollments", "registrations", "volunteers", "volunteer-profiles", "inquiries"] },
   { title: "System", modules: ["email-templates", "email-jobs", "audit"] },
 ];
 

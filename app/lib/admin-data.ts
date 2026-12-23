@@ -19,7 +19,10 @@ export async function listAdminRows(moduleId: string, search: string, page: numb
   if (cmsModule.searchColumn && /^[\p{L}\p{N} @._-]*$/u.test(term) && term.length > 0) {
     query = query.ilike(cmsModule.searchColumn, `%${term}%`);
   }
-  const { data, error, count } = await query.order("created_at", { ascending: false }).range(from, from + 19);
+  const ordered = cmsModule.orderColumn
+    ? query.order(cmsModule.orderColumn, { ascending: true }).order("created_at", { ascending: true })
+    : query.order("created_at", { ascending: false });
+  const { data, error, count } = await ordered.range(from, from + 19);
   if (error) return { ok: false, reason: "unavailable" };
 
   let current: Record<string, unknown> | undefined;

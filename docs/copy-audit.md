@@ -57,3 +57,7 @@ Status key: **approved** = wired as seed; **needs-cleanup** = wired only after t
 - Label to route mapping: Projects → `/programs`, Articles → `/stories` (existing routes; no `/projects` or `/articles` routes were added).
 - **Parity gap:** the interactive nav still reads these built-in links; a *published* `site-header` section is stored and previewed in the CMS but is not yet consumed by `Navigation`. Events, Resources, Partner and policy pages remain reachable through the footer, the mobile policy links and page content.
 - Removed from the header: the About and Get involved dropdowns, Events and Resources links (now footer/page links).
+
+## Owner-directed parity update (2026-12-23)
+
+The site owner supplied the following copy to match c21downsyndromecare.org, which supersedes the earlier holds: contact phones/emails/hours, the rotating home sublines (including "Sponsor a child with Down syndrome") and the six home pillar titles. Pillar descriptions, figures and completed-project results remain unpublished. The sponsorship subline still needs safeguarding lead sign-off because no sponsorship programme is documented. Volunteer photos are managed in Admin > Volunteer carousel and cannot be published without the documented-consent confirmation (enforced by validation and a database check).

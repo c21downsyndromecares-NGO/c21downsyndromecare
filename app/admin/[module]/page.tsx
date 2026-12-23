@@ -4,7 +4,7 @@ import { getAdminModule } from "@/lib/admin-cms";
 import { listAdminRows } from "@/lib/admin-data";
 import { getAdminSession } from "@/lib/admin-auth";
 import { AdminShell } from "../AdminShell";
-import { AdminArchiveButton, AdminEmailRetryButton, AdminRecordEditor, AdminWorkflowForm } from "../AdminRecordEditor";
+import { AdminArchiveButton, AdminDeleteButton, AdminEmailRetryButton, AdminMoveButtons, AdminRecordEditor, AdminWorkflowForm } from "../AdminRecordEditor";
 import { AdminMediaItem, AdminMediaUpload } from "../AdminMediaTools";
 import { AdminSubscriptionCancelButton } from "../AdminSubscriptionCancel";
 import type { ConsentSummary } from "@/lib/media-service";
@@ -65,6 +65,8 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
               {cmsModule.workflowStatuses && <AdminWorkflowForm module={cmsModule} id={String(row.id)} currentStatus={String(row.status)} />}
               {cmsModule.id === "email-jobs" && <AdminEmailRetryButton id={String(row.id)} status={String(row.status)} attempts={Number(row.attempts)} maxAttempts={Number(row.max_attempts)} />}
               {cmsModule.id === "subscriptions" && ["owner", "admin", "finance"].includes(session.role) && <AdminSubscriptionCancelButton id={String(row.id)} status={String(row.status)} />}
+              {cmsModule.id === "volunteer-profiles" && writeAllowed && <AdminMoveButtons module={cmsModule} id={String(row.id)} name={String(row.name)} />}
+              {cmsModule.canDelete && writeAllowed && <AdminDeleteButton module={cmsModule} id={String(row.id)} />}
               {cmsModule.canArchive && cmsModule.fields && writeAllowed && <AdminArchiveButton module={cmsModule} id={String(row.id)} />}
             </td>
           </tr>)}</tbody></table></div>

@@ -219,7 +219,7 @@ test("live content shows published copy when present and the built-in fallback o
   const { describeLive } = await import("../app/lib/live-content");
   const built = describeLive({ route: "/about", key: "hero", type: "hero" }, null);
   assert.equal(built.source, "built-in");
-  assert.ok(built.fields.some((field) => field.value === "About C21"));
+  assert.ok(built.fields.some((field) => field.value === "Empowering Every Voice | Chromosome 21 Down Syndrome Care"));
   const live = describeLive({ route: "/about", key: "hero", type: "hero" }, hero({ title: "Published title" }));
   assert.equal(live.source, "published");
   assert.ok(live.fields.some((field) => field.value === "Published title"));
