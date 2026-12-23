@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { pageLabels } from "@/lib/admin-nav";
 import { publicRoutes } from "@/lib/cms-sections";
 import { addItem, moveItem, removeItem, updateItem } from "@/lib/repeater";
+import { buttonClass } from "@/lib/button-classes";
 
 export type LinkItem = { label: string; href: string };
 export type FaqItem = { question: string; answer: string };
@@ -21,9 +22,9 @@ function Row({ label, index, count, canEdit, onMove, onRemove, children }: { lab
   return <li className="repeater-row">
     <div className="repeater-fields">{children}</div>
     {canEdit && <div className="repeater-actions" role="group" aria-label={`${label} ${index + 1} actions`}>
-      <button type="button" className="button button-outline button-small" disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${label} ${index + 1} up`}>↑ Move up</button>
-      <button type="button" className="button button-outline button-small" disabled={index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${label} ${index + 1} down`}>↓ Move down</button>
-      <button type="button" className="button button-outline button-small" onClick={onRemove} aria-label={`Remove ${label} ${index + 1}`}>Remove</button>
+      <button type="button" className={buttonClass("outline", { small: true })} disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${label} ${index + 1} up`}>↑ Move up</button>
+      <button type="button" className={buttonClass("outline", { small: true })} disabled={index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${label} ${index + 1} down`}>↓ Move down</button>
+      <button type="button" className={buttonClass("outline", { small: true })} onClick={onRemove} aria-label={`Remove ${label} ${index + 1}`}>Remove</button>
     </div>}
   </li>;
 }
@@ -37,7 +38,7 @@ export function LinkRows({ idPrefix, title, itemName = "link", links, onChange, 
       <label htmlFor={`${idPrefix}-${index}-href`}>Destination page or web address</label>
       <input id={`${idPrefix}-${index}-href`} list={datalistId} value={link.href} maxLength={300} placeholder="/about or https://…" disabled={!canEdit} onChange={(event) => onChange(updateItem(links, index, { href: event.target.value }))} />
     </Row>)}</ol>
-    {canEdit && links.length < max && <button type="button" className="button button-outline button-small" onClick={() => onChange(addItem(links, { label: "", href: "" }, max))}>+ Add {itemName}</button>}
+    {canEdit && links.length < max && <button type="button" className={buttonClass("outline", { small: true })} onClick={() => onChange(addItem(links, { label: "", href: "" }, max))}>+ Add {itemName}</button>}
   </fieldset>;
 }
 
@@ -50,7 +51,7 @@ export function FaqRows({ idPrefix, items, onChange, canEdit, max }: { idPrefix:
       <label htmlFor={`${idPrefix}-${index}-a`}>Answer</label>
       <textarea id={`${idPrefix}-${index}-a`} rows={3} value={item.answer} maxLength={1000} disabled={!canEdit} onChange={(event) => onChange(updateItem(items, index, { answer: event.target.value }))} />
     </Row>)}</ol>
-    {canEdit && items.length < max && <button type="button" className="button button-outline button-small" onClick={() => onChange(addItem(items, { question: "", answer: "" }, max))}>+ Add question</button>}
+    {canEdit && items.length < max && <button type="button" className={buttonClass("outline", { small: true })} onClick={() => onChange(addItem(items, { question: "", answer: "" }, max))}>+ Add question</button>}
   </fieldset>;
 }
 
@@ -62,7 +63,7 @@ export function FooterColumnRows({ idPrefix, columns, onChange, canEdit, max }: 
       <input id={`${idPrefix}-${index}-heading`} value={column.heading} maxLength={60} disabled={!canEdit} onChange={(event) => onChange(updateItem(columns, index, { heading: event.target.value }))} />
       <LinkRows idPrefix={`${idPrefix}-${index}`} title="Links in this column" links={column.links} canEdit={canEdit} max={8} onChange={(links) => onChange(updateItem(columns, index, { links }))} />
     </Row>)}</ol>
-    {canEdit && columns.length < max && <button type="button" className="button button-outline button-small" onClick={() => onChange(addItem(columns, { heading: "", links: [] }, max))}>+ Add column</button>}
+    {canEdit && columns.length < max && <button type="button" className={buttonClass("outline", { small: true })} onClick={() => onChange(addItem(columns, { heading: "", links: [] }, max))}>+ Add column</button>}
   </fieldset>;
 }
 
@@ -82,7 +83,7 @@ export function GalleryRows({ idPrefix, items, assets, onChange, canEdit, max }:
         <input id={`${idPrefix}-${index}-caption`} value={item.caption} maxLength={300} disabled={!canEdit} onChange={(event) => onChange(updateItem(items, index, { caption: event.target.value }))} />
       </Row>;
     })}</ol>
-    {canEdit && items.length < max && <button type="button" className="button button-outline button-small" disabled={assets.length === 0} onClick={() => onChange(addItem(items, { mediaAssetId: assets[0]?.id ?? "", caption: "" }, max))}>+ Add image</button>}
+    {canEdit && items.length < max && <button type="button" className={buttonClass("outline", { small: true })} disabled={assets.length === 0} onClick={() => onChange(addItem(items, { mediaAssetId: assets[0]?.id ?? "", caption: "" }, max))}>+ Add image</button>}
   </fieldset>;
 }
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { VideoEmbed } from "./VideoEmbed";
 import { parseYouTubeId } from "@/lib/youtube";
 import type { SectionContent, SectionType } from "@/lib/cms-sections";
+import { buttonClass, buttonRowClass } from "@/lib/button-classes";
 
 export type SectionMedia = { url: string; alt: string; decorative: boolean; caption: string };
 
@@ -11,7 +12,7 @@ const heroSizes = "(max-width: 768px) 100vw, 560px";
 
 function Cta({ label, href, variant = "primary" }: { label: string; href: string; variant?: "primary" | "outline" | "gold" }) {
   if (!label || !href) return null;
-  const className = `button button-${variant}`;
+  const className = buttonClass(variant);
   return href.startsWith("/") ? <Link className={className} href={href}>{label}</Link> : <a className={className} href={href} rel="noopener noreferrer">{label}</a>;
 }
 
@@ -36,7 +37,7 @@ export function SectionView({ type, content, media = {}, videoReachable = true }
     const hero = content as SectionContent<"hero">;
     return <section className="cms-hero">
       <div>{hero.eyebrow && <p className="eyebrow">{hero.eyebrow}</p>}<h2>{hero.title}</h2><p className="lead">{hero.description}</p>
-        <div className="button-row"><Cta {...hero.primaryCta} /><Cta {...hero.secondaryCta} variant="outline" /></div></div>
+        <div className={buttonRowClass}><Cta {...hero.primaryCta} /><Cta {...hero.secondaryCta} variant="outline" /></div></div>
       <Figure media={hero.mediaAssetId ? media[hero.mediaAssetId] : undefined} sizes={heroSizes} ratio="16 / 9" />
     </section>;
   }

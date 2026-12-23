@@ -2,6 +2,7 @@
 
 import { postJson } from "../lib/action-result";
 import { useState, type FormEvent } from "react";
+import { buttonClass } from "@/lib/button-classes";
 
 export function NewsletterForm() {
   const [message, setMessage] = useState("");
@@ -30,7 +31,7 @@ export function NewsletterForm() {
     <input id="newsletter-email" name="email" type="email" autoComplete="email" maxLength={254} required />
     <div className="newsletter-honeypot" aria-hidden="true"><label htmlFor="newsletter-website">Leave this field empty</label><input id="newsletter-website" name="website" tabIndex={-1} autoComplete="off" /></div>
     <label className="newsletter-consent"><input name="consent" type="checkbox" value="true" required /> I agree to receive C21 Down Syndrome Care email updates.</label>
-    <button className="button button-gold" type="submit" disabled={busy}>{busy ? "Subscribing…" : "Subscribe"}</button>
+    <button className={buttonClass("gold", { extra: "min-h-11!" })} type="submit" disabled={busy}>{busy ? "Subscribing…" : "Subscribe"}</button>
     <p className="newsletter-status" role="status" aria-live="polite">{message}</p>
   </form>;
 }

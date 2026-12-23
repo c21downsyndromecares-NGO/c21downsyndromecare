@@ -3,6 +3,7 @@
 import { postJson } from "../lib/action-result";
 import { useState, type FormEvent } from "react";
 import { TurnstileField } from "./TurnstileField";
+import { buttonClass } from "@/lib/button-classes";
 
 export function ContactForm({ kind = "inquiry", programSlug, eventSlug }: { kind?: "inquiry" | "enrollment" | "volunteer" | "event"; programSlug?: string; eventSlug?: string }) {
   const [message, setMessage] = useState("");
@@ -32,7 +33,7 @@ export function ContactForm({ kind = "inquiry", programSlug, eventSlug }: { kind
     <label htmlFor="message">How can we help? <span aria-hidden="true">*</span></label><textarea id="message" name="message" rows={5} maxLength={3000} required />
     <label className="checkbox-row"><input type="checkbox" name="consent" value="true" required /> I agree that C21 Down Syndrome Care may use these details to respond to my request.</label>
     <TurnstileField onToken={setTurnstileToken} />
-    <button type="submit" className="button button-primary" disabled={busy || !turnstileToken}>{busy ? "Sending…" : "Send message"}</button>
+    <button type="submit" className={buttonClass("primary", { extra: "mt-4" })} disabled={busy || !turnstileToken}>{busy ? "Sending…" : "Send message"}</button>
     <p className="form-status" aria-live="polite" role="status">{message}</p>
   </form>;
 }

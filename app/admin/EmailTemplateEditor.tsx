@@ -6,6 +6,7 @@ import {
   type EmailTemplateKey,
 } from "@/lib/email-templates";
 import { resetEmailTemplate, saveEmailTemplate, type TemplateActionState } from "./template-actions";
+import { buttonClass } from "@/lib/button-classes";
 
 const initialState: TemplateActionState = {};
 
@@ -35,13 +36,13 @@ export function EmailTemplateEditor({ templateKey, saved, canEdit }: {
       <textarea id={`body-${templateKey}`} name="body" rows={9} value={body} onChange={(event) => setBody(event.target.value)} maxLength={emailTemplateLimits.body} disabled={!canEdit} required />
       <label className="checkbox-row"><input type="checkbox" name="enabled" defaultChecked={initial.enabled} disabled={!canEdit} /> Use this template when sending</label>
       {!validation.ok && <p role="alert" className="form-status">{validation.error}</p>}
-      {canEdit && <button type="submit" className="button button-primary" disabled={savePending || !validation.ok}>{savePending ? "Saving…" : "Save template"}</button>}
+      {canEdit && <button type="submit" className={buttonClass("primary")} disabled={savePending || !validation.ok}>{savePending ? "Saving…" : "Save template"}</button>}
       {saveState.error && <p role="alert" className="form-status">{saveState.error}</p>}
       {saveState.success && <p role="status" className="form-status">{saveState.success}</p>}
     </form>
     {canEdit && saved && <form action={resetAction} className="admin-media-publish">
       <input type="hidden" name="template_key" value={templateKey} />
-      <button type="submit" className="button button-outline" disabled={resetPending}>{resetPending ? "Resetting…" : "Reset to built-in wording"}</button>
+      <button type="submit" className={buttonClass("outline")} disabled={resetPending}>{resetPending ? "Resetting…" : "Reset to built-in wording"}</button>
       {resetState.error && <p role="alert" className="form-status">{resetState.error}</p>}
       {resetState.success && <p role="status" className="form-status">{resetState.success}</p>}
     </form>}

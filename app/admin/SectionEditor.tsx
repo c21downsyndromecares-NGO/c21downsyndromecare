@@ -9,6 +9,7 @@ import { getSlotSeed, parseSectionContent, sectionSchemas, type SectionContent, 
 import {
   publishSectionAction, reorderSectionsAction, restoreSectionAction, saveSection, type SectionActionState,
 } from "./section-actions";
+import { buttonClass } from "@/lib/button-classes";
 
 export type AssetOption = { id: string; label: string; publishable: boolean; media: SectionMedia | null };
 export type HistoryEntry = { id: string; created_at: string; reason: string; actor: string | null; isLive: boolean; summary: string };
@@ -99,7 +100,7 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
 
     {showPreview && <div className="section-preview" id={`${saveFormId}-preview`} aria-label="Preview of your changes">
       <div className="section-preview-controls" role="group" aria-label="Preview width">
-        {widths.map((option) => <button type="button" key={option.value} className="button button-outline button-small" aria-pressed={width === option.value} onClick={() => setWidth(option.value)}>{option.label}</button>)}
+        {widths.map((option) => <button type="button" key={option.value} className={buttonClass("outline", { small: true })} aria-pressed={width === option.value} onClick={() => setWidth(option.value)}>{option.label}</button>)}
       </div>
       <div className="section-preview-frame"><div className="section-preview-page" style={{ width: Math.min(width, 1280), maxWidth: "100%" }}>
         {validation.success ? <SectionView type={slot.type} content={content as SectionContent} media={mediaMap} /> : <p className="empty-state">Fix the highlighted fields to preview.</p>}
@@ -108,17 +109,17 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
     {canEdit && sectionId && <form id={publishFormId} action={publishAction}><input type="hidden" name="id" value={sectionId} /></form>}
     <div className="section-actionbar" role="group" aria-label={`${slot.label} actions`}>
       <span className={badgeClass[state] ?? "badge"}>{state}</span>
-      <button type="button" className="button button-outline button-small" aria-expanded={showPreview} aria-controls={`${saveFormId}-preview`} onClick={() => setShowPreview(!showPreview)}>{showPreview ? "Hide preview" : "Preview"}</button>
-      {canEdit && <button className="button button-primary button-small" type="submit" form={saveFormId} disabled={savePending || hasErrors}>{savePending ? "Saving…" : "Save draft"}</button>}
-      {canEdit && sectionId && <button className="button button-gold button-small" type="submit" form={publishFormId} name="publish" value="true" disabled={publishPending || blockedAssets.length > 0 || hasErrors}>{publishPending ? "Publishing…" : "Publish"}</button>}
+      <button type="button" className={buttonClass("outline", { small: true })} aria-expanded={showPreview} aria-controls={`${saveFormId}-preview`} onClick={() => setShowPreview(!showPreview)}>{showPreview ? "Hide preview" : "Preview"}</button>
+      {canEdit && <button className={buttonClass("primary", { small: true })} type="submit" form={saveFormId} disabled={savePending || hasErrors}>{savePending ? "Saving…" : "Save draft"}</button>}
+      {canEdit && sectionId && <button className={buttonClass("gold", { small: true })} type="submit" form={publishFormId} name="publish" value="true" disabled={publishPending || blockedAssets.length > 0 || hasErrors}>{publishPending ? "Publishing…" : "Publish"}</button>}
     </div>
     {blockedAssets.length > 0 && <p role="alert" className="form-status">Publishing is paused: a picture here still needs consent recorded in Media &amp; Consent.</p>}
     <Status state={publishState} />
     {canEdit && sectionId && published != null && <form action={publishAction} className="section-actions"><input type="hidden" name="id" value={sectionId} />
-      <button className="button button-outline button-small" name="publish" value="false" disabled={publishPending}>Take offline (unpublish)</button></form>}
+      <button className={buttonClass("outline", { small: true })} name="publish" value="false" disabled={publishPending}>Take offline (unpublish)</button></form>}
     {canEdit && sectionId && <form action={orderAction} className="section-actions"><input type="hidden" name="route" value={slot.route} />
-      <button className="button button-outline button-small" name="order" value={moveUp ?? ""} disabled={!moveUp || orderPending} aria-label={`Move ${slot.label} up`}>↑ Move section up</button>
-      <button className="button button-outline button-small" name="order" value={moveDown ?? ""} disabled={!moveDown || orderPending} aria-label={`Move ${slot.label} down`}>↓ Move section down</button>
+      <button className={buttonClass("outline", { small: true })} name="order" value={moveUp ?? ""} disabled={!moveUp || orderPending} aria-label={`Move ${slot.label} up`}>↑ Move section up</button>
+      <button className={buttonClass("outline", { small: true })} name="order" value={moveDown ?? ""} disabled={!moveDown || orderPending} aria-label={`Move ${slot.label} down`}>↓ Move section down</button>
       <Status state={orderState} /></form>}
     {sectionId && <details className="history-panel">
       <summary>Earlier versions ({history.length})</summary>
@@ -128,8 +129,8 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
           <p><strong><time dateTime={entry.created_at}>{new Date(entry.created_at).toISOString().slice(0, 16).replace("T", " ")} UTC</time></strong> · {entry.actor ?? "Unknown actor"}{entry.isLive && <> · <span className="badge">Live</span></>}</p>
           {entry.summary && <p className="help">{entry.summary}</p>}
           {canEdit && <form action={restoreAction}><input type="hidden" name="snapshot_id" value={entry.id} />
-            <button className="button button-outline button-small" name="publish" value="false" disabled={restorePending}>Bring back as draft</button>
-            <button className="button button-gold button-small" name="publish" value="true" disabled={restorePending}>Bring back and publish</button></form>}
+            <button className={buttonClass("outline", { small: true })} name="publish" value="false" disabled={restorePending}>Bring back as draft</button>
+            <button className={buttonClass("gold", { small: true })} name="publish" value="true" disabled={restorePending}>Bring back and publish</button></form>}
         </li>)}
       </ol>}
       <Status state={restoreState} />

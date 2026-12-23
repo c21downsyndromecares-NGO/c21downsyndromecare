@@ -6,6 +6,12 @@ import { parseSectionContent, sectionDefaults } from "@/lib/cms-sections";
 import { contactInfo } from "@/lib/contact-info";
 import { getPublishedSections } from "@/lib/public-content";
 
+const columns = "[&>div:not(:first-child)]:flex [&>div:not(:first-child)]:flex-col [&>div:not(:first-child)]:items-start [&>div:not(:first-child)]:gap-2";
+const heading = "mt-[5px] mb-2.5 text-base tracking-normal text-white";
+const linkClass = "inline-flex min-h-11 items-center text-[.92rem] text-white";
+const about = "text-[#e0e5ea]";
+const contactLine = "m-0 text-[.92rem] text-[#e0e5ea]";
+
 export async function Footer() {
   const published = (await getPublishedSections("*")).find((section) => section.type === "footer");
   const footer = (published ? parseSectionContent("footer", published.content).content : sectionDefaults.footer) as typeof sectionDefaults.footer;
@@ -19,29 +25,29 @@ export async function Footer() {
   ];
   const extras = (required: typeof explore, configured: typeof footer.columns[number] | undefined) =>
     configured?.links.filter((item) => !required.some((link) => link.href === item.href && link.label === item.label)) ?? [];
-  return <footer className="site-footer">
-    <div className="footer-main">
-      <div className="footer-about">
-        <Link href="/" aria-label="C21 Down Syndrome Care home"><Brand /></Link>
-        <p>{footer.tagline}</p>
-        <p>Chromosome 21 Down Syndrome Care: join us in our mission to empower individuals with Down syndrome and promote acceptance, understanding, and love.</p>
-        <p className="safeguarding-note">Stories and images are shared only with appropriate documented consent and, where relevant, guardian consent.</p>
+  return <footer className="bg-(--footer-surface) px-6 pt-[52px] pb-[18px] text-white">
+    <div className={`mx-auto grid w-[min(100%,var(--content-width))] grid-cols-1 gap-7 pb-10 max-[767px]:gap-x-[18px] max-[767px]:gap-y-[26px] min-[640px]:grid-cols-2 min-[1024px]:grid-cols-5 ${columns}`}>
+      <div className="max-[767px]:col-span-full max-[380px]:col-auto">
+        <Link href="/" aria-label="C21 Down Syndrome Care home" className="text-white"><Brand footer /></Link>
+        <p className={`${about} mt-3.5`}>{footer.tagline}</p>
+        <p className={`${about} mt-3.5`}>Chromosome 21 Down Syndrome Care: join us in our mission to empower individuals with Down syndrome and promote acceptance, understanding, and love.</p>
+        <p className="mt-3.5 border-t border-white/25 pt-3 text-[.86rem] text-[#e0e5ea]">Stories and images are shared only with appropriate documented consent and, where relevant, guardian consent.</p>
       </div>
-      <div><h2>Explore</h2>{[...explore, ...extras(explore, footer.columns[0])].map((link) => <Link key={link.href + link.label} href={link.href}>{link.label}</Link>)}</div>
-      <div><h2>Get Involved</h2>{[...getInvolved, ...extras(getInvolved, footer.columns[1])].map((link) => <Link key={link.href + link.label} href={link.href}>{link.label}</Link>)}</div>
-      <div className="footer-contact"><h2>Contact</h2>
-        <address>
-          <p>{contactInfo.location}</p>
-          {contactInfo.phones.map((phone) => <a key={phone.href} href={phone.href}>{phone.label}</a>)}
-          {contactInfo.emails.map((email) => <a key={email} href={`mailto:${email}`}>{email}</a>)}
-          {contactInfo.hours.map((line) => <p key={line}>{line}</p>)}
+      <div><h2 className={heading}>Explore</h2>{[...explore, ...extras(explore, footer.columns[0])].map((link) => <Link className={linkClass} key={link.href + link.label} href={link.href}>{link.label}</Link>)}</div>
+      <div><h2 className={heading}>Get Involved</h2>{[...getInvolved, ...extras(getInvolved, footer.columns[1])].map((link) => <Link className={linkClass} key={link.href + link.label} href={link.href}>{link.label}</Link>)}</div>
+      <div><h2 className={heading}>Contact</h2>
+        <address className="flex flex-col items-start gap-1 break-words not-italic">
+          <p className={contactLine}>{contactInfo.location}</p>
+          {contactInfo.phones.map((phone) => <a className={linkClass} key={phone.href} href={phone.href}>{phone.label}</a>)}
+          {contactInfo.emails.map((email) => <a className={linkClass} key={email} href={`mailto:${email}`}>{email}</a>)}
+          {contactInfo.hours.map((line) => <p className={contactLine} key={line}>{line}</p>)}
         </address>
       </div>
-      <div className="footer-newsletter"><h2>Stay Connected</h2><p>Get C21 Down Syndrome Care updates by email.</p><NewsletterForm /></div>
+      <div><h2 className={heading}>Stay Connected</h2><p className={`${about} mt-0`}>Get C21 Down Syndrome Care updates by email.</p><NewsletterForm /></div>
     </div>
-    <div className="footer-bottom">
-      <nav className="footer-policy-links" aria-label="Privacy and legal">
-        <Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms &amp; Conditions</Link><PrivacySettingsButton />
+    <div className="mx-auto flex w-[min(100%,var(--content-width))] justify-between gap-2 border-t border-white/25 pt-4 text-[.83rem] text-[#e0e5ea] max-[767px]:flex-col max-[767px]:items-start">
+      <nav className="flex flex-wrap gap-x-[22px] gap-y-3" aria-label="Privacy and legal">
+        <Link className="inline-flex min-h-11 items-center text-white" href="/privacy">Privacy Policy</Link><Link className="inline-flex min-h-11 items-center text-white" href="/terms">Terms &amp; Conditions</Link><PrivacySettingsButton />
       </nav>
       <span>© {new Date().getFullYear()} Chromosome 21 Down Syndrome Care</span>
     </div>

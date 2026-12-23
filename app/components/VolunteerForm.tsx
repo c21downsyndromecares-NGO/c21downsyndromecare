@@ -3,6 +3,7 @@
 import { postJson } from "../lib/action-result";
 import { useState, type FormEvent } from "react";
 import { TurnstileField } from "./TurnstileField";
+import { buttonClass } from "@/lib/button-classes";
 
 const lines: [string, string][] = [
   ["phone", "Phone"], ["originState", "State of origin"], ["originLga", "LGA of origin"],
@@ -56,7 +57,7 @@ export function VolunteerForm() {
     <label className="checkbox-row"><input type="checkbox" name="accuracy" value="true" required /> I confirm that the information provided is accurate and that C21 Down Syndrome Care may use it to respond to my application.</label>
     <label className="checkbox-row"><input type="checkbox" name="newsletter" value="true" /> I would like to receive C21 Down Syndrome Care email updates.</label>
     <TurnstileField onToken={setTurnstileToken} />
-    <button type="submit" className="button button-primary" disabled={busy || !turnstileToken}>{busy ? "Sending…" : "Submit application"}</button>
+    <button type="submit" className={buttonClass("primary", { extra: "mt-4" })} disabled={busy || !turnstileToken}>{busy ? "Sending…" : "Submit application"}</button>
     <p className="form-status" aria-live="polite" role="status">{message}</p>
   </form>;
 }

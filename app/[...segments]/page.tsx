@@ -12,6 +12,7 @@ import { PublishedSections } from "@/components/PublishedSections";
 import { SiteFrame } from "@/components/SiteFrame";
 import { fixedHeroCopy, pageCopy } from "@/lib/content";
 import { getHeroOverride, getPublishedPage, getPublishedSetting, getResource, listEvents, listPrograms, listResources, listStories } from "@/lib/public-content";
+import { buttonClass, buttonRowClass } from "@/lib/button-classes";
 
 type Props = { params: Promise<{ segments: string[] }> };
 const labels: Record<string, string> = {
@@ -81,11 +82,11 @@ export default async function ContentPage({ params }: Props) {
     {path === "about" && <>
       <section className="section"><div className="section-heading"><p className="eyebrow">Our vision</p><h2>A world where differences are embraced</h2><p>At Chromosome 21 Down Syndrome Care, we believe that every person deserves dignity, opportunity, and a voice that is heard. Our mission is to foster inclusion, celebrate abilities, and build a world where differences are embraced, not just accepted.</p></div></section>
       <VolunteersSection />
-      <section className="section"><div className="section-heading"><p className="eyebrow">Our impact</p><h2>Success Of Our Completed Projects</h2><p>Completed project updates will be published here when confirmed by C21 Down Syndrome Care.</p></div><div className="button-row"><Link className="button button-primary" href="/volunteer">Volunteer</Link><Link className="button button-gold" href="/donate">Donate</Link><Link className="button button-outline" href="/programs">Find out more</Link></div></section>
+      <section className="section"><div className="section-heading"><p className="eyebrow">Our impact</p><h2>Success Of Our Completed Projects</h2><p>Completed project updates will be published here when confirmed by C21 Down Syndrome Care.</p></div><div className={buttonRowClass}><Link className={buttonClass("primary")} href="/volunteer">Volunteer</Link><Link className={buttonClass("gold")} href="/donate">Donate</Link><Link className={buttonClass("outline")} href="/programs">Find out more</Link></div></section>
     </>}
     {path === "contact" && <address className="contact-details"><strong>{contactInfo.location}</strong>{contactInfo.hours.map((line) => <span key={line}>{line}</span>)}{contactInfo.emails.map((email) => <a key={email} href={`mailto:${email}`}>{email}</a>)}{contactInfo.phones.map((phone) => <a key={phone.href} href={phone.href}>{phone.label}</a>)}</address>}
     {withForm && <div className="form-layout"><div><h2>{path === "volunteer" ? "Volunteer With Us" : path === "partner" ? "Partnership enquiry" : "Your Feedback Is Much Appreciated!"}</h2><p>We will use your details only to respond to your request. Please avoid sharing sensitive personal or medical information.</p></div>{path === "volunteer" ? <VolunteerForm /> : <ContactForm kind="inquiry" />}</div>}
-    {path === "stories" && <Link className="button button-primary" href="/contact">Share a story</Link>}
+    {path === "stories" && <Link className={buttonClass("primary")} href="/contact">Share a story</Link>}
     <PublishedSections route={`/${path}`} />
   </main></SiteFrame>;
 }

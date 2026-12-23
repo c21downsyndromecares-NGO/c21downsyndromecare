@@ -75,7 +75,7 @@ async function checkPrimaryNav(page: Page, width: number) {
   await page.goto("/");
   const labels = ["Home", "About", "Contact", "Volunteer", "Projects", "Articles", "FAQ"];
   if (width > 900) {
-    const tops = await page.$$eval(".desktop-nav a", (els) => els.map((el) => ({ label: el.textContent?.trim(), top: Math.round(el.getBoundingClientRect().top), height: el.getBoundingClientRect().height, whiteSpace: getComputedStyle(el).whiteSpace })));
+    const tops = await page.$$eval("header nav > div:nth-of-type(1) a", (els) => els.map((el) => ({ label: el.textContent?.trim(), top: Math.round(el.getBoundingClientRect().top), height: el.getBoundingClientRect().height, whiteSpace: getComputedStyle(el).whiteSpace })));
     expect(tops.map((item) => item.label)).toEqual(labels);
     expect(new Set(tops.map((item) => item.top)).size, "desktop nav links must share one row").toBe(1);
     expect(Math.min(...tops.map((item) => item.height)), "nav links must meet the touch target").toBeGreaterThanOrEqual(44);
@@ -144,7 +144,7 @@ async function checkPublicSettingsAndFooter(page: Page, width: number) {
   await expect(footer.getByLabel("Email address")).toBeVisible();
   const subscribeBox = await footer.getByRole("button", { name: "Subscribe" }).boundingBox();
   expect(subscribeBox?.height).toBeGreaterThanOrEqual(44);
-  const columns = await page.locator(".footer-main").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  const columns = await page.locator("footer > div").first().evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   expect(columns).toBe(width < 640 ? 1 : width < 1024 ? 2 : 5);
   await footer.getByRole("button", { name: "Privacy Settings" }).click();
   await expect(page.getByRole("dialog", { name: "Privacy & Cookie Preferences" })).toBeVisible();
@@ -236,7 +236,7 @@ test("dark mode logo is transparent and wordmark shares the emblem blue", async 
   const logo = page.locator(".brand-logo-dark").first();
   await expect(logo).toBeVisible();
   expect(await logo.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
-  expect(await page.locator(".footer-about .brand-logo-dark").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  expect(await page.locator("footer .brand-logo-dark").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
 });
 
 test("home shows the parity hero, six pillars and a clean volunteer empty state or carousel", async ({ page }) => {

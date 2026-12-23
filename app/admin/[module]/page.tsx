@@ -10,6 +10,7 @@ import { AdminArchiveButton, AdminDeleteButton, AdminEmailRetryButton, AdminMove
 import { AdminMediaItem, AdminMediaUpload } from "../AdminMediaTools";
 import { AdminSubscriptionCancelButton } from "../AdminSubscriptionCancel";
 import type { ConsentSummary } from "@/lib/media-service";
+import { buttonClass } from "@/lib/button-classes";
 
 type Props = {
   params: Promise<{ module: string }>;
@@ -56,17 +57,17 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
     <p className="eyebrow"><Link href="/admin">Dashboard</Link> / <Link href={areaHref}>{areaTitle}</Link></p>
     <div className="admin-heading"><div><h1>{cmsModule.title}</h1><p>{result.ok ? `${result.count} record${result.count === 1 ? "" : "s"}` : "Records unavailable"}</p></div>
-      {writeAllowed && cmsModule.fields && <Link href={`/admin/${cmsModule.id}?create=1`} className="button button-primary">Create new</Link>}
+      {writeAllowed && cmsModule.fields && <Link href={`/admin/${cmsModule.id}?create=1`} className={buttonClass("primary")}>Create new</Link>}
     </div>
     {!result.ok && <div className="notice" role="alert"><p><strong>We couldn’t load {cmsModule.title.toLowerCase()} right now.</strong> This is usually temporary, or this part of the system hasn’t been set up yet. Nothing has been lost.</p>
-      <p><Link className="button button-outline button-small" href={`/admin/${cmsModule.id}${query.q ? `?q=${encodeURIComponent(query.q)}` : ""}`}>Try again</Link> If it keeps happening, ask your administrator to check System / Diagnostics.</p></div>}
+      <p><Link className={buttonClass("outline", { small: true })} href={`/admin/${cmsModule.id}${query.q ? `?q=${encodeURIComponent(query.q)}` : ""}`}>Try again</Link> If it keeps happening, ask your administrator to check System / Diagnostics.</p></div>}
     {hiddenVolunteers.length > 0 && <div className="notice" role="alert"><p><strong>{hiddenVolunteers.join(", ")} {hiddenVolunteers.length === 1 ? "is" : "are"} not showing on the website yet.</strong> The portrait is still unpublished in <Link href="/admin/media">Media &amp; Consent</Link>, so it won’t show publicly yet. Record consent and publish the image there.</p></div>}
     {result.ok && cmsModule.fields && (isCreate || query.edit) && <AdminRecordEditor module={cmsModule} record={result.current} />}
     {cmsModule.id === "media" && writeAllowed && <AdminMediaUpload />}
     <form className="admin-search" action={`/admin/${cmsModule.id}`} role="search">
       <label htmlFor="admin-search">Search {cmsModule.title.toLowerCase()}</label>
       <input id="admin-search" name="q" type="search" maxLength={80} defaultValue={query.q ?? ""} />
-      <button className="button button-outline" type="submit">Search</button>
+      <button className={buttonClass("outline")} type="submit">Search</button>
       {query.q && <Link href={`/admin/${cmsModule.id}`}>Clear</Link>}
     </form>
     {result.ok && result.rows.length > 0
@@ -87,9 +88,9 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
           </tr>)}</tbody></table></div>
       : result.ok && <p className="empty-state">{query.q ? "No records match this search." : `No ${cmsModule.title.toLowerCase()} are available yet.`}</p>}
     {result.ok && pages > 1 && <nav className="admin-pagination" aria-label="Record pages">
-      {pageNumber > 1 && <Link className="button button-outline" href={`/admin/${cmsModule.id}?page=${pageNumber - 1}${query.q ? `&q=${encodeURIComponent(query.q)}` : ""}`}>Previous</Link>}
+      {pageNumber > 1 && <Link className={buttonClass("outline")} href={`/admin/${cmsModule.id}?page=${pageNumber - 1}${query.q ? `&q=${encodeURIComponent(query.q)}` : ""}`}>Previous</Link>}
       <span>Page {pageNumber} of {pages}</span>
-      {pageNumber < pages && <Link className="button button-outline" href={`/admin/${cmsModule.id}?page=${pageNumber + 1}${query.q ? `&q=${encodeURIComponent(query.q)}` : ""}`}>Next</Link>}
+      {pageNumber < pages && <Link className={buttonClass("outline")} href={`/admin/${cmsModule.id}?page=${pageNumber + 1}${query.q ? `&q=${encodeURIComponent(query.q)}` : ""}`}>Next</Link>}
     </nav>}
   </AdminShell>;
 }

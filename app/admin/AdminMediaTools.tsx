@@ -9,6 +9,7 @@ import {
   deleteMediaAsset, replaceMediaFile, saveMediaConsent, setMediaArchivedState, setMediaPublished, uploadMedia,
   type MediaActionState,
 } from "./media-actions";
+import { buttonClass } from "@/lib/button-classes";
 
 const initialState: MediaActionState = {};
 
@@ -37,7 +38,7 @@ export function AdminMediaUpload() {
     <label htmlFor="media-alt">Alternative text</label><input id="media-alt" name="alt_text" maxLength={300} />
     <label htmlFor="media-caption">Caption</label><input id="media-caption" name="caption" maxLength={500} />
     <label className="checkbox-row"><input type="checkbox" name="decorative" /> Decorative image (no informative alt text)</label>
-    <button className="button button-primary" type="submit" disabled={pending}>{pending ? "Uploading…" : "Upload privately"}</button>
+    <button className={buttonClass("primary", { extra: "mt-4" })} type="submit" disabled={pending}>{pending ? "Uploading…" : "Upload privately"}</button>
     {status?.error ? <FormErrorBanner error={status.text} /> : <CompressionPill status={status} />}
     <FormErrorBanner error={localError} />
     <Status state={state} />
@@ -77,14 +78,14 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
       <label htmlFor={`caption-${id}`}>Caption</label><input id={`caption-${id}`} name="caption" defaultValue={String(record.caption ?? "")} maxLength={500} />
       <label htmlFor={`consent-${id}`}>Publication consent record ID</label><input id={`consent-${id}`} name="consent_record_id" defaultValue={String(record.consent_record_id ?? "")} />
       <label className="checkbox-row"><input type="checkbox" name="decorative" defaultChecked={Boolean(record.decorative)} /> Decorative image</label>
-      <button type="submit" className="button button-outline" disabled={metadataPending}>{metadataPending ? "Saving…" : "Save metadata"}</button>
+      <button type="submit" className={buttonClass("outline")} disabled={metadataPending}>{metadataPending ? "Saving…" : "Save metadata"}</button>
       <Status state={metadataState} />
     </form>
 
     <form action={publishAction} className="admin-media-publish">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="published" value={published ? "false" : "true"} />
-      <button type="submit" className={published ? "button button-outline" : "button button-primary"} disabled={publishPending || publishBlocked} aria-describedby={publishBlocked ? `publish-blocked-${id}` : undefined}>
+      <button type="submit" className={published ? buttonClass("outline") : buttonClass("primary")} disabled={publishPending || publishBlocked} aria-describedby={publishBlocked ? `publish-blocked-${id}` : undefined}>
         {publishPending ? "Updating…" : published ? "Unpublish" : "Publish with consent"}
       </button>
       {publishBlocked && !check.ok && <p id={`publish-blocked-${id}`} className="form-status">Publishing blocked: {check.reason}</p>}
@@ -96,7 +97,7 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
       <input id={`replace-${id}`} name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
       <input type="hidden" name="id" value={id} />
       <p className="form-status">Replacing returns the image to private; consent must be re-verified before publishing. The old file is deleted from storage.</p>
-      <button type="submit" className="button button-outline" disabled={replacePending}>{replacePending ? "Replacing…" : "Replace file"}</button>
+      <button type="submit" className={buttonClass("outline")} disabled={replacePending}>{replacePending ? "Replacing…" : "Replace file"}</button>
       {replaceStatus?.error ? <FormErrorBanner error={replaceStatus.text} /> : <CompressionPill status={replaceStatus} />}
       <FormErrorBanner error={localReplaceError} />
       <Status state={replaceState} />
@@ -105,14 +106,14 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
     <form action={archiveAction} className="admin-media-publish">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="archived" value={archived ? "false" : "true"} />
-      <button type="submit" className="button button-outline" disabled={archivePending}>{archivePending ? "Updating…" : archived ? "Restore (stays private)" : "Archive"}</button>
+      <button type="submit" className={buttonClass("outline")} disabled={archivePending}>{archivePending ? "Updating…" : archived ? "Restore (stays private)" : "Archive"}</button>
       <Status state={archiveState} />
     </form>
 
     <form action={deleteAction} className="admin-media-publish">
       <input type="hidden" name="id" value={id} />
       <label className="checkbox-row"><input type="checkbox" name="confirm" required /> Permanently delete this unused, unpublished image</label>
-      <button type="submit" className="button button-outline" disabled={deletePending || published}>{deletePending ? "Deleting…" : "Delete permanently"}</button>
+      <button type="submit" className={buttonClass("outline")} disabled={deletePending || published}>{deletePending ? "Deleting…" : "Delete permanently"}</button>
       <Status state={deleteState} />
     </form>
   </article>;

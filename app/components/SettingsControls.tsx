@@ -11,6 +11,7 @@ import {
   type FontScale,
   type ThemeMode,
 } from "@/lib/preferences";
+import { buttonClass } from "@/lib/button-classes";
 
 const fontScales: FontScale[] = ["100%", "112.5%", "125%"];
 const themeModes: ThemeMode[] = ["light", "dark", "system"];
@@ -197,7 +198,7 @@ export function SettingsControls({ tawkPropertyId, tawkWidgetId }: { tawkPropert
         <h2 id="privacy-heading">Privacy &amp; Cookie Preferences</h2>
         <p>Essential site storage keeps your display preferences. Optional support chat is provided by Tawk.to and is not loaded unless you enable it.</p>
         <label className="privacy-choice"><input type="checkbox" checked={draftSupportChat} onChange={(event) => setDraftSupportChat(event.target.checked)} /> Allow optional Tawk.to support chat</label>
-        <div className="privacy-modal-actions"><button type="button" className="button button-outline" onClick={() => { setPrivacyOpen(false); privacyReturnFocus.current?.focus(); }}>Cancel</button><button type="button" className="button button-primary" onClick={savePrivacyPreferences}>Save preferences</button></div>
+        <div className="privacy-modal-actions"><button type="button" className={buttonClass("outline")} onClick={() => { setPrivacyOpen(false); privacyReturnFocus.current?.focus(); }}>Cancel</button><button type="button" className={buttonClass("primary")} onClick={savePrivacyPreferences}>Save preferences</button></div>
         <p className="settings-feedback" aria-live="polite">{feedback}</p>
       </div>
     </div>}

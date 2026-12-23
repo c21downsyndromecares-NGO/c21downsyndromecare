@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { TurnstileField } from "./TurnstileField";
 import type { DonationPlan, DonationTier } from "@/lib/public-content";
+import { buttonClass } from "@/lib/button-classes";
 
 const formatNaira = (amount: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount);
 
@@ -49,7 +50,7 @@ export function DonationForm({ tiers, plans }: { tiers: DonationTier[]; plans: D
     <label className="checkbox-row"><input type="checkbox" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} /> Keep my name anonymous in public acknowledgements</label>
     <TurnstileField onToken={setTurnstileToken} />
     <div className="payment-summary"><span>{frequency === "monthly" ? "Monthly contribution" : "Your contribution"}</span><strong>{effectiveAmount > 0 ? formatNaira(effectiveAmount) : "Select an amount"}</strong><small>Payments are processed securely by Paystack. A payment is confirmed only after server-side verification.</small></div>
-    <button type="submit" className="button button-gold donate-submit" disabled={busy || !turnstileToken || !effectiveAmount}>{busy ? "Connecting to Paystack…" : "Continue to secure payment"}</button>
+    <button type="submit" className={buttonClass("gold", { extra: "w-full" })} disabled={busy || !turnstileToken || !effectiveAmount}>{busy ? "Connecting to Paystack…" : "Continue to secure payment"}</button>
     <p className="form-status" aria-live="polite" role="status">{notice}</p>
     {frequency === "monthly" && <p className="form-intro">Monthly payments are recurring and can be cancelled with Paystack using the subscription email instructions. <Link href="/donate/verify">Verify a donation</Link>.</p>}
     {frequency === "one-time" && tiers.length === 0 && <p className="form-intro">No fixed donation tiers are published. You may enter a custom one-time amount.</p>}
