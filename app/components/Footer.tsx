@@ -21,14 +21,14 @@ export async function Footer() {
   return <footer className="site-footer">
     <div className="footer-main">
       <div className="footer-about">
-        <Link href="/" aria-label="C21 home"><Brand /></Link>
+        <Link href="/" aria-label="C21 Down Syndrome Care home"><Brand /></Link>
         <p>{footer.tagline}</p>
         <p>Join us in our mission to empower individuals with Down syndrome and promote acceptance, understanding, and love.</p>
         <p className="safeguarding-note">Stories and images are shared only with appropriate documented consent and, where relevant, guardian consent.</p>
       </div>
       <div><h2>Explore</h2>{[...explore, ...extras(explore, footer.columns[0])].map((link) => <Link key={link.href + link.label} href={link.href}>{link.label}</Link>)}</div>
       <div><h2>Get Involved</h2>{[...getInvolved, ...extras(getInvolved, footer.columns[1])].map((link) => <Link key={link.href + link.label} href={link.href}>{link.label}</Link>)}</div>
-      <div className="footer-newsletter"><h2>Stay Connected</h2><p>Get C21 updates by email.</p><NewsletterForm /></div>
+      <div className="footer-newsletter"><h2>Stay Connected</h2><p>Get C21 Down Syndrome Care updates by email.</p><NewsletterForm /></div>
     </div>
     <div className="footer-bottom">
       <nav className="footer-policy-links" aria-label="Privacy and legal">

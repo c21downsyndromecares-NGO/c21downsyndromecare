@@ -24,7 +24,7 @@ export function Navigation() {
   return (
     <header className="site-header">
       <nav className="nav-shell" aria-label="Main navigation">
-        <Link href="/" className="brand-link" aria-label="C21 home"><Brand /></Link>
+        <Link href="/" className="brand-link" aria-label="C21 Down Syndrome Care home"><Brand /></Link>
         <div className="desktop-nav">
           {primaryNavLinks.map((link) => <Link className="nav-link" key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}>{link.label}</Link>)}
         </div>
@@ -34,7 +34,7 @@ export function Navigation() {
           <button ref={menuButton} className="icon-button mobile-toggle" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}>{open ? "×" : "☰"}</button>
         </div>
       </nav>
-      {searchOpen && <form className="search-panel" id="site-search-panel" action="/search"><label htmlFor="site-search">Search C21</label><input id="site-search" name="q" type="search" autoFocus placeholder="Search programs, stories and resources" /><button className="button button-primary" type="submit">Search</button></form>}
+      {searchOpen && <form className="search-panel" id="site-search-panel" action="/search"><label htmlFor="site-search">Search C21 Down Syndrome Care</label><input id="site-search" name="q" type="search" autoFocus placeholder="Search programs, stories and resources" /><button className="button button-primary" type="submit">Search</button></form>}
       {open && <div className="mobile-drawer" id="mobile-navigation" role="navigation" aria-label="Mobile navigation">
         {primaryNavLinks.map((link) => <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>{link.label}</Link>)}
         <Link className="button button-gold" href={navCta.href} onClick={() => setOpen(false)}>{navCta.label}</Link>

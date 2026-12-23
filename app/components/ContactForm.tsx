@@ -36,7 +36,7 @@ export function ContactForm({ kind = "inquiry", programSlug, eventSlug }: { kind
     <label htmlFor="name">Your name <span aria-hidden="true">*</span></label><input id="name" name="name" autoComplete="name" maxLength={100} required />
     <label htmlFor="email">Email address <span aria-hidden="true">*</span></label><input id="email" name="email" type="email" autoComplete="email" maxLength={254} required />
     <label htmlFor="message">How can we help? <span aria-hidden="true">*</span></label><textarea id="message" name="message" rows={5} maxLength={3000} required />
-    <label className="checkbox-row"><input type="checkbox" name="consent" value="true" required /> I agree that C21 may use these details to respond to my request.</label>
+    <label className="checkbox-row"><input type="checkbox" name="consent" value="true" required /> I agree that C21 Down Syndrome Care may use these details to respond to my request.</label>
     <TurnstileField onToken={setTurnstileToken} />
     <button type="submit" className="button button-primary" disabled={busy || !turnstileToken}>{busy ? "Sending…" : "Send message"}</button>
     <p className="form-status" aria-live="polite" role="status">{message}</p>

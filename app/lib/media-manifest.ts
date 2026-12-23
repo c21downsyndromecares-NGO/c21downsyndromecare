@@ -33,6 +33,7 @@ const a = (hash: string, kind: MediaKind, width: number, height: number, files: 
 
 export const mediaAssets: readonly ManifestAsset[] = [
   a("0cfad6b167", "brand", 4893, 1824, ["public/c21-logo.png", "src/assets/logo/logo.PNG"]),
+  a("36fc6e9d08", "brand", 4893, 1824, ["public/c21-logo-dark.png"]),
   a("78e7986cba", "brand", 1941, 1634, ["public/logo192.png", "public/logo512.png", "src/assets/logo.PNG"]),
   a("65b72dfaec", "brand", 4893, 1824, ["src/assets/logo-light-all.PNG", "src/assets/logo/logo-light-all.PNG"]),
   a("ea8c4fc63b", "brand", 4893, 1824, ["src/assets/logo-light-text.PNG", "src/assets/logo/logo-light-text.PNG"]),

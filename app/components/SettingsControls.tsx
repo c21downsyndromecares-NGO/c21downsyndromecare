@@ -54,6 +54,7 @@ export function SettingsControls({ tawkPropertyId, tawkWidgetId }: { tawkPropert
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const controlsRef = useRef<HTMLDivElement>(null);
   const settingsButton = useRef<HTMLButtonElement>(null);
   const privacyReturnFocus = useRef<HTMLElement | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
@@ -76,6 +77,20 @@ export function SettingsControls({ tawkPropertyId, tawkWidgetId }: { tawkPropert
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: Event) => {
+      const target = event.target as Node;
+      if (!controlsRef.current?.contains(target) && !dialog.current?.contains(target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("mousedown", onPointerDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("mousedown", onPointerDown);
+    };
+  }, [open]);
 
   useEffect(() => {
     const openPrivacy = (event: Event) => {
@@ -165,7 +180,7 @@ export function SettingsControls({ tawkPropertyId, tawkWidgetId }: { tawkPropert
   })};`;
 
   return <>
-    <div className="floating-controls">
+    <div ref={controlsRef} className="floating-controls">
       {showBackToTop && <button className="floating-control" type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}><span aria-hidden="true">↑</span></button>}
       <button ref={settingsButton} className="floating-control" type="button" aria-label="Settings" aria-expanded={open} aria-controls="site-settings" onClick={() => setOpen((value) => !value)}><span aria-hidden="true">⚙</span></button>
     </div>

@@ -61,6 +61,9 @@ h3 { font-size: 1.25rem; }
 .nav-shell { width: min(100% - 40px, var(--content-width)); height: 82px; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand-link { display: inline-flex; flex: 0 0 auto; align-items: center; }
 .brand-logo { display: block; width: 190px; height: auto; }
+.brand-logo-dark { display: none; }
+[data-theme="dark"] .brand-logo-light { display: none; }
+[data-theme="dark"] .brand-logo-dark { display: block; background: transparent; }
 .brand-logo-compact { width: 142px; }
 .desktop-nav, .nav-actions { display: flex; align-items: center; gap: 17px; }
 .nav-link { min-height: 44px; display: inline-flex; white-space: nowrap; align-items: center; gap: 5px; padding: 8px 0; border: 0; background: none; color: var(--ink); font-size: .93rem; font-weight: 650; text-decoration: none; cursor: pointer; }
@@ -145,6 +148,7 @@ h3 { font-size: 1.25rem; }
 .footer-main h2 { margin: 5px 0 10px; font-size: 1rem; letter-spacing: 0; }
 .footer-main > div:not(:first-child) a { min-height: 44px; display: inline-flex; align-items: center; font-size: .92rem; }
 .footer-about .brand-logo { width: 185px; padding: 4px; border-radius: 4px; background: #fff; }
+[data-theme="dark"] .footer-about .brand-logo { background: transparent; }
 .footer-about p { margin-top: 14px; color: #e0e5ea; }
 .footer-about .safeguarding-note { padding-top: 12px; border-top: 1px solid #ffffff40; font-size: .86rem; }
 .footer-bottom { padding-top: 16px; display: flex; justify-content: space-between; border-top: 1px solid #ffffff40; color: #e0e5ea; font-size: .83rem; }
@@ -345,9 +349,9 @@ textarea { min-height: 130px; resize: vertical; }
 .section-preview-frame > div { margin: 0 auto; }
 .cms-nav-preview, .cms-footer-columns { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 
-.floating-controls { position: fixed; z-index: 40; right: 16px; bottom: 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.floating-controls { position: fixed; z-index: 40; right: 16px; bottom: 72px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .floating-control { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 3px 14px rgb(15 23 42 / .22); font-size: 1.35rem; cursor: pointer; }
-.settings-popover { position: fixed; z-index: 41; right: 16px; bottom: 74px; width: min(360px, calc(100vw - 32px)); max-height: min(72dvh, 620px); overflow: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 12px 38px rgb(15 23 42 / .28); }
+.settings-popover { position: fixed; z-index: 41; right: 16px; bottom: 128px; width: min(360px, calc(100vw - 32px)); max-height: min(72dvh, 620px); overflow: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 12px 38px rgb(15 23 42 / .28); }
 .settings-popover h2, .privacy-modal h2 { margin: 0 0 16px; font-size: 1.35rem; }
 .settings-popover fieldset { margin: 0 0 16px; padding: 0; border: 0; }
 .settings-popover legend { margin-bottom: 6px; font-weight: 750; }

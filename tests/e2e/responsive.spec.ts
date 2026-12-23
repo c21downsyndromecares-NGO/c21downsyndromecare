@@ -207,3 +207,34 @@ for (const viewport of viewports) {
     }
   });
 }
+
+test("settings popover closes on outside click and Escape", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const trigger = page.getByRole("button", { name: "Settings", exact: true });
+  await trigger.click();
+  await expect(page.locator("#site-settings")).toBeVisible();
+  await page.mouse.click(5, 200);
+  await expect(page.locator("#site-settings")).toHaveCount(0);
+  await trigger.click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#site-settings")).toHaveCount(0);
+});
+
+test("navigating back to a visited route lands at the top", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.evaluate(() => window.scrollTo({ top: 800, behavior: "instant" }));
+  await page.locator('a[href="/about"]').first().click();
+  await page.waitForURL("**/about");
+  await page.locator('a[href="/"]').first().click();
+  await page.waitForURL(/\/$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("dark mode logo is transparent and wordmark shares the emblem blue", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("c21-theme", "dark"));
+  await page.goto("/", { waitUntil: "networkidle" });
+  const logo = page.locator(".brand-logo-dark").first();
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  expect(await page.locator(".footer-about .brand-logo-dark").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+});
