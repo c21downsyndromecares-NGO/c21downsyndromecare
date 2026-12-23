@@ -2,17 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import type { CompressionKind } from "../lib/image-compression";
 import { uploadMedia } from "./media-actions";
 import { CompressionPill, useImageCompression } from "./useImageCompression";
 
 // Not a <form>: it is embedded inside other admin forms. accept + capture-free input lets phones choose camera or gallery.
-export function InlineMediaUpload({ onUploaded, idPrefix }: { onUploaded: (id: string, label: string) => void; idPrefix: string }) {
+export function InlineMediaUpload({ onUploaded, idPrefix, kind = "editorial" }: { onUploaded: (id: string, label: string) => void; idPrefix: string; kind?: CompressionKind }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ error?: boolean; text: string } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [alt, setAlt] = useState("");
-  const { status, prepare } = useImageCompression("editorial");
+  const { status, prepare } = useImageCompression(kind);
   const [decorative, setDecorative] = useState(false);
 
   const upload = () => {

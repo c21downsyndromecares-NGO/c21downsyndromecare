@@ -55,7 +55,7 @@ export async function compressForUpload(file: File, options: CompressionOptions,
   if (!file.type.startsWith("image/")) throw new ImageCompressionError("Choose an image file (JPEG, PNG or WebP).");
   if (file.size === 0) throw new ImageCompressionError("This file is empty. Choose a different image.");
   if (file.size <= MAX_UPLOAD_BYTES && file.type === "image/webp") return unchanged();
-  if (file.size > MAX_INPUT_BYTES) throw new ImageCompressionError("This image is too large to prepare on this device. Try a smaller copy.");
+  if (file.size > MAX_INPUT_BYTES) throw new ImageCompressionError("This image is too large to prepare on this device. Crop it or export a smaller copy (under 150 MB) and try again.");
 
   let bitmap: Bitmap;
   try { bitmap = await deps.decode(file); }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { InlineMediaUpload } from "./InlineMediaUpload";
+import type { CompressionKind } from "../lib/image-compression";
 import type { AdminField, AdminModule } from "@/lib/admin-cms";
 import { archiveAdminRecord, deleteAdminRecord, moveAdminRecord, retryEmailJob, saveAdminRecord, updateAdminWorkflow, type AdminAuthState } from "./actions";
 
@@ -43,7 +44,7 @@ function Field({ field, value, moduleId }: { field: AdminField; value: unknown; 
       ? <label className="checkbox-row"><input type="checkbox" name={field.name} defaultChecked={value == null ? initial === "true" : Boolean(value)} />{field.label}</label>
       : <><label htmlFor={id}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</label>
         {field.type === "media"
-          ? <MediaField id={id} name={field.name} initial={initial} />
+          ? <MediaField id={id} name={field.name} initial={initial} kind={moduleId === "volunteer-profiles" ? "portrait" : "editorial"} />
           : field.type === "json"
           ? <SettingPairsField id={id} name={field.name} initial={initial} />
           : field.type === "textarea"
@@ -134,10 +135,10 @@ export function AdminMoveButtons({ module, id, name }: { module: AdminModule; id
   </form>;
 }
 
-function MediaField({ id, name, initial }: { id: string; name: string; initial: string }) {
+function MediaField({ id, name, initial, kind }: { id: string; name: string; initial: string; kind: CompressionKind }) {
   const [value, setValue] = useState(initial);
   return <><input id={id} name={name} value={value} onChange={(event) => setValue(event.target.value)} placeholder="Media asset ID (filled in after upload)" />
-    <InlineMediaUpload idPrefix={id} onUploaded={(assetId) => setValue(assetId)} /></>;
+    <InlineMediaUpload idPrefix={id} kind={kind} onUploaded={(assetId) => setValue(assetId)} /></>;
 }
 
 type Pair = { key: string; value: string };
