@@ -1,0 +1,33 @@
+name: Temporary Contentful Export
+
+on:
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Export Contentful space and assets
+        env:
+          SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
+          CMA_TOKEN: ${{ secrets.CONTENTFUL_CMA_TOKEN }}
+        run: |
+          mkdir -p contentful-export
+          npx --yes contentful-cli space export \
+            --space-id "$SPACE_ID" \
+            --management-token "$CMA_TOKEN" \
+            --include-drafts \
+            --download-assets \
+            --export-dir ./contentful-export
+
+      - name: Upload export artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: contentful-export
+          path: contentful-export/
+          retention-days: 1
