@@ -13,22 +13,22 @@ export const emailTemplateDefinitions: Record<EmailTemplateKey, EmailTemplateDef
   donation_receipt: {
     label: "Donation receipt",
     placeholders: ["donor_name", "amount", "reference", "site_url"],
-    defaultSubject: "Thank you for supporting C21",
-    defaultBody: "Dear {{donor_name}},\n\nYour payment of {{amount}} has been verified by Paystack.\n\nPayment reference: {{reference}}\n\nThis receipt is for your records. Thank you for supporting inclusion and family support through C21.",
+    defaultSubject: "Thank you for supporting Chromosome 21 Down Syndrome Care Foundation",
+    defaultBody: "Dear {{donor_name}},\n\nYour payment of {{amount}} has been verified by Paystack.\n\nPayment reference: {{reference}}\n\nThis receipt is for your records. Thank you for supporting inclusion and family support through Chromosome 21 Down Syndrome Care Foundation.",
     sampleValues: { donor_name: "Sample Supporter", amount: "₦5,000", reference: "c21_sample_reference", site_url: "https://example.org" },
   },
   enrolment_confirmation: {
     label: "Programme enquiry confirmation",
     placeholders: ["recipient_name", "site_url"],
-    defaultSubject: "C21 has received your programme enquiry",
+    defaultSubject: "Chromosome 21 Down Syndrome Care Foundation has received your programme enquiry",
     defaultBody: "Thank you, {{recipient_name}}.\n\nYour programme enquiry has been received. This message does not confirm enrolment.\n\nPlease do not reply with medical records or sensitive child-related information.",
     sampleValues: { recipient_name: "Sample Parent", site_url: "https://example.org" },
   },
   volunteer_acknowledgement: {
     label: "Volunteer acknowledgement",
     placeholders: ["recipient_name", "site_url"],
-    defaultSubject: "C21 has received your volunteer enquiry",
-    defaultBody: "Thank you, {{recipient_name}}.\n\nYour volunteer enquiry has been received. A member of the C21 team will review it.\n\nPlease do not reply with medical records or sensitive child-related information.",
+    defaultSubject: "Chromosome 21 Down Syndrome Care Foundation has received your volunteer enquiry",
+    defaultBody: "Thank you, {{recipient_name}}.\n\nYour volunteer enquiry has been received. A member of the Chromosome 21 Down Syndrome Care Foundation team will review it.\n\nPlease do not reply with medical records or sensitive child-related information.",
     sampleValues: { recipient_name: "Sample Volunteer", site_url: "https://example.org" },
   },
 };

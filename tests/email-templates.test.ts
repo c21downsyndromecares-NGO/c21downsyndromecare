@@ -43,3 +43,11 @@ test("migration 202612220003 restricts template writes by role and audits edits"
   assert.match(sql, /for all to authenticated\s+using \(public\.has_c21_role\(array\['owner','admin'\]\)\)\s+with check \(public\.has_c21_role\(array\['owner','admin'\]\)\)/);
   assert.match(sql, /create trigger audit_email_templates after insert or update or delete on public\.email_templates/);
 });
+
+test("default email templates use the full NGO name rather than the C21 short form", () => {
+  for (const key of ["donation_receipt", "enrolment_confirmation", "volunteer_acknowledgement"] as const) {
+    const { subject, body } = defaultEmailTemplate(key);
+    assert.match(`${subject} ${body}`, /Chromosome 21 Down Syndrome Care Foundation/);
+    assert.doesNotMatch(`${subject} ${body}`, /\bC21\b/);
+  }
+});
