@@ -1,41 +1,101 @@
 "use client";
 
 import { FormStatus, emptyStatus, type FormStatusState } from "./FormStatus";
+import { donationDraftKey } from "./DonationDraft";
 import { postJson } from "../lib/action-result";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { TurnstileField } from "./TurnstileField";
-import type { DonationPlan, DonationTier } from "@/lib/public-content";
+import type { DonationTier } from "@/lib/public-content";
 import { buttonClass } from "@/lib/button-classes";
+import {
+  amountIsValid, currencyLimits, effectiveChannel, formatMoney, internationalCardCopy, isCurrency, monthlyWalletNote,
+  type DonationChannel, type DonationCurrency, type DonationFrequency,
+} from "@/lib/donation-config";
 import { checkboxRow, donate, formIntro } from "@/lib/ui-classes";
 
-const formatNaira = (amount: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount);
+const channelOptions: { id: DonationChannel; label: string }[] = [
+  { id: "card", label: "Card (Any Country / Currency)" },
+  { id: "apple_pay", label: "Apple Pay" },
+  { id: "google_pay", label: "Google Pay" },
+];
 
-export function DonationForm({ tiers, plans }: { tiers: DonationTier[]; plans: DonationPlan[] }) {
-  const [amount, setAmount] = useState(tiers[0] ? tiers[0].amount_kobo / 100 : 0);
-  const [customAmount, setCustomAmount] = useState("");
-  const [planId, setPlanId] = useState(plans[0]?.id ?? "");
-  const [frequency, setFrequency] = useState<"one-time" | "monthly">("one-time");
-  const [anonymous, setAnonymous] = useState(false);
+type Draft = { frequency: DonationFrequency; currency: DonationCurrency; customAmount: string; channel: DonationChannel; fullName: string; email: string; anonymous: boolean };
+
+const subscribeNothing = () => () => undefined;
+function readDraft(): string | null {
+  try { return window.sessionStorage.getItem(donationDraftKey); } catch { return null; }
+}
+
+function parseDraft(raw: string | null, currencies: DonationCurrency[]): Partial<Draft> {
+  try {
+    const saved = JSON.parse(raw ?? "null") as Partial<Draft> | null;
+    if (!saved) return {};
+    return {
+      frequency: saved.frequency === "one-time" || saved.frequency === "monthly" ? saved.frequency : undefined,
+      currency: isCurrency(saved.currency) && currencies.includes(saved.currency) ? saved.currency : undefined,
+      customAmount: typeof saved.customAmount === "string" ? saved.customAmount : undefined,
+      channel: saved.channel === "card" || saved.channel === "apple_pay" || saved.channel === "google_pay" ? saved.channel : undefined,
+      fullName: typeof saved.fullName === "string" ? saved.fullName : undefined,
+      email: typeof saved.email === "string" ? saved.email : undefined,
+      anonymous: typeof saved.anonymous === "boolean" ? saved.anonymous : undefined,
+    };
+  } catch { return {}; }
+}
+
+// Inputs saved at submit time are restored so a failed or cancelled payment never loses what the donor typed.
+export function DonationForm({ tiers, currencies }: { tiers: DonationTier[]; currencies: DonationCurrency[] }) {
+  // Read once per mount: later writes made while submitting must not remount the form.
+  const snapshot = useRef<{ raw: string | null } | null>(null);
+  const raw = useSyncExternalStore(subscribeNothing, () => (snapshot.current ??= { raw: readDraft() }).raw, () => null);
+  return <DonationFormFields key={raw ?? "new"} tiers={tiers} currencies={currencies} draft={parseDraft(raw, currencies)} />;
+}
+
+function DonationFormFields({ tiers, currencies, draft }: { tiers: DonationTier[]; currencies: DonationCurrency[]; draft: Partial<Draft> }) {
+  const router = useRouter();
+  const [frequency, setFrequency] = useState<DonationFrequency>(draft.frequency ?? "one-time");
+  const [currency, setCurrency] = useState<DonationCurrency>(draft.currency ?? currencies[0] ?? "NGN");
+  const currencyTiers = useMemo(() => tiers.filter((tier) => tier.currency === currency), [tiers, currency]);
+  const [customAmount, setCustomAmount] = useState(() => draft.customAmount ?? (currencyTiers[0] ? String(currencyTiers[0].amount_kobo / 100) : ""));
+  const [channel, setChannel] = useState<DonationChannel>(draft.channel ?? "card");
+  const [fullName, setFullName] = useState(draft.fullName ?? "");
+  const [email, setEmail] = useState(draft.email ?? "");
+  const [anonymous, setAnonymous] = useState(draft.anonymous ?? false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<FormStatusState>(emptyStatus);
   const [turnstileToken, setTurnstileToken] = useState("");
-  const selectedPlan = plans.find((plan) => plan.id === planId);
-  const effectiveAmount = useMemo(() => frequency === "monthly"
-    ? (selectedPlan?.amount_kobo ?? 0) / 100
-    : customAmount ? Number(customAmount) : amount, [amount, customAmount, frequency, selectedPlan]);
+
+  const amount = Number(customAmount);
+  const validAmount = customAmount !== "" && amountIsValid(currency, amount);
+  const monthly = frequency === "monthly";
+  const activeChannel = effectiveChannel(frequency, channel);
+  const limits = currencyLimits[currency];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!Number.isSafeInteger(effectiveAmount) || effectiveAmount < 100 || effectiveAmount > 100_000_000) {
-      setNotice({ text: "Enter a whole amount between ₦100 and ₦100,000,000.", failed: true });
+    if (!validAmount) {
+      setNotice({ text: `Enter a whole amount between ${formatMoney(limits.min * 100, currency)} and ${formatMoney(limits.max * 100, currency)}.`, failed: true });
       return;
     }
     setBusy(true); setNotice(emptyStatus);
     try {
-      const result = await postJson<{ authorizationUrl?: string }>("/api/donations/initialize", { amount: effectiveAmount, frequency, planId: frequency === "monthly" ? planId : undefined, anonymous, email: new FormData(event.currentTarget).get("email"), turnstileToken }, "Donation checkout is not available.");
-      if (!result.ok || !result.data?.authorizationUrl) { setNotice({ text: result.ok ? "Donation checkout is not available right now." : result.error, failed: true }); return; }
-      window.location.assign(result.data.authorizationUrl);
+      window.sessionStorage.setItem(donationDraftKey, JSON.stringify({ frequency, currency, customAmount, channel, fullName, email, anonymous } satisfies Draft));
+    } catch { /* storage unavailable */ }
+    try {
+      const result = await postJson<{ authorizationUrl?: string; accessCode?: string; reference?: string }>("/api/donations/initialize", { amount, currency, frequency, channel: activeChannel, anonymous, fullName: fullName.trim() || undefined, email, turnstileToken }, "Donation checkout is not available.");
+      const checkout = result.ok ? result.data : null;
+      if (!result.ok || !checkout?.authorizationUrl) { setNotice({ text: result.ok ? "Donation checkout is not available right now." : result.error, failed: true }); return; }
+      const goToHostedCheckout = () => window.location.assign(checkout.authorizationUrl!);
+      if (!process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || !checkout.accessCode) { goToHostedCheckout(); return; }
+      try {
+        const { default: PaystackPop } = await import("@paystack/inline-js");
+        new PaystackPop().resumeTransaction(checkout.accessCode, {
+          onSuccess: (transaction) => router.push(`/donate/success?reference=${encodeURIComponent(transaction.reference ?? checkout.reference ?? "")}`),
+          onCancel: () => { setBusy(false); setNotice({ text: "Checkout was closed before payment finished. Nothing was charged and your details are still here.", failed: true }); },
+          onError: goToHostedCheckout,
+        });
+      } catch { goToHostedCheckout(); }
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : "Donation checkout is not available.", failed: true });
     } finally {
@@ -44,18 +104,24 @@ export function DonationForm({ tiers, plans }: { tiers: DonationTier[]; plans: D
   }
 
   return <form className={donate.form} onSubmit={submit}>
-    <fieldset><legend>How often would you like to give?</legend><div className={donate.grid}><button type="button" className={donate.choice} aria-pressed={frequency === "one-time"} onClick={() => setFrequency("one-time")}>One-time</button><button type="button" className={donate.choice} aria-pressed={frequency === "monthly"} disabled={plans.length === 0} onClick={() => { if (plans.length) { setFrequency("monthly"); setCustomAmount(""); } }}>Monthly</button></div></fieldset>
-    {frequency === "monthly" ? <fieldset><legend>Choose an approved monthly plan</legend><div className={donate.grid}>{plans.map((plan) => <button type="button" className={donate.choice} aria-pressed={planId === plan.id} key={plan.id} onClick={() => setPlanId(plan.id)}>{plan.name} · {formatNaira(plan.amount_kobo / 100)} / month</button>)}</div></fieldset>
-      : <>{tiers.length > 0 && <fieldset><legend>Choose an amount</legend><div className={donate.grid}>{tiers.map((tier) => <button type="button" className={donate.choice} aria-pressed={amount === tier.amount_kobo / 100 && !customAmount} key={tier.id} onClick={() => { setAmount(tier.amount_kobo / 100); setCustomAmount(""); }}>{tier.label} · {formatNaira(tier.amount_kobo / 100)}</button>)}</div></fieldset>}
-        <label htmlFor="custom-amount">Custom amount (NGN)</label><input id="custom-amount" type="number" min="100" max="100000000" step="1" inputMode="numeric" value={customAmount} onChange={(event) => setCustomAmount(event.target.value)} placeholder="Enter an amount" /></>}
-    <label htmlFor="donor-email">Email for your receipt</label><input id="donor-email" name="email" type="email" autoComplete="email" maxLength={254} required />
+    <fieldset><legend>How often would you like to give?</legend><div className={donate.grid}><button type="button" className={donate.choice} aria-pressed={!monthly} onClick={() => setFrequency("one-time")}>One-time</button><button type="button" className={donate.choice} aria-pressed={monthly} onClick={() => setFrequency("monthly")}>Monthly</button></div></fieldset>
+    {currencies.length > 1 && <><label htmlFor="donation-currency">Currency</label><select id="donation-currency" value={currency} onChange={(event) => { setCurrency(event.target.value as DonationCurrency); setCustomAmount(""); }}>{currencies.map((item) => <option key={item} value={item}>{item}</option>)}</select></>}
+    {currencyTiers.length > 0 && <fieldset><legend>Choose an amount</legend><div className={donate.grid}>{currencyTiers.map((tier) => <button type="button" className={donate.choice} aria-pressed={customAmount === String(tier.amount_kobo / 100)} key={tier.id} onClick={() => setCustomAmount(String(tier.amount_kobo / 100))}>{tier.label} · {formatMoney(tier.amount_kobo, tier.currency)}</button>)}</div></fieldset>}
+    <label htmlFor="custom-amount">{currencyTiers.length > 0 ? "Or enter another amount" : "Amount"} ({currency}{monthly ? " per month" : ""})</label><input id="custom-amount" type="number" min={limits.min} max={limits.max} step="1" inputMode="numeric" value={customAmount} onChange={(event) => setCustomAmount(event.target.value)} placeholder="Enter an amount" />
+    <fieldset className="mt-5!"><legend>Payment method</legend><div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-3">{channelOptions.map((option) => {
+      const disabled = monthly && option.id !== "card";
+      return <button type="button" className={donate.choice} key={option.id} aria-pressed={activeChannel === option.id} disabled={disabled} onClick={() => setChannel(option.id)}>{option.label}</button>;
+    })}</div>
+      <p className={formIntro} id="donation-channel-help">{internationalCardCopy}</p>
+      {monthly && <p className={formIntro} id="donation-monthly-note">{monthlyWalletNote}</p>}
+    </fieldset>
+    <label htmlFor="donor-name">Name (optional)</label><input id="donor-name" name="name" type="text" autoComplete="name" maxLength={120} value={fullName} onChange={(event) => setFullName(event.target.value)} />
+    <label htmlFor="donor-email">Email for your receipt</label><input id="donor-email" name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
     <label className={checkboxRow}><input type="checkbox" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} /> Keep my name anonymous in public acknowledgements</label>
     <TurnstileField onToken={setTurnstileToken} />
-    <div className={donate.summary}><span>{frequency === "monthly" ? "Monthly contribution" : "Your contribution"}</span><strong>{effectiveAmount > 0 ? formatNaira(effectiveAmount) : "Select an amount"}</strong><small>Payments are processed securely by Paystack. A payment is confirmed only after server-side verification.</small></div>
-    <button type="submit" className={buttonClass("gold", { extra: "w-full" })} disabled={busy || !turnstileToken || !effectiveAmount}>{busy ? "Connecting to Paystack…" : "Continue to secure payment"}</button>
+    <div className={donate.summary}><span>{monthly ? "Monthly contribution" : "Your contribution"}</span><strong>{validAmount ? formatMoney(amount * 100, currency) : "Select an amount"}</strong><small>Payments are processed securely by Paystack. A payment is confirmed only after server-side verification.</small></div>
+    <button type="submit" className={buttonClass("gold", { extra: "w-full" })} disabled={busy || !turnstileToken || !validAmount}>{busy ? "Connecting to Paystack…" : "Continue to secure payment"}</button>
     <FormStatus status={notice} />
-    {frequency === "monthly" && <p className={formIntro}>Monthly payments are recurring and can be cancelled with Paystack using the subscription email instructions. <Link href="/donate/verify">Verify a donation</Link>.</p>}
-    {frequency === "one-time" && tiers.length === 0 && <p className={formIntro}>No fixed donation tiers are published. You may enter a custom one-time amount.</p>}
-    {plans.length === 0 && <p className={formIntro}>Monthly plans are not currently available. <Link href="/donate/verify">Verify a donation</Link>.</p>}
+    {monthly && <p className={formIntro}>Monthly gifts renew automatically until you cancel. You will get a link to update your card or cancel on your receipt page. <Link href="/donate/verify">Verify a donation</Link>.</p>}
   </form>;
 }

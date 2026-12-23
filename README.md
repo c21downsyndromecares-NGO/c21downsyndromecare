@@ -24,6 +24,24 @@ See [architecture](docs/architecture.md), [CMS guide](docs/cms-guide.md), [secur
 
 ## Release status
 
-The `/admin` console includes role-filtered CRUD/workflows for editorial, intake, finance, consent, media and audit modules. Private media uploads require approval metadata before becoming readable. One-time and monthly Paystack code, subscription reconciliation, and durable Resend jobs are implemented but require C21 configuration and isolated integration tests.
+The `/admin` console includes role-filtered CRUD/workflows for editorial, intake, finance, consent, media and audit modules. Private media uploads require approval metadata before becoming readable. One-time and monthly Paystack code, subscription reconciliation, and durable Resend jobs are implemented but require C21 configuration and isolated integration tests (see **Donations & Paystack** below).
 
 This branch is **not approved for production**. Migrations are version-controlled but their application to the connected C21 project is **not verified**. The remote project reference, existing schema/migration history and migration deployment mechanism were not available to this workspace. Confirm the database target and history before applying anything; never reset a populated project. See [CMS guide](docs/cms-guide.md), [operations](docs/operations.md), [security](docs/security.md) and [functional evidence](docs/functional-gates-evidence.md). Legal content remains draft, release gates remain PENDING and no deployment is included.
+
+## Donations & Paystack
+
+Donors can give once or monthly, from any country, in every currency listed in `PAYSTACK_SUPPORTED_CURRENCIES`.
+
+| Variable | Purpose |
+| --- | --- |
+| `PAYSTACK_SECRET_KEY` | Server-only. Initialises, verifies and reconciles payments, creates plans and verifies webhook signatures. |
+| `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` | Public key. When set, checkout opens in the `@paystack/inline-js` popup and falls back to the hosted `authorization_url` if the popup cannot load. |
+| `PAYSTACK_SUPPORTED_CURRENCIES` | Comma-separated currencies enabled on the Paystack account (`NGN` default; `USD`, `GHS`, `KES`, `ZAR`, `XOF`). Only enable currencies Paystack has activated for your business. |
+
+**Paystack Dashboard setup**
+
+1. Settings → Preferences → Payment channels: enable **International Payments** (so any Visa, Mastercard or Verve card works; the issuing bank converts the currency), **Apple Pay** and **Google Pay**.
+2. Apple Pay: verify the production domain under Settings → Preferences → Apple Pay. Wallets apply to one-time gifts only; Paystack subscriptions need a reusable card authorisation, so monthly gifts send `channels: ["card"]`.
+3. Settings → API Keys & Webhooks: set the webhook URL to `https://<your domain>/api/webhooks/paystack` (the legacy `/api/paystack/webhook` path still works). Requests are rejected with `401` unless the `x-paystack-signature` HMAC-SHA512 matches the raw body.
+
+**Lifecycle.** A `pending` row (reference, minor-unit amount, currency, frequency, channel, donor details, anonymity) is written before Paystack is called. `/donate/success` and the webhook both confirm a donation only after `GET /transaction/verify/:reference` returns `success` with the stored amount and currency; confirmed rows are stored with status `verified` and shown as "confirmed" in Admin. Monthly gifts resolve or create a Paystack plan cached by `(currency, amount, interval)`; `subscription.create`, `charge.success` (initial and renewal), `invoice.payment_failed`, `subscription.not_renew` and `subscription.disable` are applied idempotently. Donors manage or cancel a monthly gift through a signed `/donate/manage?token=…` link that opens Paystack's hosted subscription page. Admin → Donations & Settings lists donations and monthly subscriptions. Apply `supabase/migrations/202612230005_c21_donate_multicurrency.sql` before deploying.

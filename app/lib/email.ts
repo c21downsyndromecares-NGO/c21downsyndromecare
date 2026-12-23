@@ -1,4 +1,5 @@
 import { c21Brand } from "@/lib/branding";
+import { formatMoney } from "@/lib/donation-config";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { defaultEmailTemplate, escapeHtml, renderEmailTemplate, validateEmailTemplate, type EmailTemplateKey } from "@/lib/email-templates";
 
@@ -22,12 +23,12 @@ function layout(logoUrl: string, contentHtml: string, siteUrl: string): string {
   return `<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:auto"><img src="${escapeHtml(logoUrl)}" alt="${c21Brand.name}" width="220">${contentHtml}<p><a href="${escapeHtml(siteUrl)}">Visit Chromosome 21 Down Syndrome Care Foundation</a></p></div>`;
 }
 
-export async function sendDonationReceipt(email: string, amountKobo: number, reference: string, donorName?: string | null): Promise<boolean> {
+export async function sendDonationReceipt(email: string, amountKobo: number, reference: string, donorName?: string | null, currency = "NGN"): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.C21_RECEIPT_FROM;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!apiKey || !from || !siteUrl) return false;
-  const amount = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amountKobo / 100);
+  const amount = formatMoney(amountKobo, currency);
   const logoUrl = new URL(c21Brand.logoPath, siteUrl).toString();
   const rendered = renderEmailTemplate("donation_receipt", await loadTemplate("donation_receipt"), {
     donor_name: donorName?.trim() || "supporter", amount, reference, site_url: siteUrl,

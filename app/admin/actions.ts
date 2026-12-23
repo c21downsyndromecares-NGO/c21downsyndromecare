@@ -156,13 +156,13 @@ export async function retryEmailJob(_previous: AdminAuthState, formData: FormDat
     if (finishError) return { error: "Delivery was attempted but job status could not be updated." };
   } else if (job.job_type === "donation_receipt" && job.donation_id) {
     const { data: donation, error: donationError } = await service.from("donations")
-      .select("reference,amount_kobo").eq("id", job.donation_id).maybeSingle();
+      .select("reference,amount_kobo,currency").eq("id", job.donation_id).maybeSingle();
     if (donationError || !donation) return { error: "The donation receipt could not be reconciled." };
     const { data: claimed, error } = await service.rpc("claim_donation_receipt", { p_reference: donation.reference });
     if (error) return { error: "The donation receipt job could not be claimed." };
     const claimedJob = claimed[0];
     if (!claimedJob) return { error: "The receipt was already claimed or is not retryable." };
-    try { sent = await sendDonationReceipt(claimedJob.email, claimedJob.amount_kobo, donation.reference); } catch { sent = false; }
+    try { sent = await sendDonationReceipt(claimedJob.email, claimedJob.amount_kobo, donation.reference, null, donation.currency); } catch { sent = false; }
     const { error: updateError } = await service.from("email_jobs").update({
       status: sent ? "sent" : "failed",
       sent_at: sent ? new Date().toISOString() : null,

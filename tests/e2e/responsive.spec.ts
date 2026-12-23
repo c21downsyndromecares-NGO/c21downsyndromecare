@@ -12,7 +12,7 @@ const viewports = [
 const publicRoutes = [
   "/", "/about", "/programs", "/donate", "/stories", "/events", "/resources", "/get-involved", "/volunteer",
   "/partner", "/contact", "/faq", "/privacy", "/terms", "/accessibility", "/safeguarding", "/search",
-  "/donate/success", "/donate/verify", "/robots.txt", "/sitemap.xml", "/llms.txt",
+  "/donate/success", "/donate/verify", "/donate/manage", "/robots.txt", "/sitemap.xml", "/llms.txt",
   ...(process.env.E2E_DYNAMIC_ROUTES?.split(",").map((route) => route.trim()).filter(Boolean) ?? []),
 ];
 
