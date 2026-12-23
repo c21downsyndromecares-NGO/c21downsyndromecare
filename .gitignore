@@ -35,3 +35,5 @@ yarn-error.log*
 
 # Raw CMS exports must never be committed
 contentful-export*.json
+contentful-export/
+*.zip
