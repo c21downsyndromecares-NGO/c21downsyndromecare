@@ -1,3 +1,4 @@
+import { volunteersHiddenByPortrait } from "@/lib/volunteer-visibility";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getAdminModule } from "@/lib/admin-cms";
@@ -39,6 +40,14 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
       for (const consent of data ?? []) consentById.set(consent.id, consent as ConsentSummary);
     }
   }
+  let hiddenVolunteers: string[] = [];
+  if (cmsModule.id === "volunteer-profiles" && result.ok) {
+    const assetIds = [...new Set(result.rows.map((row) => row.media_asset_id).filter((value): value is string => typeof value === "string" && value !== ""))];
+    if (assetIds.length > 0) {
+      const { data } = await session.supabase.from("media_assets").select("id").in("id", assetIds).eq("published", true).is("archived_at", null);
+      hiddenVolunteers = volunteersHiddenByPortrait(result.rows, new Set((data ?? []).map((asset) => asset.id)));
+    }
+  }
   const pages = result.ok ? Math.max(1, Math.ceil(result.count / 20)) : 1;
 
   const area = areaForPath(`/admin/${cmsModule.id}`);
@@ -51,6 +60,7 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
     </div>
     {!result.ok && <div className="notice" role="alert"><p><strong>We couldn’t load {cmsModule.title.toLowerCase()} right now.</strong> This is usually temporary, or this part of the system hasn’t been set up yet. Nothing has been lost.</p>
       <p><Link className="button button-outline button-small" href={`/admin/${cmsModule.id}${query.q ? `?q=${encodeURIComponent(query.q)}` : ""}`}>Try again</Link> If it keeps happening, ask your administrator to check System / Diagnostics.</p></div>}
+    {hiddenVolunteers.length > 0 && <div className="notice" role="alert"><p><strong>{hiddenVolunteers.join(", ")} {hiddenVolunteers.length === 1 ? "is" : "are"} not showing on the website yet.</strong> The portrait is still unpublished in <Link href="/admin/media">Media &amp; Consent</Link>, so it won’t show publicly yet. Record consent and publish the image there.</p></div>}
     {result.ok && cmsModule.fields && (isCreate || query.edit) && <AdminRecordEditor module={cmsModule} record={result.current} />}
     {cmsModule.id === "media" && writeAllowed && <AdminMediaUpload />}
     <form className="admin-search" action={`/admin/${cmsModule.id}`} role="search">

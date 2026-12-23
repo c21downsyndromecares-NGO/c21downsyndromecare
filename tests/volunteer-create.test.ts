@@ -41,3 +41,14 @@ test("rejects publishing without documented consent", () => {
   assert.ok(validateAdminRecord(volunteers, form({ ...base, published: "on", consent_confirmed: "on" })).ok);
 });
 
+
+test("flags published volunteers whose uploaded portrait is still unpublished", async () => {
+  const { volunteersHiddenByPortrait } = await import("../app/lib/volunteer-visibility");
+  const rows = [
+    { name: "Emmanuel", published: true, media_asset_id: "a", image_url: null },
+    { name: "Ada", published: true, media_asset_id: "b", image_url: null },
+    { name: "Draft", published: false, media_asset_id: "c", image_url: null },
+    { name: "Fallback", published: true, media_asset_id: "d", image_url: "/team/f.png" },
+  ];
+  assert.deepEqual(volunteersHiddenByPortrait(rows, new Set(["b"])), ["Emmanuel"]);
+});

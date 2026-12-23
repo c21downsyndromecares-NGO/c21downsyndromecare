@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import type { VolunteerProfile } from "@/lib/public-content";
 
+const isNear = (position: number, current: number, count: number) => position === current || position === (current + 1) % count || position === (current - 1 + count) % count;
+
 export function VolunteerCarousel({ volunteers }: { volunteers: VolunteerProfile[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -46,7 +48,11 @@ export function VolunteerCarousel({ volunteers }: { volunteers: VolunteerProfile
     onTouchStart={(event) => { touchStart.current = event.touches[0].clientX; }} onTouchEnd={onTouchEnd}>
     <div className="volunteer-slides" aria-live={paused || reducedMotion ? "polite" : "off"}>
       {volunteers.map((volunteer, position) => <figure key={volunteer.id} className="volunteer-slide" role="group" aria-roledescription="slide" aria-label={`${position + 1} of ${count}`} hidden={position !== current}>
-        <Image src={volunteer.image_url} alt={`Portrait of ${volunteer.name}`} width={320} height={320} sizes="(max-width: 768px) 70vw, 320px" unoptimized />
+        <div className="volunteer-portrait">
+          {/* Current and neighbouring slides load eagerly so swiping never shows an empty circle. */}
+          <Image src={volunteer.image_url} alt={`Portrait of ${volunteer.name}`} width={320} height={320} sizes="(max-width: 457px) 70vw, 320px"
+            loading={isNear(position, current, count) ? "eager" : "lazy"} fetchPriority={position === current ? "high" : "auto"} unoptimized />
+        </div>
         <figcaption><strong>{volunteer.name}</strong><span>{volunteer.role}</span></figcaption>
       </figure>)}
     </div>
