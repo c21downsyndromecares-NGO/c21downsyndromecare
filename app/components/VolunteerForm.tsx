@@ -40,7 +40,7 @@ export function VolunteerForm() {
 
   return <form className="form-card" onSubmit={submit}>
     <p className="form-intro">Please share only the information needed for us to respond. Do not include medical records or sensitive details about a child.</p>
-    <div className="volunteer-form-grid">
+    <div className="grid grid-cols-1 gap-x-4.5 min-[701px]:grid-cols-2">
       <div><label htmlFor="v-name">Name <span aria-hidden="true">*</span></label><input id="v-name" name="name" autoComplete="name" maxLength={100} required /></div>
       <div><label htmlFor="v-email">Email <span aria-hidden="true">*</span></label><input id="v-email" name="email" type="email" autoComplete="email" maxLength={254} required /></div>
       <div><label htmlFor="v-phone">Phone <span aria-hidden="true">*</span></label><input id="v-phone" name="phone" type="tel" autoComplete="tel" maxLength={30} required /></div>
