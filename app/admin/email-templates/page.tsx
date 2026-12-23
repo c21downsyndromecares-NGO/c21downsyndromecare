@@ -22,7 +22,7 @@ export default async function EmailTemplatesPage() {
     <p className="eyebrow"><Link href="/admin">Dashboard</Link> / Administration</p>
     <h1>Email templates</h1>
     <p>Edit transactional wording. Templates are plain text: HTML is never interpreted, and only the listed <code>{"{{placeholders}}"}</code> are replaced, with values escaped. Disabled or missing templates use the built-in wording. Edits are recorded in the audit log.</p>
-    {error && <p className="notice" role="alert">Templates could not be loaded. Confirm migration 202612220003 is applied and your role has access.</p>}
+    {error && <p className="notice" role="alert">We couldn’t load the email templates right now. Try again shortly, or ask your administrator to check System / Diagnostics.</p>}
     {!writeAllowed && <p className="notice">Your role can view templates but only owners and administrators can change them.</p>}
     <div className="admin-media-grid">
       {emailTemplateKeys.map((key) => <EmailTemplateEditor key={key} templateKey={key} saved={saved.get(key) ?? null} canEdit={writeAllowed} />)}

@@ -2,23 +2,28 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import type { CompressionKind } from "../lib/image-compression";
 import { uploadMedia } from "./media-actions";
+import { CompressionPill, useImageCompression } from "./useImageCompression";
 
 // Not a <form>: it is embedded inside other admin forms. accept + capture-free input lets phones choose camera or gallery.
-export function InlineMediaUpload({ onUploaded, idPrefix }: { onUploaded: (id: string, label: string) => void; idPrefix: string }) {
+export function InlineMediaUpload({ onUploaded, idPrefix, kind = "editorial" }: { onUploaded: (id: string, label: string) => void; idPrefix: string; kind?: CompressionKind }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ error?: boolean; text: string } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [alt, setAlt] = useState("");
+  const { status, prepare } = useImageCompression(kind);
   const [decorative, setDecorative] = useState(false);
 
   const upload = () => {
     if (!file) return setMessage({ error: true, text: "Choose an image first." });
-    const data = new FormData();
-    data.set("file", file); data.set("alt_text", alt); data.set("caption", "");
+    const data = new FormData(); data.set("alt_text", alt); data.set("caption", "");
     if (decorative) data.set("decorative", "on");
     startTransition(async () => {
+      const ready = await prepare(file);
+      if (!ready) return;
+      data.set("file", ready);
       const result = await uploadMedia({}, data);
       if (result.error || !result.id) return setMessage({ error: true, text: result.error ?? "Upload failed." });
       onUploaded(result.id, result.label ?? file.name);
@@ -29,12 +34,13 @@ export function InlineMediaUpload({ onUploaded, idPrefix }: { onUploaded: (id: s
   };
 
   return <fieldset className="inline-upload"><legend>Upload from this device</legend>
-    <label htmlFor={`${idPrefix}-file`}>Image file (JPEG, PNG or WebP, up to 5 MB)</label>
+    <label htmlFor={`${idPrefix}-file`}>Image file (JPEG, PNG or WebP — large photos are shrunk automatically)</label>
     <input id={`${idPrefix}-file`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
     <label htmlFor={`${idPrefix}-alt`}>Alternative text</label>
     <input id={`${idPrefix}-alt`} value={alt} maxLength={300} onChange={(event) => setAlt(event.target.value)} />
     <label className="checkbox-row"><input type="checkbox" checked={decorative} onChange={(event) => setDecorative(event.target.checked)} /> Decorative image</label>
     <button type="button" className="button" disabled={pending} onClick={upload}>{pending ? "Uploading…" : "Upload and select"}</button>
+    <CompressionPill status={status} />
     {message && <p role={message.error ? "alert" : "status"} className="form-status">{message.text}</p>}
   </fieldset>;
 }

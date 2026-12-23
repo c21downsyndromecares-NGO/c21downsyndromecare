@@ -27,7 +27,7 @@ export function describeContent(content: unknown): LiveField[] {
 
 // Known gaps between the CMS registry and hard-coded components; surfaced to editors and mirrored in docs/cms-guide.md.
 export function parityGap(slot: Pick<SectionSlot, "route" | "key" | "type">): string | undefined {
-  if (slot.type === "header_nav") return "Parity gap: the interactive header reads the built-in list in app/lib/nav-links.ts. A published header section is stored and previewed but does not change the live header yet.";
+  if (slot.type === "header_nav") return "Heads-up: the live website menu is still built in. Saving or publishing this section is stored and previewed here, but it does not change the live menu yet.";
   if (slot.type === "hero" && slot.route === "/") return "Home hero title and description are overridden by this section; the eyebrow, buttons and media are built into the page.";
   if (slot.type === "hero") return "Only the hero title and description are applied; the eyebrow, buttons and media remain built into the page template.";
   return undefined;

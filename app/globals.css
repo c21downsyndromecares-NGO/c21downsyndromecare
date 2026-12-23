@@ -408,3 +408,27 @@ textarea { min-height: 130px; resize: vertical; }
 .video-caption { color: var(--muted); }
 .inline-upload { margin: 8px 0; padding: 12px; border: 1px dashed var(--border, #94a3b8); border-radius: 8px; }
 .inline-upload input[type="file"] { max-width: 100%; }
+
+/* Admin redesign: areas, repeaters, action bar, preview */
+.admin-area-tile { display: flex; flex-direction: column; gap: 6px; padding: 18px; }
+.admin-area-tile span { color: var(--muted); font-weight: 400; }
+.admin-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.repeater { margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.repeater legend { padding: 0 6px; font-weight: 700; }
+.repeater ol { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 10px; }
+.repeater-row { padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); min-width: 0; }
+.repeater-fields { display: grid; gap: 6px; min-width: 0; }
+.repeater-fields input, .repeater-fields textarea, .repeater-fields select { width: 100%; max-width: 100%; }
+.repeater-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.section-actionbar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px -4px 0; padding: 10px 4px; border-top: 1px solid var(--line); background: var(--surface); }
+.badge-live { background: #dcfce7; color: #14532d; }
+.badge-draft { background: #fef3c7; color: #78350f; }
+.section-preview-page { padding: 16px; background: var(--surface); color: var(--ink); border-radius: 8px; }
+.cms-nav-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 14px; border-bottom: 3px solid var(--c21-gold, #e0d00c); }
+.cms-nav-preview span { font-weight: 600; color: var(--c21-blue); }
+.cms-nav-preview strong { margin-left: auto; padding: 6px 14px; border-radius: 999px; background: var(--c21-blue); color: #fff; }
+.cms-footer-preview { padding: 14px; border-radius: 8px; background: var(--surface-soft); }
+.cms-footer-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px 20px; }
+.cms-footer-columns div { display: flex; flex-direction: column; gap: 4px; }
+.cms-footer-columns h3 { margin: 0 0 4px; font-size: 1rem; }
+@media (max-width: 700px) { .admin-areas { grid-template-columns: minmax(0, 1fr); } }
