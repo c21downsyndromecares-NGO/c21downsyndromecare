@@ -1,7 +1,0 @@
-npx --yes contentful-cli space export \
-  --space-id "$CONTENTFUL_SPACE_ID" \
-  --management-token "$CONTENTFUL_CMA_TOKEN" \
-  --include-drafts \
-  --download-assets \
-  --export-dir ./contentful-export
-tar -czf contentful-export.tar.gz ./contentful-export
