@@ -19,7 +19,7 @@ async function loadTemplate(key: EmailTemplateKey): Promise<{ subject: string; b
 }
 
 function layout(logoUrl: string, contentHtml: string, siteUrl: string): string {
-  return `<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:auto"><img src="${escapeHtml(logoUrl)}" alt="${c21Brand.name}" width="220">${contentHtml}<p><a href="${escapeHtml(siteUrl)}">Visit C21</a></p></div>`;
+  return `<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:auto"><img src="${escapeHtml(logoUrl)}" alt="${c21Brand.name}" width="220">${contentHtml}<p><a href="${escapeHtml(siteUrl)}">Visit Chromosome 21 Down Syndrome Care Foundation</a></p></div>`;
 }
 
 export async function sendDonationReceipt(email: string, amountKobo: number, reference: string, donorName?: string | null): Promise<boolean> {
@@ -52,8 +52,8 @@ export async function sendSubscriptionCancellation(email: string, jobId: string)
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!apiKey || !from || !siteUrl) return false;
   const logoUrl = new URL(c21Brand.logoPath, siteUrl).toString();
-  const body = "Your C21 monthly giving subscription has been cancelled and no further payments will be taken.\n\nThank you for your support. If you did not request this, please contact C21.";
-  const rendered = renderEmailTemplate("donation_receipt", { subject: "Your C21 monthly giving subscription is cancelled", body }, {});
+  const body = "Your Chromosome 21 Down Syndrome Care Foundation monthly giving subscription has been cancelled and no further payments will be taken.\n\nThank you for your support. If you did not request this, please contact Chromosome 21 Down Syndrome Care Foundation.";
+  const rendered = renderEmailTemplate("donation_receipt", { subject: "Your Chromosome 21 Down Syndrome Care Foundation monthly giving subscription is cancelled", body }, {});
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `c21-subscription-cancellation-${jobId}` },
@@ -79,7 +79,7 @@ export async function sendApplicationConfirmation(
     inquiry: "Your enquiry has been received.",
     enrollment: "Your programme enquiry has been received. This message does not confirm enrolment.",
     volunteer: "Your volunteer enquiry has been received.",
-    event: "Your event registration request has been received. C21 will confirm availability separately.",
+    event: "Your event registration request has been received. Chromosome 21 Down Syndrome Care Foundation will confirm availability separately.",
   };
   const description = descriptions[kind] ?? descriptions.inquiry;
   const logoUrl = new URL(c21Brand.logoPath, siteUrl).toString();
@@ -102,8 +102,8 @@ export async function sendApplicationConfirmation(
       from,
       to: [email],
       "Idempotency-Key": `c21-application-confirmation-${jobId}`,
-      subject: "C21 has received your message",
-      html: `<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:auto"><img src="${logoUrl}" alt="${c21Brand.name}" width="220"><h1>Thank you, ${safe(name)}</h1><p>${safe(description)}</p><p>Please do not reply with medical records or sensitive child-related information.</p><p><a href="${safe(siteUrl)}">Visit C21</a></p></div>`,
+      subject: "Chromosome 21 Down Syndrome Care Foundation has received your message",
+      html: `<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:auto"><img src="${logoUrl}" alt="${c21Brand.name}" width="220"><h1>Thank you, ${safe(name)}</h1><p>${safe(description)}</p><p>Please do not reply with medical records or sensitive child-related information.</p><p><a href="${safe(siteUrl)}">Visit Chromosome 21 Down Syndrome Care Foundation</a></p></div>`,
     }),
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
