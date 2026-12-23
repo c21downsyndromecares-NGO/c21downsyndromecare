@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import type { VolunteerProfile } from "@/lib/public-content";
+import { buttonClass } from "@/lib/button-classes";
 
 const isNear = (position: number, current: number, count: number) => position === current || position === (current + 1) % count || position === (current - 1 + count) % count;
 
@@ -57,9 +58,9 @@ export function VolunteerCarousel({ volunteers }: { volunteers: VolunteerProfile
       </figure>)}
     </div>
     {count > 1 && <div className="mt-4 flex items-center justify-center gap-3.5">
-      <button type="button" className="button button-outline min-h-11 min-w-11 px-3.5" onClick={() => go(current - 1)} aria-label="Previous volunteer"><span aria-hidden="true">←</span></button>
+      <button type="button" className={buttonClass("outline", { extra: "min-h-11! min-w-11 px-3.5!" })} onClick={() => go(current - 1)} aria-label="Previous volunteer"><span aria-hidden="true">←</span></button>
       <div className="flex gap-1">{volunteers.map((volunteer, position) => <button type="button" key={volunteer.id} aria-label={`Show ${volunteer.name}`} aria-current={position === current ? "true" : undefined} className={`relative h-11 w-6 cursor-pointer border-0 bg-transparent before:absolute before:top-1/2 before:left-1/2 before:size-3 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:border-2 before:border-(--c21-blue) before:content-[''] ${position === current ? "before:bg-(--c21-blue)" : "before:bg-transparent"}`} onClick={() => setIndex(position)} />)}</div>
-      <button type="button" className="button button-outline min-h-11 min-w-11 px-3.5" onClick={() => go(current + 1)} aria-label="Next volunteer"><span aria-hidden="true">→</span></button>
+      <button type="button" className={buttonClass("outline", { extra: "min-h-11! min-w-11 px-3.5!" })} onClick={() => go(current + 1)} aria-label="Next volunteer"><span aria-hidden="true">→</span></button>
     </div>}
   </section>;
 }

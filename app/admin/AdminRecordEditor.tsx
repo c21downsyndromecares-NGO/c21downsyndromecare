@@ -9,6 +9,7 @@ import { InlineMediaUpload } from "./InlineMediaUpload";
 import type { CompressionKind } from "../lib/image-compression";
 import type { AdminField, AdminModule } from "@/lib/admin-cms";
 import { archiveAdminRecord, deleteAdminRecord, moveAdminRecord, retryEmailJob, saveAdminRecord, updateAdminWorkflow, type AdminAuthState } from "./actions";
+import { buttonClass, buttonRowClass } from "@/lib/button-classes";
 
 const initialState: AdminAuthState = {};
 
@@ -85,9 +86,9 @@ export function AdminRecordEditor({ module, record }: { module: AdminModule; rec
     } moduleId={module.id} />)}
     <FormErrorBanner error={clientError || state.error} />
     {state.success && <p className="form-status" role="status">{state.success}</p>}
-    <div className="button-row">
-      <button type="submit" className="button button-primary" disabled={pending}>{pending ? "Saving…" : "Save changes"}</button>
-      <Link className="button button-outline" href={`/admin/${module.id}`}>Cancel</Link>
+    <div className={buttonRowClass}>
+      <button type="submit" className={buttonClass("primary")} disabled={pending}>{pending ? "Saving…" : "Save changes"}</button>
+      <Link className={buttonClass("outline")} href={`/admin/${module.id}`}>Cancel</Link>
     </div>
   </form>;
 }
@@ -97,7 +98,7 @@ export function AdminArchiveButton({ module, id }: { module: AdminModule; id: st
   return <form action={action}>
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={id} />
-    <button type="submit" className="button button-outline" disabled={pending}>{pending ? "Archiving…" : "Archive"}</button>
+    <button type="submit" className={buttonClass("outline")} disabled={pending}>{pending ? "Archiving…" : "Archive"}</button>
     {state.error && <span role="alert" className="form-status">{state.error}</span>}
     {state.success && <span role="status" className="form-status">{state.success}</span>}
   </form>;
@@ -110,7 +111,7 @@ export function AdminWorkflowForm({ module, id, currentStatus }: { module: Admin
     <input type="hidden" name="_id" value={id} />
     <label className="visually-hidden" htmlFor={`workflow-${id}`}>Review status</label>
     <select id={`workflow-${id}`} name="status" defaultValue={currentStatus}>{module.workflowStatuses?.map((status) => <option key={status} value={status}>{status}</option>)}</select>
-    <button className="button button-primary" type="submit" disabled={pending}>{pending ? "Saving…" : "Update"}</button>
+    <button className={buttonClass("primary", { extra: "min-h-9! px-3! py-[7px]!" })} type="submit" disabled={pending}>{pending ? "Saving…" : "Update"}</button>
     {state.error && <span role="alert">{state.error}</span>}
     {state.success && <span role="status">{state.success}</span>}
   </form>;
@@ -121,7 +122,7 @@ export function AdminEmailRetryButton({ id, status, attempts, maxAttempts }: { i
   const available = ["queued", "failed"].includes(status) && attempts < maxAttempts;
   return <form action={action}>
     <input type="hidden" name="id" value={id} />
-    <button type="submit" className="button button-outline" disabled={!available || pending}>
+    <button type="submit" className={buttonClass("outline")} disabled={!available || pending}>
       {pending ? "Retrying…" : "Retry"}
     </button>
     {state.error && <span role="alert" className="form-status">{state.error}</span>}
@@ -134,7 +135,7 @@ export function AdminDeleteButton({ module, id }: { module: AdminModule; id: str
   return <form action={action} onSubmit={(event) => { if (!window.confirm("Delete this record permanently?")) event.preventDefault(); }}>
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={id} />
-    <button type="submit" className="button button-outline" disabled={pending}>{pending ? "Deleting…" : "Delete"}</button>
+    <button type="submit" className={buttonClass("outline")} disabled={pending}>{pending ? "Deleting…" : "Delete"}</button>
     {state.error && <span role="alert" className="form-status">{state.error}</span>}
     {state.success && <span role="status" className="form-status">{state.success}</span>}
   </form>;
@@ -145,8 +146,8 @@ export function AdminMoveButtons({ module, id, name }: { module: AdminModule; id
   return <form action={action} className="admin-move-form">
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={id} />
-    <button type="submit" name="direction" value="up" className="button button-outline" disabled={pending} aria-label={`Move ${name} up`}>Up</button>
-    <button type="submit" name="direction" value="down" className="button button-outline" disabled={pending} aria-label={`Move ${name} down`}>Down</button>
+    <button type="submit" name="direction" value="up" className={buttonClass("outline")} disabled={pending} aria-label={`Move ${name} up`}>Up</button>
+    <button type="submit" name="direction" value="down" className={buttonClass("outline")} disabled={pending} aria-label={`Move ${name} down`}>Down</button>
     {state.error && <span role="alert" className="form-status">{state.error}</span>}
   </form>;
 }
@@ -179,7 +180,7 @@ function SettingPairsField({ id, name, initial }: { id: string; name: string; in
       <input id={`${id}-${index}-key`} value={pair.key} maxLength={100} onChange={(event) => setPairs(pairs.map((item, i) => (i === index ? { ...item, key: event.target.value } : item)))} />
       <label htmlFor={`${id}-${index}-value`}>Value</label>
       <input id={`${id}-${index}-value`} value={pair.value} maxLength={2000} onChange={(event) => setPairs(pairs.map((item, i) => (i === index ? { ...item, value: event.target.value } : item)))} />
-    </div><div className="repeater-actions"><button type="button" className="button button-outline button-small" onClick={() => setPairs(pairs.filter((_, i) => i !== index))}>Remove</button></div></li>)}</ol>
-    <button type="button" className="button button-outline button-small" onClick={() => setPairs([...pairs, { key: "", value: "" }])}>+ Add setting</button>
+    </div><div className="repeater-actions"><button type="button" className={buttonClass("outline", { small: true })} onClick={() => setPairs(pairs.filter((_, i) => i !== index))}>Remove</button></div></li>)}</ol>
+    <button type="button" className={buttonClass("outline", { small: true })} onClick={() => setPairs([...pairs, { key: "", value: "" }])}>+ Add setting</button>
   </fieldset>;
 }

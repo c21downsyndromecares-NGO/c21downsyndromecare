@@ -22,8 +22,9 @@ test("route changes without a hash reset scroll instantly", () => {
 });
 
 test("dark mode uses a transparent logo with no white card, including the footer", () => {
-  assert.match(css, /\[data-theme="dark"\] \.brand-logo-dark \{ display: block; background: transparent; \}/);
-  assert.match(css, /\[data-theme="dark"\] \.footer-about \.brand-logo \{ background: transparent; \}/);
+  const brand = read("app/components/Brand.tsx");
+  assert.match(brand, /\[\[data-theme=dark\]_&\]:block/);
+  assert.match(brand, /bg-transparent!/);
   const png = readFileSync("public/c21-logo-dark.png");
   assert.equal(png[25], 6, "dark logo must be RGBA (colour type 6)");
 });
