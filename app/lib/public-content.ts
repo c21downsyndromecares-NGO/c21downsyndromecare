@@ -55,9 +55,9 @@ export async function listVolunteerProfiles(): Promise<VolunteerProfile[]> {
       if (url?.signedUrl) signed.set(asset.id, url.signedUrl);
     }
   }
-  // Uploaded photos appear only once the media asset itself is published with consent.
+  // An uploaded photo appears only once its media asset is published with consent; otherwise an explicit photo URL is used, if any.
   return data.flatMap((row) => {
-    const image = (row.media_asset_id && signed.get(row.media_asset_id)) || (row.media_asset_id ? null : row.image_url);
+    const image = (row.media_asset_id && signed.get(row.media_asset_id)) || row.image_url;
     return image ? [{ id: row.id, name: row.name, role: row.role, image_url: image }] : [];
   });
 }

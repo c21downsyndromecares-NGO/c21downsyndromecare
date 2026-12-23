@@ -73,6 +73,8 @@ function createDeps(session: Session): MediaDeps {
 function toState(result: MediaResult): MediaActionState {
   revalidatePath("/admin/media");
   revalidatePath("/");
+  revalidatePath("/about");
+  revalidatePath("/admin/volunteer-profiles");
   return result.ok ? { success: result.message, warning: result.warning } : { error: result.error };
 }
 

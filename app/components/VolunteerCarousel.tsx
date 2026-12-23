@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import type { VolunteerProfile } from "@/lib/public-content";
 
+const isNear = (position: number, current: number, count: number) => position === current || position === (current + 1) % count || position === (current - 1 + count) % count;
+
 export function VolunteerCarousel({ volunteers }: { volunteers: VolunteerProfile[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -41,19 +43,23 @@ export function VolunteerCarousel({ volunteers }: { volunteers: VolunteerProfile
     if (Math.abs(delta) > 40) go(current + (delta < 0 ? 1 : -1));
   }
 
-  return <section className="volunteer-carousel" role="group" aria-roledescription="carousel" aria-label="Our volunteers" tabIndex={0}
+  return <section className="mx-auto max-w-105 text-center focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-(--focus)" role="group" aria-roledescription="carousel" aria-label="Our volunteers" tabIndex={0}
     onKeyDown={onKeyDown} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
     onTouchStart={(event) => { touchStart.current = event.touches[0].clientX; }} onTouchEnd={onTouchEnd}>
-    <div className="volunteer-slides" aria-live={paused || reducedMotion ? "polite" : "off"}>
-      {volunteers.map((volunteer, position) => <figure key={volunteer.id} className="volunteer-slide" role="group" aria-roledescription="slide" aria-label={`${position + 1} of ${count}`} hidden={position !== current}>
-        <Image src={volunteer.image_url} alt={`Portrait of ${volunteer.name}`} width={320} height={320} sizes="(max-width: 768px) 70vw, 320px" unoptimized />
-        <figcaption><strong>{volunteer.name}</strong><span>{volunteer.role}</span></figcaption>
+    <div aria-live={paused || reducedMotion ? "polite" : "off"}>
+      {volunteers.map((volunteer, position) => <figure key={volunteer.id} className="m-0 flex flex-col items-center" role="group" aria-roledescription="slide" aria-label={`${position + 1} of ${count}`} hidden={position !== current}>
+        <div className="aspect-square w-[min(320px,70vw)] overflow-hidden rounded-full border-4 border-(--c21-blue) bg-[linear-gradient(110deg,color-mix(in_srgb,var(--c21-blue)_14%,var(--surface))_30%,color-mix(in_srgb,var(--c21-blue)_6%,var(--surface))_50%,color-mix(in_srgb,var(--c21-blue)_14%,var(--surface))_70%)] bg-size-[200%_100%] animate-shimmer motion-reduce:animate-none">
+          {/* Current and neighbouring slides load eagerly so swiping never shows an empty circle. */}
+          <Image className="block size-full object-cover object-[50%_20%]" src={volunteer.image_url} alt={`Portrait of ${volunteer.name}`} width={320} height={320} sizes="(max-width: 457px) 70vw, 320px"
+            loading={isNear(position, current, count) ? "eager" : "lazy"} fetchPriority={position === current ? "high" : "auto"} unoptimized />
+        </div>
+        <figcaption className="mt-3 grid gap-0.5"><strong>{volunteer.name}</strong><span className="text-(--muted)">{volunteer.role}</span></figcaption>
       </figure>)}
     </div>
-    {count > 1 && <div className="volunteer-controls">
-      <button type="button" className="button button-outline" onClick={() => go(current - 1)} aria-label="Previous volunteer"><span aria-hidden="true">←</span></button>
-      <div className="volunteer-dots">{volunteers.map((volunteer, position) => <button type="button" key={volunteer.id} aria-label={`Show ${volunteer.name}`} aria-current={position === current ? "true" : undefined} className={position === current ? "is-active" : undefined} onClick={() => setIndex(position)} />)}</div>
-      <button type="button" className="button button-outline" onClick={() => go(current + 1)} aria-label="Next volunteer"><span aria-hidden="true">→</span></button>
+    {count > 1 && <div className="mt-4 flex items-center justify-center gap-3.5">
+      <button type="button" className="button button-outline min-h-11 min-w-11 px-3.5" onClick={() => go(current - 1)} aria-label="Previous volunteer"><span aria-hidden="true">←</span></button>
+      <div className="flex gap-1">{volunteers.map((volunteer, position) => <button type="button" key={volunteer.id} aria-label={`Show ${volunteer.name}`} aria-current={position === current ? "true" : undefined} className={`relative h-11 w-6 cursor-pointer border-0 bg-transparent before:absolute before:top-1/2 before:left-1/2 before:size-3 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:border-2 before:border-(--c21-blue) before:content-[''] ${position === current ? "before:bg-(--c21-blue)" : "before:bg-transparent"}`} onClick={() => setIndex(position)} />)}</div>
+      <button type="button" className="button button-outline min-h-11 min-w-11 px-3.5" onClick={() => go(current + 1)} aria-label="Next volunteer"><span aria-hidden="true">→</span></button>
     </div>}
   </section>;
 }
