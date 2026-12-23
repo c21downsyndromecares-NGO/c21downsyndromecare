@@ -224,7 +224,7 @@ test("live content shows published copy when present and the built-in fallback o
   assert.equal(live.source, "published");
   assert.ok(live.fields.some((field) => field.value === "Published title"));
   assert.equal(describeLive({ route: "/faq", key: "faq", type: "faq" }, null).source, "none");
-  assert.match(describeLive({ route: "*", key: "site-header", type: "header_nav" }, null).gap ?? "", /Parity gap/);
+  assert.match(describeLive({ route: "*", key: "site-header", type: "header_nav" }, null).gap ?? "", /live website menu is still built in/);
   for (const slot of sectionRegistry.filter((item) => item.type === "hero")) assert.notEqual(describeLive(slot, null).source, "none", slot.route);
 });
 

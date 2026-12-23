@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getAdminModule } from "@/lib/admin-cms";
 import { listAdminRows } from "@/lib/admin-data";
+import { areaForPath, buildAdminNav } from "@/lib/admin-nav";
 import { getAdminSession } from "@/lib/admin-auth";
 import { AdminShell } from "../AdminShell";
 import { AdminArchiveButton, AdminDeleteButton, AdminEmailRetryButton, AdminMoveButtons, AdminRecordEditor, AdminWorkflowForm } from "../AdminRecordEditor";
@@ -40,12 +41,16 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
   }
   const pages = result.ok ? Math.max(1, Math.ceil(result.count / 20)) : 1;
 
+  const area = areaForPath(`/admin/${cmsModule.id}`);
+  const areaTitle = buildAdminNav(session.role).find((group) => group.id === area)?.title ?? "Administration";
+  const areaHref = area ? `/admin/area/${area}` : "/admin";
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
-    <p className="eyebrow"><Link href="/admin">Dashboard</Link> / Administration</p>
+    <p className="eyebrow"><Link href="/admin">Dashboard</Link> / <Link href={areaHref}>{areaTitle}</Link></p>
     <div className="admin-heading"><div><h1>{cmsModule.title}</h1><p>{result.ok ? `${result.count} record${result.count === 1 ? "" : "s"}` : "Records unavailable"}</p></div>
       {writeAllowed && cmsModule.fields && <Link href={`/admin/${cmsModule.id}?create=1`} className="button button-primary">Create new</Link>}
     </div>
-    {!result.ok && <p className="notice" role="alert">Records could not be loaded. Confirm the migration is applied and your role has the required database permissions.</p>}
+    {!result.ok && <div className="notice" role="alert"><p><strong>We couldn’t load {cmsModule.title.toLowerCase()} right now.</strong> This is usually temporary, or this part of the system hasn’t been set up yet. Nothing has been lost.</p>
+      <p><Link className="button button-outline button-small" href={`/admin/${cmsModule.id}${query.q ? `?q=${encodeURIComponent(query.q)}` : ""}`}>Try again</Link> If it keeps happening, ask your administrator to check System / Diagnostics.</p></div>}
     {result.ok && cmsModule.fields && (isCreate || query.edit) && <AdminRecordEditor module={cmsModule} record={result.current} />}
     {cmsModule.id === "media" && writeAllowed && <AdminMediaUpload />}
     <form className="admin-search" action={`/admin/${cmsModule.id}`} role="search">

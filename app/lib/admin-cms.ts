@@ -72,7 +72,7 @@ export const adminModules: readonly AdminModule[] = [
   ] },
   { id: "site-settings", title: "Site settings", table: "site_settings", columns: ["id", "setting_key", "value", "status"], displayColumns: ["setting_key", "status"], readRoles: contentRoles, writeRoles: contentRoles, canArchive: true, searchColumn: "setting_key", fields: [
     { name: "setting_key", label: "Setting key", required: true, help: "Use keys such as homepage; only reviewed content is shown publicly." },
-    { name: "value", label: "Setting value (JSON)", type: "json", required: true },
+    { name: "value", label: "Setting values", type: "json", required: true },
     { name: "status", label: "Workflow status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
   ] },
   { id: "media", title: "Media library", table: "media_assets", columns: ["id", "storage_path", "alt_text", "caption", "mime_type", "decorative", "published", "consent_record_id", "archived_at", "created_at"], displayColumns: ["storage_path", "alt_text", "mime_type", "published"], readRoles: contentRoles, writeRoles: contentRoles },
