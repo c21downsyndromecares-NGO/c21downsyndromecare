@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://c21downsyndromcares.org"),
   title: { default: "C21 Down Syndrome Care Foundation", template: "%s | C21 Down Syndrome Care Foundation" },
   description: "Every ability deserves opportunity. Learn about C21 Down Syndrome Care Foundation, inclusive programmes and ways to get involved.",
+  openGraph: { type: "website", siteName: "C21 Down Syndrome Care Foundation", title: "C21 Down Syndrome Care Foundation", description: "Every ability deserves opportunity." },
+  twitter: { card: "summary_large_image", title: "C21 Down Syndrome Care Foundation", description: "Every ability deserves opportunity." },
   robots: { index: true, follow: true },
 };
 
