@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/Brand";
-import type { AdminNavGroup } from "@/lib/admin-nav";
+import { areaForPath, type AdminNavGroup } from "@/lib/admin-nav";
 import { signOutAdmin } from "./actions";
 
 export function AdminNav({ groups, email, role }: { groups: AdminNavGroup[]; email: string; role: string }) {
@@ -19,7 +19,9 @@ export function AdminNav({ groups, email, role }: { groups: AdminNavGroup[]; ema
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const current = (href: string) => (href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)) ? "page" : undefined;
+  const activeArea = areaForPath(pathname);
+  const tabs = groups.filter((group) => group.id !== "system");
+  const system = groups.find((group) => group.id === "system");
 
   return <aside className="admin-sidebar">
     <div className="admin-sidebar-bar">
@@ -27,16 +29,14 @@ export function AdminNav({ groups, email, role }: { groups: AdminNavGroup[]; ema
       <button ref={toggle} type="button" className="button button-outline button-small admin-nav-toggle" aria-expanded={open} aria-controls="admin-nav-panel" onClick={() => setOpen(!open)}>{open ? "Close menu" : "Menu"}</button>
     </div>
     <div id="admin-nav-panel" className="admin-nav-panel" data-open={open}>
-      <p className="admin-role">Content management · {role}</p>
+      <p className="admin-role">Signed in as {role}</p>
       <nav aria-label="Administration">
-        <Link href="/admin" aria-current={current("/admin")} onClick={() => setOpen(false)}>Dashboard</Link>
-        {groups.map((group) => <div className="admin-nav-group" key={group.title}>
-          <p className="admin-nav-heading">{group.title}</p>
-          {group.items.map((item) => <Link key={item.href} href={item.href} aria-current={current(item.href)} onClick={() => setOpen(false)}>{item.label}</Link>)}
-        </div>)}
+        <Link href="/admin" aria-current={pathname === "/admin" ? "page" : undefined} onClick={() => setOpen(false)}>Dashboard</Link>
+        {tabs.map((group) => <Link key={group.id} href={group.href} aria-current={activeArea === group.id ? "page" : undefined} onClick={() => setOpen(false)}>{group.title}</Link>)}
       </nav>
       <div className="admin-nav-footer">
         <Link href="/">← View website</Link>
+        {system && <Link href={system.href} onClick={() => setOpen(false)}>System / Diagnostics</Link>}
         <p className="admin-user">{email}</p>
         <form action={signOutAdmin}><button type="submit" className="button button-outline button-small">Sign out</button></form>
       </div>

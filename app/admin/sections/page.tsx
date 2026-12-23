@@ -4,11 +4,12 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { mediaManageRoles, roleCanAccess } from "@/lib/admin-cms";
 import { evaluateMediaPublication, type ConsentSummary } from "@/lib/media-service";
 import { globalRoute, publicRoutes, sectionRegistry } from "@/lib/cms-sections";
+import { pageLabels } from "@/lib/admin-nav";
 import { AdminShell } from "../AdminShell";
 import { describeContent, describeLive } from "@/lib/live-content";
 import { SectionEditor, type AssetOption, type HistoryEntry } from "../SectionEditor";
 
-export const metadata = { title: "Site sections" };
+export const metadata = { title: "Pages" };
 export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ route?: string }> };
@@ -52,12 +53,12 @@ export default async function SectionsPage({ searchParams }: Props) {
       historyBySection.set(row.id, (data as { id: string; created_at: string; reason: string; actor_label: string | null; is_live: boolean; content: unknown }[]).map((entry) => ({ id: entry.id, created_at: entry.created_at, reason: entry.reason, actor: entry.actor_label, isLive: entry.is_live, summary: summarise(entry.content) })));
       return;
     }
-    // Migration 202612220005 not applied yet: fall back to the snapshot table without actors or live markers.
+    // History function not available yet: fall back to the snapshot table without actors or live markers.
     historyFallback.used = true;
     const { data: snapshots } = await supabase.from("cms_section_snapshots").select("id,created_at,reason,content").eq("section_id", row.id).order("created_at", { ascending: false }).limit(20);
     historyBySection.set(row.id, (snapshots ?? []).map((snapshot) => ({ id: snapshot.id, created_at: snapshot.created_at, reason: snapshot.reason, actor: null, isLive: false, summary: summarise(snapshot.content) })));
   }));
-  const historyNote = historyFallback.used ? "Actor names and the live marker need migration 202612220005. Restore is unavailable until it is applied." : null;
+  const historyNote = historyFallback.used ? "Earlier versions are shown without names, and bringing a version back isn’t available yet. Ask your administrator to check System / Diagnostics." : null;
   const swap = (key: string, delta: number) => {
     const index = savedKeys.indexOf(key);
     const target = index + delta;
@@ -68,11 +69,11 @@ export default async function SectionsPage({ searchParams }: Props) {
   };
 
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
-    <p className="eyebrow"><Link href="/admin">Dashboard</Link> / Content</p>
-    <h1>Site sections</h1>
-    <p>Edit each section as a draft, preview it at mobile, tablet and desktop widths, then publish. Images need verified publication consent (guardian-confirmed for children); drafts that reference unconsented images cannot be published. Every change is recorded in the audit log, and each publish stores a snapshot you can restore.</p>
-    <nav aria-label="Choose route" className="section-route-nav">
-      {[globalRoute, ...publicRoutes].map((item) => <Link key={item} href={`/admin/sections?route=${encodeURIComponent(item)}`} aria-current={item === route ? "page" : undefined} className={item === route ? "badge" : "text-link"}>{item === globalRoute ? "Header & footer" : item}</Link>)}
+    <p className="eyebrow"><Link href="/admin">Dashboard</Link> / <Link href="/admin/area/content">Pages &amp; Content</Link></p>
+    <h1>{pageLabels[route] ?? route}</h1>
+    <p>Change the text and pictures below, check them with Preview, then press Publish. Saving only stores a draft — visitors see nothing new until you publish. Pictures need recorded consent before they can go live.</p>
+    <nav aria-label="Choose a page" className="section-route-nav">
+      {[...publicRoutes, globalRoute].map((item) => <Link key={item} href={`/admin/sections?route=${encodeURIComponent(item)}`} aria-current={item === route ? "page" : undefined} className={item === route ? "badge" : "text-link"}>{pageLabels[item] ?? item}</Link>)}
     </nav>
     {!canEdit && <p className="notice">Your role can view sections but only owners, administrators and editors can change them.</p>}
     <div className="admin-media-grid">

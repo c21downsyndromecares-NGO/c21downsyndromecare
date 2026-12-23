@@ -44,8 +44,10 @@ function Field({ field, value, moduleId }: { field: AdminField; value: unknown; 
       : <><label htmlFor={id}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</label>
         {field.type === "media"
           ? <MediaField id={id} name={field.name} initial={initial} />
-          : field.type === "textarea" || field.type === "json"
-          ? <textarea id={id} name={field.name} defaultValue={initial} rows={field.type === "json" ? 8 : 5} required={field.required} maxLength={field.type === "json" ? 20000 : 20000} />
+          : field.type === "json"
+          ? <SettingPairsField id={id} name={field.name} initial={initial} />
+          : field.type === "textarea"
+          ? <textarea id={id} name={field.name} defaultValue={initial} rows={5} required={field.required} maxLength={20000} />
           : field.type === "select"
             ? <select id={id} name={field.name} defaultValue={initial} required={field.required}>{field.options?.map((option) => <option key={option} value={option}>{option.replaceAll("_", " ")}</option>)}</select>
             : <input id={id} name={field.name} type={field.type ?? "text"} defaultValue={initial} required={field.required} min={field.type === "number" ? 0 : undefined} step={field.type === "number" ? 1 : undefined} maxLength={field.type === "number" ? undefined : 500} />}
@@ -136,4 +138,31 @@ function MediaField({ id, name, initial }: { id: string; name: string; initial: 
   const [value, setValue] = useState(initial);
   return <><input id={id} name={name} value={value} onChange={(event) => setValue(event.target.value)} placeholder="Media asset ID (filled in after upload)" />
     <InlineMediaUpload idPrefix={id} onUploaded={(assetId) => setValue(assetId)} /></>;
+}
+
+type Pair = { key: string; value: string };
+
+// Flat settings are edited as name/value rows and serialised back to the same JSON object; the editor never shows JSON syntax.
+function SettingPairsField({ id, name, initial }: { id: string; name: string; initial: string }) {
+  const parsed = (() => { try { return JSON.parse(initial) as Record<string, unknown>; } catch { return {}; } })();
+  const flat = Object.values(parsed).every((value) => ["string", "number", "boolean"].includes(typeof value));
+  const [pairs, setPairs] = useState<Pair[]>(() => Object.entries(parsed).map(([key, value]) => ({ key, value: String(value) })));
+  const types = Object.fromEntries(Object.entries(parsed).map(([key, value]) => [key, typeof value]));
+  const serialise = () => JSON.stringify(Object.fromEntries(pairs.filter((pair) => pair.key.trim()).map((pair) => {
+    const type = types[pair.key];
+    const value = type === "number" && pair.value.trim() !== "" && !Number.isNaN(Number(pair.value)) ? Number(pair.value)
+      : type === "boolean" && ["true", "false"].includes(pair.value) ? pair.value === "true" : pair.value;
+    return [pair.key.trim(), value];
+  })));
+  if (!flat) return <><input type="hidden" name={name} value={initial} /><p className="help">This setting has a detailed structure and is managed by your administrator. It will be kept as it is.</p></>;
+  return <fieldset className="repeater"><legend>Setting values</legend>
+    <input type="hidden" name={name} value={serialise()} />
+    <ol>{pairs.map((pair, index) => <li className="repeater-row" key={index}><div className="repeater-fields">
+      <label htmlFor={`${id}-${index}-key`}>Name</label>
+      <input id={`${id}-${index}-key`} value={pair.key} maxLength={100} onChange={(event) => setPairs(pairs.map((item, i) => (i === index ? { ...item, key: event.target.value } : item)))} />
+      <label htmlFor={`${id}-${index}-value`}>Value</label>
+      <input id={`${id}-${index}-value`} value={pair.value} maxLength={2000} onChange={(event) => setPairs(pairs.map((item, i) => (i === index ? { ...item, value: event.target.value } : item)))} />
+    </div><div className="repeater-actions"><button type="button" className="button button-outline button-small" onClick={() => setPairs(pairs.filter((_, i) => i !== index))}>Remove</button></div></li>)}</ol>
+    <button type="button" className="button button-outline button-small" onClick={() => setPairs([...pairs, { key: "", value: "" }])}>+ Add setting</button>
+  </fieldset>;
 }
