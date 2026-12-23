@@ -1,0 +1,76 @@
+name: Supabase Contentful Import
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run only (prints the plan, writes nothing)"
+        type: boolean
+        default: true
+      export_artifact_run_id:
+        description: "Run ID of a workflow run that uploaded the 'contentful-export' artifact (optional)"
+        type: string
+        required: false
+      export_path:
+        description: "Path to a Contentful export JSON already in the checkout (used when no run ID is given)"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Download export artifact
+        if: inputs.export_artifact_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: contentful-export
+          path: ${{ runner.temp }}/contentful-export
+          run-id: ${{ inputs.export_artifact_run_id }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+
+      - name: Resolve export file
+        id: export
+        env:
+          RUN_ID: ${{ inputs.export_artifact_run_id }}
+          EXPORT_PATH: ${{ inputs.export_path }}
+          ARTIFACT_DIR: ${{ runner.temp }}/contentful-export
+        run: |
+          if [ -n "$RUN_ID" ]; then
+            file=$(find "$ARTIFACT_DIR" -type f -name 'contentful-export*.json' | head -n 1)
+          else
+            file="$EXPORT_PATH"
+          fi
+          if [ -z "$file" ] || [ ! -f "$file" ]; then
+            echo "::error::No Contentful export JSON found. Provide export_artifact_run_id or export_path."
+            exit 1
+          fi
+          echo "path=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Import into Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_STORAGE_BUCKET: ${{ secrets.SUPABASE_STORAGE_BUCKET }}
+          EXPORT_FILE: ${{ steps.export.outputs.path }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "false" ]; then
+            npx tsx scripts/import-contentful.ts "$EXPORT_FILE" --apply
+          else
+            npx tsx scripts/import-contentful.ts "$EXPORT_FILE"
+          fi
