@@ -284,3 +284,12 @@ test("consent checkbox rows keep a small box and a fully visible label at 390px"
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("light-mode footer logo is transparent and visible", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+  const logo = page.locator("footer .brand-logo-dark");
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  expect(await page.locator("footer .brand-logo-light").count()).toBe(0);
+});
