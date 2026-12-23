@@ -14,4 +14,4 @@ export function buttonClass(variant: ButtonVariant = "plain", options: { small?:
   return [base, variants[variant], options.small ? "min-h-10! px-4! py-2!" : "", options.extra ?? ""].filter(Boolean).join(" ");
 }
 
-export const buttonRowClass = "mt-[26px] flex flex-wrap gap-3 max-[380px]:*:w-full";
+export const buttonRowClass = "mt-[26px] flex flex-wrap gap-3 max-[381px]:*:w-full";

@@ -254,3 +254,19 @@ test("home shows the parity hero, six pillars and a clean volunteer empty state 
   await expect(page.getByRole("heading", { name: "Your Feedback Is Much Appreciated!" })).toBeVisible();
   await expect(page.getByRole("link", { name: "contact@c21downsyndromecare.org" }).first()).toBeVisible();
 });
+
+for (const width of [767, 768, 900, 901]) {
+  test(`menu button and drawer visibility agree at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Open menu" });
+    if (width > 900) {
+      await expect(toggle).toBeHidden();
+      await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "About" })).toBeVisible();
+    } else {
+      await toggle.click();
+      await expect(page.locator("#mobile-navigation")).toBeVisible();
+      await expect(page.locator("#mobile-navigation").getByRole("link", { name: "About" })).toBeVisible();
+    }
+  });
+}
