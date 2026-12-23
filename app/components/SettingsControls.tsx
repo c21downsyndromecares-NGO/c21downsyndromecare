@@ -12,6 +12,7 @@ import {
   type ThemeMode,
 } from "@/lib/preferences";
 import { buttonClass } from "@/lib/button-classes";
+import { floatingControl, floatingControls, preferenceOptions, privacyActions, privacyBackdrop, privacyChoice, privacyModal, privacySettingsTrigger, settingsFeedback, settingsLinks, settingsPopover } from "@/lib/page-classes";
 
 const fontScales: FontScale[] = ["100%", "112.5%", "125%"];
 const themeModes: ThemeMode[] = ["light", "dark", "system"];
@@ -41,7 +42,7 @@ function currentFontScale(): FontScale {
 }
 
 export function PrivacySettingsButton() {
-  return <button className="privacy-settings-trigger" type="button" onClick={(event) => window.dispatchEvent(new CustomEvent("c21:open-privacy", { detail: { trigger: event.currentTarget } }))}>Privacy Settings</button>;
+  return <button className={privacySettingsTrigger} type="button" onClick={(event) => window.dispatchEvent(new CustomEvent("c21:open-privacy", { detail: { trigger: event.currentTarget } }))}>Privacy Settings</button>;
 }
 
 export function SettingsControls({ tawkPropertyId, tawkWidgetId }: { tawkPropertyId?: string; tawkWidgetId?: string }) {
@@ -181,25 +182,25 @@ export function SettingsControls({ tawkPropertyId, tawkWidgetId }: { tawkPropert
   })};`;
 
   return <>
-    <div ref={controlsRef} className="floating-controls">
-      {showBackToTop && <button className="floating-control" type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}><span aria-hidden="true">↑</span></button>}
-      <button ref={settingsButton} className="floating-control" type="button" aria-label="Settings" aria-expanded={open} aria-controls="site-settings" onClick={() => setOpen((value) => !value)}><span aria-hidden="true">⚙</span></button>
+    <div ref={controlsRef} className={floatingControls}>
+      {showBackToTop && <button className={floatingControl} type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}><span aria-hidden="true">↑</span></button>}
+      <button ref={settingsButton} className={floatingControl} type="button" aria-label="Settings" aria-expanded={open} aria-controls="site-settings" onClick={() => setOpen((value) => !value)}><span aria-hidden="true">⚙</span></button>
     </div>
-    {open && <div ref={dialog} className="settings-popover" id="site-settings" role="dialog" aria-labelledby="settings-heading">
+    {open && <div ref={dialog} className={settingsPopover} id="site-settings" role="dialog" aria-labelledby="settings-heading">
       <h2 id="settings-heading">Settings</h2>
-      <fieldset><legend>Theme mode</legend><div className="preference-options">{themeModes.map((mode) => <button type="button" key={mode} aria-pressed={theme === mode} onClick={() => saveTheme(mode)}>{mode[0].toUpperCase() + mode.slice(1)}</button>)}</div></fieldset>
-      <fieldset><legend>Font size</legend><div className="preference-options">{fontScales.map((scale) => <button type="button" key={scale} aria-pressed={fontScale === scale} onClick={() => saveFontScale(scale)}>{scale}</button>)}</div></fieldset>
-      <nav className="settings-links" aria-label="Privacy and terms"><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link></nav>
-      <button className="privacy-settings-trigger" type="button" onClick={() => { privacyReturnFocus.current = settingsButton.current; setDraftSupportChat(privacy.supportChat); setOpen(false); setPrivacyOpen(true); }}>Privacy &amp; Cookie Preferences</button>
-      <p className="settings-feedback" aria-live="polite">{feedback}</p>
+      <fieldset><legend>Theme mode</legend><div className={preferenceOptions}>{themeModes.map((mode) => <button type="button" key={mode} aria-pressed={theme === mode} onClick={() => saveTheme(mode)}>{mode[0].toUpperCase() + mode.slice(1)}</button>)}</div></fieldset>
+      <fieldset><legend>Font size</legend><div className={preferenceOptions}>{fontScales.map((scale) => <button type="button" key={scale} aria-pressed={fontScale === scale} onClick={() => saveFontScale(scale)}>{scale}</button>)}</div></fieldset>
+      <nav className={settingsLinks} aria-label="Privacy and terms"><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link></nav>
+      <button className={privacySettingsTrigger} type="button" onClick={() => { privacyReturnFocus.current = settingsButton.current; setDraftSupportChat(privacy.supportChat); setOpen(false); setPrivacyOpen(true); }}>Privacy &amp; Cookie Preferences</button>
+      <p className={settingsFeedback} aria-live="polite">{feedback}</p>
     </div>}
-    {privacyOpen && <div className="privacy-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setPrivacyOpen(false); privacyReturnFocus.current?.focus(); } }}>
-      <div ref={privacyDialog} className="privacy-modal" role="dialog" aria-modal="true" aria-labelledby="privacy-heading">
+    {privacyOpen && <div className={privacyBackdrop} onMouseDown={(event) => { if (event.target === event.currentTarget) { setPrivacyOpen(false); privacyReturnFocus.current?.focus(); } }}>
+      <div ref={privacyDialog} className={privacyModal} role="dialog" aria-modal="true" aria-labelledby="privacy-heading">
         <h2 id="privacy-heading">Privacy &amp; Cookie Preferences</h2>
         <p>Essential site storage keeps your display preferences. Optional support chat is provided by Tawk.to and is not loaded unless you enable it.</p>
-        <label className="privacy-choice"><input type="checkbox" checked={draftSupportChat} onChange={(event) => setDraftSupportChat(event.target.checked)} /> Allow optional Tawk.to support chat</label>
-        <div className="privacy-modal-actions"><button type="button" className={buttonClass("outline")} onClick={() => { setPrivacyOpen(false); privacyReturnFocus.current?.focus(); }}>Cancel</button><button type="button" className={buttonClass("primary")} onClick={savePrivacyPreferences}>Save preferences</button></div>
-        <p className="settings-feedback" aria-live="polite">{feedback}</p>
+        <label className={privacyChoice}><input type="checkbox" checked={draftSupportChat} onChange={(event) => setDraftSupportChat(event.target.checked)} /> Allow optional Tawk.to support chat</label>
+        <div className={privacyActions}><button type="button" className={buttonClass("outline")} onClick={() => { setPrivacyOpen(false); privacyReturnFocus.current?.focus(); }}>Cancel</button><button type="button" className={buttonClass("primary")} onClick={savePrivacyPreferences}>Save preferences</button></div>
+        <p className={settingsFeedback} aria-live="polite">{feedback}</p>
       </div>
     </div>}
     {tawkEnabled && <>

@@ -242,7 +242,7 @@ test("dark mode logo is transparent and wordmark shares the emblem blue", async 
 test("home shows the parity hero, six pillars and a clean volunteer empty state or carousel", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Every Ability Deserves Opportunity");
-  await expect(page.locator(".focus-card")).toHaveCount(6);
+  await expect(page.getByTestId("pillar-card")).toHaveCount(6);
   const carousel = page.getByRole("group", { name: "Our volunteers" });
   if (await carousel.count()) {
     await carousel.focus();

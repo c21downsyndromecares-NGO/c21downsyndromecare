@@ -12,6 +12,8 @@ import { AdminSubscriptionCancelButton } from "../AdminSubscriptionCancel";
 import type { ConsentSummary } from "@/lib/media-service";
 import { buttonClass } from "@/lib/button-classes";
 import { eyebrow } from "@/lib/ui-classes";
+import { notice, textLink } from "@/lib/page-classes";
+import { adminHeading, adminMediaGrid, adminPagination, adminRowActions, adminSearch, adminTable, adminTableWrap } from "@/lib/admin-classes";
 
 type Props = {
   params: Promise<{ module: string }>;
@@ -57,15 +59,15 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
   const areaHref = area ? `/admin/area/${area}` : "/admin";
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
     <p className={eyebrow}><Link href="/admin">Dashboard</Link> / <Link href={areaHref}>{areaTitle}</Link></p>
-    <div className="admin-heading"><div><h1>{cmsModule.title}</h1><p>{result.ok ? `${result.count} record${result.count === 1 ? "" : "s"}` : "Records unavailable"}</p></div>
+    <div className={adminHeading}><div><h1>{cmsModule.title}</h1><p>{result.ok ? `${result.count} record${result.count === 1 ? "" : "s"}` : "Records unavailable"}</p></div>
       {writeAllowed && cmsModule.fields && <Link href={`/admin/${cmsModule.id}?create=1`} className={buttonClass("primary")}>Create new</Link>}
     </div>
-    {!result.ok && <div className="notice" role="alert"><p><strong>We couldn’t load {cmsModule.title.toLowerCase()} right now.</strong> This is usually temporary, or this part of the system hasn’t been set up yet. Nothing has been lost.</p>
+    {!result.ok && <div className={notice} role="alert"><p><strong>We couldn’t load {cmsModule.title.toLowerCase()} right now.</strong> This is usually temporary, or this part of the system hasn’t been set up yet. Nothing has been lost.</p>
       <p><Link className={buttonClass("outline", { small: true })} href={`/admin/${cmsModule.id}${query.q ? `?q=${encodeURIComponent(query.q)}` : ""}`}>Try again</Link> If it keeps happening, ask your administrator to check System / Diagnostics.</p></div>}
-    {hiddenVolunteers.length > 0 && <div className="notice" role="alert"><p><strong>{hiddenVolunteers.join(", ")} {hiddenVolunteers.length === 1 ? "is" : "are"} not showing on the website yet.</strong> The portrait is still unpublished in <Link href="/admin/media">Media &amp; Consent</Link>, so it won’t show publicly yet. Record consent and publish the image there.</p></div>}
+    {hiddenVolunteers.length > 0 && <div className={notice} role="alert"><p><strong>{hiddenVolunteers.join(", ")} {hiddenVolunteers.length === 1 ? "is" : "are"} not showing on the website yet.</strong> The portrait is still unpublished in <Link href="/admin/media">Media &amp; Consent</Link>, so it won’t show publicly yet. Record consent and publish the image there.</p></div>}
     {result.ok && cmsModule.fields && (isCreate || query.edit) && <AdminRecordEditor module={cmsModule} record={result.current} />}
     {cmsModule.id === "media" && writeAllowed && <AdminMediaUpload />}
-    <form className="admin-search" action={`/admin/${cmsModule.id}`} role="search">
+    <form className={adminSearch} action={`/admin/${cmsModule.id}`} role="search">
       <label htmlFor="admin-search">Search {cmsModule.title.toLowerCase()}</label>
       <input id="admin-search" name="q" type="search" maxLength={80} defaultValue={query.q ?? ""} />
       <button className={buttonClass("outline")} type="submit">Search</button>
@@ -73,12 +75,12 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
     </form>
     {result.ok && result.rows.length > 0
       ? cmsModule.id === "media"
-        ? <div className="admin-media-grid">{result.rows.map((row) => <AdminMediaItem key={String(row.id)} record={row} consent={consentById.get(String(row.consent_record_id)) ?? null} />)}</div>
-        : <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{cmsModule.displayColumns.map((column) => <th scope="col" key={column}>{column.replaceAll("_", " ")}</th>)}<th scope="col">Actions</th></tr></thead>
+        ? <div className={adminMediaGrid}>{result.rows.map((row) => <AdminMediaItem key={String(row.id)} record={row} consent={consentById.get(String(row.consent_record_id)) ?? null} />)}</div>
+        : <div className={adminTableWrap}><table className={adminTable}><thead><tr>{cmsModule.displayColumns.map((column) => <th scope="col" key={column}>{column.replaceAll("_", " ")}</th>)}<th scope="col">Actions</th></tr></thead>
           <tbody>{result.rows.map((row) => <tr key={String(row.id)}>{cmsModule.displayColumns.map((column) => <td key={column}>{formatCell(row[column])}</td>)}
-            <td className="admin-row-actions">
-              {cmsModule.fields && writeAllowed && <Link className="text-link" href={`/admin/${cmsModule.id}?edit=${encodeURIComponent(String(row.id))}`}>Edit</Link>}
-              {cmsModule.fields && typeof row.slug === "string" && writeAllowed && <Link className="text-link" href={`/admin/preview/${cmsModule.id}/${encodeURIComponent(row.slug)}`}>Preview</Link>}
+            <td className={adminRowActions}>
+              {cmsModule.fields && writeAllowed && <Link className={textLink} href={`/admin/${cmsModule.id}?edit=${encodeURIComponent(String(row.id))}`}>Edit</Link>}
+              {cmsModule.fields && typeof row.slug === "string" && writeAllowed && <Link className={textLink} href={`/admin/preview/${cmsModule.id}/${encodeURIComponent(row.slug)}`}>Preview</Link>}
               {cmsModule.workflowStatuses && <AdminWorkflowForm module={cmsModule} id={String(row.id)} currentStatus={String(row.status)} />}
               {cmsModule.id === "email-jobs" && <AdminEmailRetryButton id={String(row.id)} status={String(row.status)} attempts={Number(row.attempts)} maxAttempts={Number(row.max_attempts)} />}
               {cmsModule.id === "subscriptions" && ["owner", "admin", "finance"].includes(session.role) && <AdminSubscriptionCancelButton id={String(row.id)} status={String(row.status)} />}
@@ -88,7 +90,7 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
             </td>
           </tr>)}</tbody></table></div>
       : result.ok && <p className="empty-state">{query.q ? "No records match this search." : `No ${cmsModule.title.toLowerCase()} are available yet.`}</p>}
-    {result.ok && pages > 1 && <nav className="admin-pagination" aria-label="Record pages">
+    {result.ok && pages > 1 && <nav className={adminPagination} aria-label="Record pages">
       {pageNumber > 1 && <Link className={buttonClass("outline")} href={`/admin/${cmsModule.id}?page=${pageNumber - 1}${query.q ? `&q=${encodeURIComponent(query.q)}` : ""}`}>Previous</Link>}
       <span>Page {pageNumber} of {pages}</span>
       {pageNumber < pages && <Link className={buttonClass("outline")} href={`/admin/${cmsModule.id}?page=${pageNumber + 1}${query.q ? `&q=${encodeURIComponent(query.q)}` : ""}`}>Next</Link>}
