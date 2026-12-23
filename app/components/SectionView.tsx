@@ -4,6 +4,7 @@ import { VideoEmbed } from "./VideoEmbed";
 import { parseYouTubeId } from "@/lib/youtube";
 import type { SectionContent, SectionType } from "@/lib/cms-sections";
 import { buttonClass, buttonRowClass } from "@/lib/button-classes";
+import { cms } from "@/lib/layout-classes";
 
 export type SectionMedia = { url: string; alt: string; decorative: boolean; caption: string };
 
@@ -18,9 +19,9 @@ function Cta({ label, href, variant = "primary" }: { label: string; href: string
 
 function Figure({ media, sizes, ratio }: { media: SectionMedia | undefined; sizes: string; ratio: string }) {
   if (!media) return null;
-  return <figure className="section-figure" style={{ aspectRatio: ratio }}>
+  return <figure className={cms.figure} style={{ aspectRatio: ratio }}>
     <Image src={media.url} alt={media.decorative ? "" : media.alt} fill sizes={sizes} style={{ objectFit: "cover" }} unoptimized={false} />
-    {media.caption && <figcaption>{media.caption}</figcaption>}
+    {media.caption && <figcaption className={cms.figcaption}>{media.caption}</figcaption>}
   </figure>;
 }
 
@@ -31,11 +32,11 @@ export function SectionView({ type, content, media = {}, videoReachable = true }
     const fallback = video.mediaAssetId ? media[video.mediaAssetId] : undefined;
     const videoId = parseYouTubeId(video.youtubeUrl);
     if (!videoId && !fallback) return null;
-    return <section className="cms-section cms-video">{video.heading && <h2>{video.heading}</h2>}<VideoEmbed videoId={videoReachable ? videoId : null} title={video.heading || "Video"} fallback={fallback} />{video.caption && <p className="video-caption">{video.caption}</p>}</section>;
+    return <section className={cms.section}>{video.heading && <h2>{video.heading}</h2>}<VideoEmbed videoId={videoReachable ? videoId : null} title={video.heading || "Video"} fallback={fallback} />{video.caption && <p className="video-caption">{video.caption}</p>}</section>;
   }
   if (type === "hero") {
     const hero = content as SectionContent<"hero">;
-    return <section className="cms-hero">
+    return <section className={cms.hero}>
       <div>{hero.eyebrow && <p className="eyebrow">{hero.eyebrow}</p>}<h2>{hero.title}</h2><p className="lead">{hero.description}</p>
         <div className={buttonRowClass}><Cta {...hero.primaryCta} /><Cta {...hero.secondaryCta} variant="outline" /></div></div>
       <Figure media={hero.mediaAssetId ? media[hero.mediaAssetId] : undefined} sizes={heroSizes} ratio="16 / 9" />
@@ -43,12 +44,12 @@ export function SectionView({ type, content, media = {}, videoReachable = true }
   }
   if (type === "content_block") {
     const block = content as SectionContent<"content_block">;
-    return <section className="cms-section">{block.heading && <h2>{block.heading}</h2>}{block.body.split(/\n{2,}/).filter(Boolean).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</section>;
+    return <section className={cms.section}>{block.heading && <h2>{block.heading}</h2>}{block.body.split(/\n{2,}/).filter(Boolean).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</section>;
   }
   if (type === "media_gallery") {
     const gallery = content as SectionContent<"media_gallery">;
     const items = gallery.items.filter((item) => media[item.mediaAssetId]);
-    return <section className="cms-section cms-gallery">{gallery.heading && <h2>{gallery.heading}</h2>}<div className="cms-gallery-grid">{items.map((item) => <div key={item.mediaAssetId}><Figure media={{ ...media[item.mediaAssetId], caption: item.caption || media[item.mediaAssetId].caption }} sizes={gallerySizes} ratio="4 / 3" /></div>)}</div></section>;
+    return <section className={cms.section}>{gallery.heading && <h2>{gallery.heading}</h2>}<div className={cms.galleryGrid}>{items.map((item) => <div key={item.mediaAssetId}><Figure media={{ ...media[item.mediaAssetId], caption: item.caption || media[item.mediaAssetId].caption }} sizes={gallerySizes} ratio="4 / 3" /></div>)}</div></section>;
   }
   if (type === "cta") {
     const cta = content as SectionContent<"cta">;
@@ -56,12 +57,12 @@ export function SectionView({ type, content, media = {}, videoReachable = true }
   }
   if (type === "faq") {
     const faq = content as SectionContent<"faq">;
-    return <section className="cms-section">{faq.heading && <h2>{faq.heading}</h2>}<div className="faq-list">{faq.items.map((item, index) => <details key={index}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div></section>;
+    return <section className={cms.section}>{faq.heading && <h2>{faq.heading}</h2>}<div className="faq-list">{faq.items.map((item, index) => <details key={index}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div></section>;
   }
   if (type === "header_nav") {
     const nav = content as SectionContent<"header_nav">;
-    return <nav className="cms-nav-preview" aria-label="Header preview">{nav.links.map((link, index) => <span key={index}>{link.label}</span>)}{nav.ctaLabel && <strong>{nav.ctaLabel}</strong>}</nav>;
+    return <nav className={cms.navPreview} aria-label="Header preview">{nav.links.map((link, index) => <span className={cms.navLink} key={index}>{link.label}</span>)}{nav.ctaLabel && <strong className={cms.navCta}>{nav.ctaLabel}</strong>}</nav>;
   }
   const footer = content as SectionContent<"footer">;
-  return <footer className="cms-footer-preview"><p>{footer.tagline}</p><div className="cms-footer-columns">{footer.columns.map((column, index) => <div key={index}><h3>{column.heading}</h3>{column.links.map((link, linkIndex) => <span key={linkIndex}>{link.label}</span>)}</div>)}</div></footer>;
+  return <footer className={cms.footerPreview}><p>{footer.tagline}</p><div className={cms.footerColumns}>{footer.columns.map((column, index) => <div className={cms.footerColumn} key={index}><h3 className={cms.footerHeading}>{column.heading}</h3>{column.links.map((link, linkIndex) => <span key={linkIndex}>{link.label}</span>)}</div>)}</div></footer>;
 }

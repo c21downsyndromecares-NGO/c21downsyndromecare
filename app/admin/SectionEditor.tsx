@@ -10,6 +10,7 @@ import {
   publishSectionAction, reorderSectionsAction, restoreSectionAction, saveSection, type SectionActionState,
 } from "./section-actions";
 import { buttonClass } from "@/lib/button-classes";
+import { sectionEditor } from "@/lib/layout-classes";
 
 export type AssetOption = { id: string; label: string; publishable: boolean; media: SectionMedia | null };
 export type HistoryEntry = { id: string; created_at: string; reason: string; actor: string | null; isLive: boolean; summary: string };
@@ -59,7 +60,7 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
   const blockedAssets = assets.filter((asset) => !asset.publishable && mediaIds.includes(asset.id));
 
   const setField = (name: string, value: unknown) => setContent((current) => ({ ...current, [name]: value }));
-  return <article className="admin-media-card section-card" id={`section-${slot.key}`}>
+  return <article className={`admin-media-card ${sectionEditor.card}`} id={`section-${slot.key}`}>
     <h3>{slot.label}</h3>
     <details className="live-panel" open={published != null || live.source === "built-in"}>
       <summary>{live.heading}</summary>
@@ -98,16 +99,16 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
             <Status state={saveState} />
     </form>
 
-    {showPreview && <div className="section-preview" id={`${saveFormId}-preview`} aria-label="Preview of your changes">
-      <div className="section-preview-controls" role="group" aria-label="Preview width">
+    {showPreview && <div className={sectionEditor.preview} id={`${saveFormId}-preview`} aria-label="Preview of your changes">
+      <div className={sectionEditor.previewControls} role="group" aria-label="Preview width">
         {widths.map((option) => <button type="button" key={option.value} className={buttonClass("outline", { small: true })} aria-pressed={width === option.value} onClick={() => setWidth(option.value)}>{option.label}</button>)}
       </div>
-      <div className="section-preview-frame"><div className="section-preview-page" style={{ width: Math.min(width, 1280), maxWidth: "100%" }}>
+      <div className={sectionEditor.previewFrame}><div className={sectionEditor.previewPage} style={{ width: Math.min(width, 1280), maxWidth: "100%" }}>
         {validation.success ? <SectionView type={slot.type} content={content as SectionContent} media={mediaMap} /> : <p className="empty-state">Fix the highlighted fields to preview.</p>}
       </div></div>
     </div>}
     {canEdit && sectionId && <form id={publishFormId} action={publishAction}><input type="hidden" name="id" value={sectionId} /></form>}
-    <div className="section-actionbar" role="group" aria-label={`${slot.label} actions`}>
+    <div className={sectionEditor.actionBar} role="group" aria-label={`${slot.label} actions`}>
       <span className={badgeClass[state] ?? "badge"}>{state}</span>
       <button type="button" className={buttonClass("outline", { small: true })} aria-expanded={showPreview} aria-controls={`${saveFormId}-preview`} onClick={() => setShowPreview(!showPreview)}>{showPreview ? "Hide preview" : "Preview"}</button>
       {canEdit && <button className={buttonClass("primary", { small: true })} type="submit" form={saveFormId} disabled={savePending || hasErrors}>{savePending ? "Saving…" : "Save draft"}</button>}
@@ -115,9 +116,9 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
     </div>
     {blockedAssets.length > 0 && <p role="alert" className="form-status">Publishing is paused: a picture here still needs consent recorded in Media &amp; Consent.</p>}
     <Status state={publishState} />
-    {canEdit && sectionId && published != null && <form action={publishAction} className="section-actions"><input type="hidden" name="id" value={sectionId} />
+    {canEdit && sectionId && published != null && <form action={publishAction}><input type="hidden" name="id" value={sectionId} />
       <button className={buttonClass("outline", { small: true })} name="publish" value="false" disabled={publishPending}>Take offline (unpublish)</button></form>}
-    {canEdit && sectionId && <form action={orderAction} className="section-actions"><input type="hidden" name="route" value={slot.route} />
+    {canEdit && sectionId && <form action={orderAction}><input type="hidden" name="route" value={slot.route} />
       <button className={buttonClass("outline", { small: true })} name="order" value={moveUp ?? ""} disabled={!moveUp || orderPending} aria-label={`Move ${slot.label} up`}>↑ Move section up</button>
       <button className={buttonClass("outline", { small: true })} name="order" value={moveDown ?? ""} disabled={!moveDown || orderPending} aria-label={`Move ${slot.label} down`}>↓ Move section down</button>
       <Status state={orderState} /></form>}
