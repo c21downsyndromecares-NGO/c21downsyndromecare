@@ -11,6 +11,7 @@ import {
 } from "./section-actions";
 import { buttonClass } from "@/lib/button-classes";
 import { sectionEditor } from "@/lib/layout-classes";
+import { formStatus } from "@/lib/ui-classes";
 
 export type AssetOption = { id: string; label: string; publishable: boolean; media: SectionMedia | null };
 export type HistoryEntry = { id: string; created_at: string; reason: string; actor: string | null; isLive: boolean; summary: string };
@@ -28,9 +29,9 @@ const badgeClass: Record<string, string> = { Live: "badge badge-live", "Draft ch
 
 function Status({ state }: { state: SectionActionState }) {
   return <>
-    {state.error && <p role="alert" className="form-status">{state.error}</p>}
-    {state.success && <p role="status" className="form-status">{state.success}</p>}
-    {state.warning && <p role="alert" className="form-status">{state.warning}</p>}
+    {state.error && <p role="alert" className={formStatus}>{state.error}</p>}
+    {state.success && <p role="status" className={formStatus}>{state.success}</p>}
+    {state.warning && <p role="alert" className={formStatus}>{state.warning}</p>}
   </>;
 }
 
@@ -80,7 +81,7 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
               {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.label}{asset.publishable ? "" : " — consent required"}</option>)}
             </select>
             {canEdit && <InlineMediaUpload idPrefix={id} onUploaded={(assetId) => setField(name, assetId)} />}
-            {selected && !selected.publishable && <p role="alert" className="form-status">This image cannot be published until verified consent is recorded in the media library.</p>}</div>;
+            {selected && !selected.publishable && <p role="alert" className={formStatus}>This image cannot be published until verified consent is recorded in the media library.</p>}</div>;
         }
         if (typeof value === "string") {
           const long = name === "body" || name === "description" || name === "tagline";
@@ -95,7 +96,7 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
         if (value && typeof value === "object" && !Array.isArray(value) && "label" in value && "href" in value) return <ButtonFields key={name} idPrefix={id} title={fieldTitle(name)} value={value as LinkItem} canEdit={canEdit} onChange={(next) => setField(name, next)} />;
         return null;
       })}
-      {!validation.success && <p role="alert" className="form-status">{validation.error.issues[0].path.join(".") || "content"}: {validation.error.issues[0].message}</p>}
+      {!validation.success && <p role="alert" className={formStatus}>{validation.error.issues[0].path.join(".") || "content"}: {validation.error.issues[0].message}</p>}
             <Status state={saveState} />
     </form>
 
@@ -114,7 +115,7 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
       {canEdit && <button className={buttonClass("primary", { small: true })} type="submit" form={saveFormId} disabled={savePending || hasErrors}>{savePending ? "Saving…" : "Save draft"}</button>}
       {canEdit && sectionId && <button className={buttonClass("gold", { small: true })} type="submit" form={publishFormId} name="publish" value="true" disabled={publishPending || blockedAssets.length > 0 || hasErrors}>{publishPending ? "Publishing…" : "Publish"}</button>}
     </div>
-    {blockedAssets.length > 0 && <p role="alert" className="form-status">Publishing is paused: a picture here still needs consent recorded in Media &amp; Consent.</p>}
+    {blockedAssets.length > 0 && <p role="alert" className={formStatus}>Publishing is paused: a picture here still needs consent recorded in Media &amp; Consent.</p>}
     <Status state={publishState} />
     {canEdit && sectionId && published != null && <form action={publishAction}><input type="hidden" name="id" value={sectionId} />
       <button className={buttonClass("outline", { small: true })} name="publish" value="false" disabled={publishPending}>Take offline (unpublish)</button></form>}

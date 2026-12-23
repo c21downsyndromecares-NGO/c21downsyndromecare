@@ -5,6 +5,7 @@ import { pageLabels } from "@/lib/admin-nav";
 import { publicRoutes } from "@/lib/cms-sections";
 import { addItem, moveItem, removeItem, updateItem } from "@/lib/repeater";
 import { buttonClass } from "@/lib/button-classes";
+import { formStatus } from "@/lib/ui-classes";
 
 export type LinkItem = { label: string; href: string };
 export type FaqItem = { question: string; answer: string };
@@ -78,7 +79,7 @@ export function GalleryRows({ idPrefix, items, assets, onChange, canEdit, max }:
           <option value="">Choose an image…</option>
           {assets.map((option) => <option key={option.id} value={option.id}>{option.label}{option.publishable ? "" : " — consent needed"}</option>)}
         </select>
-        {asset && !asset.publishable && <p role="alert" className="form-status">This image can’t go live until consent is recorded in Media &amp; Consent.</p>}
+        {asset && !asset.publishable && <p role="alert" className={formStatus}>This image can’t go live until consent is recorded in Media &amp; Consent.</p>}
         <label htmlFor={`${idPrefix}-${index}-caption`}>Caption</label>
         <input id={`${idPrefix}-${index}-caption`} value={item.caption} maxLength={300} disabled={!canEdit} onChange={(event) => onChange(updateItem(items, index, { caption: event.target.value }))} />
       </Row>;

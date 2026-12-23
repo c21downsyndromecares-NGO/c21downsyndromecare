@@ -3,6 +3,7 @@ import { getSlotSeed, sectionRegistry } from "@/lib/cms-sections";
 import { describeLive } from "@/lib/live-content";
 import { AdminShell } from "../AdminShell";
 import { SectionEditor } from "../SectionEditor";
+import { eyebrow } from "@/lib/ui-classes";
 
 export const metadata = { title: "Admin layout check", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export default function AdminLayoutCheck() {
   const slot = sectionRegistry.find((item) => item.route === "/about" && item.key === "story")!;
   const published = { heading: "A long published heading that should wrap inside the card without creating horizontal page overflow", body: "Paragraph one of the live copy.\n\nParagraph two of the live copy with a veryveryveryveryveryveryveryveryveryveryverylongunbrokenwordtocheckwrapping." };
   return <AdminShell email="fixture@example.invalid" role="owner">
-    <p className="eyebrow">Fixture</p>
+    <p className={eyebrow}>Fixture</p>
     <h1>Pages</h1>
     <div className="admin-media-grid">
       <SectionEditor slot={slot} sectionId="6f9619ff-8b86-4d11-b42d-00c04fc964ff" draft={published} published={published} live={describeLive(slot, published)}

@@ -3,6 +3,7 @@ import { SiteFrame } from "@/components/SiteFrame";
 import { pageCopy } from "@/lib/content";
 import { listEvents, listPrograms, listResources, listStories } from "@/lib/public-content";
 import { buttonClass } from "@/lib/button-classes";
+import { eyebrow } from "@/lib/ui-classes";
 
 type Props = { searchParams: Promise<{ q?: string }> };
 export default async function SearchPage({ searchParams }: Props) {
@@ -16,5 +17,5 @@ export default async function SearchPage({ searchParams }: Props) {
     ...Object.entries(pageCopy).map(([slug, item]) => ({ title: item.title, description: item.description, category: "Information", href: `/${slug}` })),
   ];
   const matches = query ? candidates.filter((item) => `${item.title} ${item.description} ${item.category}`.toLowerCase().includes(query.toLowerCase())) : [];
-  return <SiteFrame><main id="main" className="page-main"><div className="page-heading"><p className="eyebrow">Find information</p><h1>Search C21</h1><form className="search-panel search-page-form" action="/search"><label htmlFor="search-query">Search terms</label><input id="search-query" name="q" type="search" defaultValue={query} /><button className={buttonClass("primary")}>Search</button></form></div>{query ? <><p>{matches.length} result{matches.length === 1 ? "" : "s"} for “{query}”</p><div className="card-grid">{matches.map((item) => <article className="content-card" key={item.href}><span className="badge">{item.category}</span><h2>{item.title}</h2><p>{item.description}</p><Link className="text-link" href={item.href}>Open page →</Link></article>)}</div></> : <p>Enter a word or phrase to find programmes, stories, events and information.</p>}</main></SiteFrame>;
+  return <SiteFrame><main id="main" className="page-main"><div className="page-heading"><p className={eyebrow}>Find information</p><h1>Search C21</h1><form className="search-panel search-page-form" action="/search"><label htmlFor="search-query">Search terms</label><input id="search-query" name="q" type="search" defaultValue={query} /><button className={buttonClass("primary")}>Search</button></form></div>{query ? <><p>{matches.length} result{matches.length === 1 ? "" : "s"} for “{query}”</p><div className="card-grid">{matches.map((item) => <article className="content-card" key={item.href}><span className="badge">{item.category}</span><h2>{item.title}</h2><p>{item.description}</p><Link className="text-link" href={item.href}>Open page →</Link></article>)}</div></> : <p>Enter a word or phrase to find programmes, stories, events and information.</p>}</main></SiteFrame>;
 }

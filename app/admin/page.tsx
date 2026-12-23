@@ -4,6 +4,7 @@ import { buildAdminNav } from "@/lib/admin-nav";
 import { getAdminSession } from "@/lib/admin-auth";
 import { AdminShell } from "./AdminShell";
 import { AdminLoginForm } from "./AdminLoginForm";
+import { eyebrow } from "@/lib/ui-classes";
 
 export const metadata = { title: "Administration" };
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export default async function AdminPage() {
   }
   const areas = buildAdminNav(session.role).filter((group) => group.id !== "system");
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
-    <p className="eyebrow">C21 administration</p>
+    <p className={eyebrow}>C21 administration</p>
     <h1>What would you like to do?</h1>
     <p>Pick a section. Changes are saved as drafts first, and nothing goes live until you press Publish.</p>
     <div className="admin-grid admin-areas">

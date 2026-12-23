@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { formIntro } from "@/lib/ui-classes";
 
 declare global {
   interface Window {
@@ -47,6 +48,6 @@ export function TurnstileField({ onToken }: { onToken: (token: string) => void }
       existing?.removeEventListener("load", render);
     };
   }, [id, onToken, siteKey]);
-  if (!siteKey) return <p className="form-intro">Turnstile is not configured. Submissions are unavailable until spam protection is enabled.</p>;
-  return <div className="turnstile-field"><div id={id} aria-label="Spam protection challenge" />{!ready && <span className="form-intro">Loading spam protection…</span>}</div>;
+  if (!siteKey) return <p className={formIntro}>Turnstile is not configured. Submissions are unavailable until spam protection is enabled.</p>;
+  return <div className="turnstile-field"><div id={id} aria-label="Spam protection challenge" />{!ready && <span className={formIntro}>Loading spam protection…</span>}</div>;
 }
