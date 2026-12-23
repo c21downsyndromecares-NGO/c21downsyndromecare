@@ -32,3 +32,6 @@ yarn-error.log*
 /playwright-report
 /test-results
 /.generated
+
+# Raw CMS exports must never be committed
+contentful-export*.json
