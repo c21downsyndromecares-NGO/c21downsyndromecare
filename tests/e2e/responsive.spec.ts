@@ -163,6 +163,14 @@ async function checkPublicSettingsAndFooter(page: Page, width: number) {
 
 async function checkAdminShell(page: Page, width: number) {
   await audit(page, adminFixtureRoute);
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  await expect(settings, "settings gear is available in admin").toBeVisible();
+  await settings.click();
+  await page.getByRole("button", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Light" }).click();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => window.scrollTo(0, 500));
   const nav = page.locator("#admin-nav-panel");
   if (width > 1023) {
     await expect(nav, "sidebar visible on desktop").toBeVisible();
@@ -283,4 +291,13 @@ test("consent checkbox rows keep a small box and a fully visible label at 390px"
     expect(label!.x + label!.width).toBeLessThanOrEqual(390);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("light-mode footer logo is transparent and visible", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+  const logo = page.locator("footer .brand-logo-dark");
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  expect(await page.locator("footer .brand-logo-light").count()).toBe(0);
 });
