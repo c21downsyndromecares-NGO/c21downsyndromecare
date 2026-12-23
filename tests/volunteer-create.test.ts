@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getAdminModule } from "../app/lib/admin-cms";
-import { describeDatabaseError, validateAdminRecord } from "../app/lib/admin-validation";
+import { validateAdminRecord } from "../app/lib/admin-validation";
 
 const volunteers = getAdminModule("volunteer-profiles")!;
 function form(values: Record<string, string>) {
@@ -41,12 +41,3 @@ test("rejects publishing without documented consent", () => {
   assert.ok(validateAdminRecord(volunteers, form({ ...base, published: "on", consent_confirmed: "on" })).ok);
 });
 
-test("maps constraint names to plain English", () => {
-  for (const name of ["volunteer_profiles_has_image", "volunteer_profiles_publish_requires_consent", "volunteer_profiles_image_url_check", "volunteer_profiles_external_id_key"]) {
-    const message = describeDatabaseError({ message: `new row violates check constraint "${name}"` });
-    assert.doesNotMatch(message, /volunteer_profiles|constraint/);
-  }
-  assert.match(describeDatabaseError({ message: 'violates check constraint "volunteer_profiles_has_image"' }), /photo/i);
-  assert.match(describeDatabaseError({ code: "42501", message: "x" }), /role/);
-  assert.match(describeDatabaseError(null), /not saved/);
-});

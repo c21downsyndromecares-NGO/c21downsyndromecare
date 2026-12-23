@@ -113,22 +113,3 @@ export function validateAdminRecord(cmsModule: AdminModule, formData: FormData):
   }
   return { ok: true, values };
 }
-
-const databaseMessages: Record<string, string> = {
-  volunteer_profiles_has_image: "Add a photo before saving: upload one or enter a valid image URL.",
-  volunteer_profiles_image_url_check: "The photo URL is not valid. Use a https://*.supabase.co image URL or a /path on this site.",
-  volunteer_profiles_publish_requires_consent: "Confirm documented consent before showing this volunteer in the public carousel.",
-  volunteer_profiles_external_id_key: "A volunteer with this import ID already exists.",
-  volunteer_profiles_name_check: "Name must be between 1 and 120 characters.",
-  volunteer_profiles_role_check: "Role must be between 1 and 120 characters.",
-  volunteer_profiles_sort_order_check: "Display order must be 0 or higher.",
-};
-
-// Turns a Postgres/PostgREST error into plain English without exposing SQL details.
-export function describeDatabaseError(error: { message?: string; details?: string | null; code?: string } | null | undefined): string {
-  const text = `${error?.message ?? ""} ${error?.details ?? ""}`;
-  for (const [name, message] of Object.entries(databaseMessages)) if (text.includes(name)) return message;
-  if (error?.code === "42501" || /row-level security/i.test(text)) return "Your role is not allowed to save this record.";
-  if (error?.code === "23505") return "A record with these details already exists.";
-  return "The record was not saved. Check the entry and your role, then try again.";
-}

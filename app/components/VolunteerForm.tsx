@@ -1,5 +1,6 @@
 "use client";
 
+import { postJson } from "../lib/action-result";
 import { useState, type FormEvent } from "react";
 import { TurnstileField } from "./TurnstileField";
 
@@ -23,19 +24,10 @@ export function VolunteerForm() {
     setBusy(true);
     setMessage("");
     try {
-      const response = await fetch("/api/forms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "volunteer", name: text("name"), email: text("email"), message: body, consent: data.get("accuracy") === "true", turnstileToken }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "We could not send your application.");
+      const result = await postJson("/api/forms", { kind: "volunteer", name: text("name"), email: text("email"), message: body, consent: data.get("accuracy") === "true", turnstileToken }, "We could not send your application.");
+      if (!result.ok) { setMessage(result.error); return; }
       if (data.get("newsletter") === "true") {
-        await fetch("/api/newsletter", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: text("email"), consent: true, website: "" }),
-        }).catch(() => undefined);
+        await postJson("/api/newsletter", { email: text("email"), consent: true, website: "" }, "");
       }
       form.reset();
       setMessage("Thank you. Your volunteer application has been received.");

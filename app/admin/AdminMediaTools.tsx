@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { FormErrorBanner } from "../components/FormErrorBanner";
+import { networkMessage } from "../lib/action-result";
 import { CompressionPill, useImageCompression } from "./useImageCompression";
 import { evaluateMediaPublication, type ConsentSummary } from "@/lib/media-service";
 import {
@@ -21,10 +23,12 @@ function Status({ state }: { state: MediaActionState }) {
 export function AdminMediaUpload() {
   const [state, rawAction, pending] = useActionState(uploadMedia, initialState);
   const { status, prepare } = useImageCompression("editorial");
+  const [localError, setLocalError] = useState("");
   const action = async (data: FormData) => {
+    setLocalError("");
     const file = data.get("file");
     if (file instanceof File) { const ready = await prepare(file); if (!ready) return; data.set("file", ready); }
-    rawAction(data);
+    try { await rawAction(data); } catch { setLocalError(networkMessage); }
   };
   return <form action={action} className="form-card admin-record-form">
     <h2>Upload an image</h2>
@@ -34,7 +38,8 @@ export function AdminMediaUpload() {
     <label htmlFor="media-caption">Caption</label><input id="media-caption" name="caption" maxLength={500} />
     <label className="checkbox-row"><input type="checkbox" name="decorative" /> Decorative image (no informative alt text)</label>
     <button className="button button-primary" type="submit" disabled={pending}>{pending ? "Uploading…" : "Upload privately"}</button>
-    <CompressionPill status={status} />
+    {status?.error ? <FormErrorBanner error={status.text} /> : <CompressionPill status={status} />}
+    <FormErrorBanner error={localError} />
     <Status state={state} />
   </form>;
 }
@@ -44,10 +49,12 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
   const [publishState, publishAction, publishPending] = useActionState(setMediaPublished, initialState);
   const [replaceState, rawReplaceAction, replacePending] = useActionState(replaceMediaFile, initialState);
   const { status: replaceStatus, prepare: prepareReplace } = useImageCompression("editorial");
+  const [localReplaceError, setLocalReplaceError] = useState("");
   const replaceAction = async (data: FormData) => {
+    setLocalReplaceError("");
     const file = data.get("file");
     if (file instanceof File) { const ready = await prepareReplace(file); if (!ready) return; data.set("file", ready); }
-    rawReplaceAction(data);
+    try { await rawReplaceAction(data); } catch { setLocalReplaceError(networkMessage); }
   };
   const [archiveState, archiveAction, archivePending] = useActionState(setMediaArchivedState, initialState);
   const [deleteState, deleteAction, deletePending] = useActionState(deleteMediaAsset, initialState);
@@ -90,7 +97,8 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
       <input type="hidden" name="id" value={id} />
       <p className="form-status">Replacing returns the image to private; consent must be re-verified before publishing. The old file is deleted from storage.</p>
       <button type="submit" className="button button-outline" disabled={replacePending}>{replacePending ? "Replacing…" : "Replace file"}</button>
-      <CompressionPill status={replaceStatus} />
+      {replaceStatus?.error ? <FormErrorBanner error={replaceStatus.text} /> : <CompressionPill status={replaceStatus} />}
+      <FormErrorBanner error={localReplaceError} />
       <Status state={replaceState} />
     </form>
 

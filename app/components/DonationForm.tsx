@@ -1,5 +1,6 @@
 "use client";
 
+import { postJson } from "../lib/action-result";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { TurnstileField } from "./TurnstileField";
@@ -29,13 +30,9 @@ export function DonationForm({ tiers, plans }: { tiers: DonationTier[]; plans: D
     }
     setBusy(true); setNotice("");
     try {
-      const response = await fetch("/api/donations/initialize", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: effectiveAmount, frequency, planId: frequency === "monthly" ? planId : undefined, anonymous, email: new FormData(event.currentTarget).get("email"), turnstileToken }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Donation checkout is not available.");
-      window.location.assign(body.authorizationUrl);
+      const result = await postJson<{ authorizationUrl?: string }>("/api/donations/initialize", { amount: effectiveAmount, frequency, planId: frequency === "monthly" ? planId : undefined, anonymous, email: new FormData(event.currentTarget).get("email"), turnstileToken }, "Donation checkout is not available.");
+      if (!result.ok || !result.data?.authorizationUrl) { setNotice(result.ok ? "Donation checkout is not available right now." : result.error); return; }
+      window.location.assign(result.data.authorizationUrl);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Donation checkout is not available.");
     } finally {

@@ -4,7 +4,8 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getAdminModule, roleCanAccess } from "@/lib/admin-cms";
-import { describeDatabaseError, validateAdminRecord } from "@/lib/admin-validation";
+import { validateAdminRecord } from "@/lib/admin-validation";
+import { formatDatabaseError } from "@/lib/action-result";
 import { getAdminSession } from "@/lib/admin-auth";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendApplicationConfirmation, sendDonationReceipt } from "@/lib/email";
@@ -60,7 +61,7 @@ export async function saveAdminRecord(_previous: AdminAuthState, formData: FormD
   const { error } = recordId
     ? await query.update(writeValues).eq("id", recordId)
     : await query.insert(writeValues);
-  if (error) return fail(describeDatabaseError(error));
+  if (error) return fail(formatDatabaseError(error));
   revalidatePath("/admin");
   revalidatePath(`/admin/${cmsModule.id}`);
   revalidatePath("/");

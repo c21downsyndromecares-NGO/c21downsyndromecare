@@ -1,0 +1,7 @@
+"use client";
+
+export default function RouteError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  return <main id="main" className="section container"><h1>Something went wrong</h1>
+    <p>We couldn’t load this page. Your information has not been lost. Please try again.</p>
+    <button type="button" className="button button-primary" onClick={reset}>Try again</button></main>;
+}
