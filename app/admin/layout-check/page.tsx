@@ -4,6 +4,7 @@ import { describeLive } from "@/lib/live-content";
 import { AdminShell } from "../AdminShell";
 import { SectionEditor } from "../SectionEditor";
 import { eyebrow } from "@/lib/ui-classes";
+import { adminMediaGrid } from "@/lib/admin-classes";
 
 export const metadata = { title: "Admin layout check", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export default function AdminLayoutCheck() {
   return <AdminShell email="fixture@example.invalid" role="owner">
     <p className={eyebrow}>Fixture</p>
     <h1>Pages</h1>
-    <div className="admin-media-grid">
+    <div className={adminMediaGrid}>
       <SectionEditor slot={slot} sectionId="6f9619ff-8b86-4d11-b42d-00c04fc964ff" draft={published} published={published} live={describeLive(slot, published)}
         history={[{ id: "7f9619ff-8b86-4d11-b42d-00c04fc964ff", created_at: "2026-12-22T10:00:00Z", reason: "publish", actor: "editor", isLive: true, summary: "Heading: A long published heading" }, { id: "8f9619ff-8b86-4d11-b42d-00c04fc964ff", created_at: "2026-12-20T09:30:00Z", reason: "publish", actor: "owner", isLive: false, summary: "Heading: Earlier version" }]}
         historyNote={null} assets={[]} canEdit moveUp={null} moveDown={null} />

@@ -4,6 +4,7 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { buildAdminNav } from "@/lib/admin-nav";
 import { AdminShell } from "../../AdminShell";
 import { eyebrow } from "@/lib/ui-classes";
+import { adminGrid, adminStatus, adminTile } from "@/lib/admin-classes";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +19,10 @@ export default async function AdminAreaPage({ params }: { params: Promise<{ area
     <h1>{area.title}</h1>
     <p>{area.description}</p>
     {area.items.length > 0 && <section aria-labelledby="area-pages"><h2 id="area-pages">Choose a page to edit</h2>
-      <div className="admin-grid">{area.items.map((item) => <Link className="admin-tile" href={item.href} key={item.href}>{item.label} <span aria-hidden="true">→</span></Link>)}</div></section>}
+      <div className={adminGrid}>{area.items.map((item) => <Link className={adminTile} href={item.href} key={item.href}>{item.label} <span aria-hidden="true">→</span></Link>)}</div></section>}
     {area.records.length > 0 && <section aria-labelledby="area-records"><h2 id="area-records">{area.id === "content" ? "Manage records" : "Open"}</h2>
-      <div className="admin-grid">{area.records.map((item) => <Link className="admin-tile" href={item.href} key={item.href}>{item.label} <span aria-hidden="true">→</span></Link>)}</div></section>}
-    {area.id === "system" && <details className="admin-status"><summary>Database setup (administrators only)</summary>
+      <div className={adminGrid}>{area.records.map((item) => <Link className={adminTile} href={item.href} key={item.href}>{item.label} <span aria-hidden="true">→</span></Link>)}</div></section>}
+    {area.id === "system" && <details className={adminStatus}><summary>Database setup (administrators only)</summary>
       <p>The newer editing features need the latest database updates to be applied to the C21 project, and the administrator role to be set up by a project owner. Revision history and restore depend on the same updates. This workspace cannot confirm the live database state.</p>
       <p>If a page shows “could not be loaded”, ask your administrator to check this.</p></details>}
   </AdminShell>;

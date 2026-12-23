@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = (path: string) => readFileSync(path, "utf8");
-const css = read("app/globals.css");
 
 test("settings popover closes on outside pointer/mouse down and Escape", () => {
   const source = read("app/components/SettingsControls.tsx");
@@ -30,7 +29,7 @@ test("dark mode uses a transparent logo with no white card, including the footer
 });
 
 test("floating dock sits above the Netlify badge", () => {
-  const match = css.match(/\.floating-controls \{[^}]*bottom: (\d+)px/);
+  const match = read("app/lib/page-classes.ts").match(/floatingControls = "[^"]*bottom-\[(\d+)px\]/);
   assert.ok(match && Number(match[1]) >= 64);
 });
 

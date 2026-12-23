@@ -9,6 +9,7 @@ import { uploadMedia } from "./media-actions";
 import { CompressionPill, useImageCompression } from "./useImageCompression";
 import { buttonClass } from "@/lib/button-classes";
 import { checkboxRow, formStatus } from "@/lib/ui-classes";
+import { inlineUpload } from "@/lib/admin-classes";
 
 // Not a <form>: it is embedded inside other admin forms. accept + capture-free input lets phones choose camera or gallery.
 export function InlineMediaUpload({ onUploaded, idPrefix, kind = "editorial" }: { onUploaded: (id: string, label: string) => void; idPrefix: string; kind?: CompressionKind }) {
@@ -39,7 +40,7 @@ export function InlineMediaUpload({ onUploaded, idPrefix, kind = "editorial" }: 
     });
   };
 
-  return <fieldset className="inline-upload" data-pending={file ? "true" : "false"}><legend>Upload from this device</legend>
+  return <fieldset className={inlineUpload} data-pending={file ? "true" : "false"}><legend>Upload from this device</legend>
     <label htmlFor={`${idPrefix}-file`}>Image file (JPEG, PNG or WebP — large photos are shrunk automatically)</label>
     <input id={`${idPrefix}-file`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const chosen = event.target.files?.[0] ?? null; setFile(chosen); setMessage(null); }} />
     <label htmlFor={`${idPrefix}-alt`}>Alternative text</label>

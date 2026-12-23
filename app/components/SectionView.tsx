@@ -6,6 +6,7 @@ import type { SectionContent, SectionType } from "@/lib/cms-sections";
 import { buttonClass, buttonRowClass } from "@/lib/button-classes";
 import { cms } from "@/lib/layout-classes";
 import { eyebrow, lead } from "@/lib/ui-classes";
+import { donateBanner, faqList, videoCaption } from "@/lib/page-classes";
 
 export type SectionMedia = { url: string; alt: string; decorative: boolean; caption: string };
 
@@ -33,7 +34,7 @@ export function SectionView({ type, content, media = {}, videoReachable = true }
     const fallback = video.mediaAssetId ? media[video.mediaAssetId] : undefined;
     const videoId = parseYouTubeId(video.youtubeUrl);
     if (!videoId && !fallback) return null;
-    return <section className={cms.section}>{video.heading && <h2>{video.heading}</h2>}<VideoEmbed videoId={videoReachable ? videoId : null} title={video.heading || "Video"} fallback={fallback} />{video.caption && <p className="video-caption">{video.caption}</p>}</section>;
+    return <section className={cms.section}>{video.heading && <h2>{video.heading}</h2>}<VideoEmbed videoId={videoReachable ? videoId : null} title={video.heading || "Video"} fallback={fallback} />{video.caption && <p className={videoCaption}>{video.caption}</p>}</section>;
   }
   if (type === "hero") {
     const hero = content as SectionContent<"hero">;
@@ -54,11 +55,11 @@ export function SectionView({ type, content, media = {}, videoReachable = true }
   }
   if (type === "cta") {
     const cta = content as SectionContent<"cta">;
-    return <section className="donate-banner"><div>{cta.heading && <h2>{cta.heading}</h2>}{cta.body && <p>{cta.body}</p>}</div><Cta label={cta.buttonLabel} href={cta.buttonHref} variant="gold" /></section>;
+    return <section className={donateBanner}><div>{cta.heading && <h2>{cta.heading}</h2>}{cta.body && <p>{cta.body}</p>}</div><Cta label={cta.buttonLabel} href={cta.buttonHref} variant="gold" /></section>;
   }
   if (type === "faq") {
     const faq = content as SectionContent<"faq">;
-    return <section className={cms.section}>{faq.heading && <h2>{faq.heading}</h2>}<div className="faq-list">{faq.items.map((item, index) => <details key={index}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div></section>;
+    return <section className={cms.section}>{faq.heading && <h2>{faq.heading}</h2>}<div className={faqList}>{faq.items.map((item, index) => <details key={index}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div></section>;
   }
   if (type === "header_nav") {
     const nav = content as SectionContent<"header_nav">;

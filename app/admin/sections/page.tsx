@@ -10,6 +10,8 @@ import { describeContent, describeLive } from "@/lib/live-content";
 import { SectionEditor, type AssetOption, type HistoryEntry } from "../SectionEditor";
 import { sectionEditor } from "@/lib/layout-classes";
 import { eyebrow } from "@/lib/ui-classes";
+import { notice } from "@/lib/page-classes";
+import { adminMediaGrid } from "@/lib/admin-classes";
 
 export const metadata = { title: "Pages" };
 export const dynamic = "force-dynamic";
@@ -77,8 +79,8 @@ export default async function SectionsPage({ searchParams }: Props) {
     <nav aria-label="Choose a page" className={sectionEditor.routeNav}>
       {[...publicRoutes, globalRoute].map((item) => <Link key={item} href={`/admin/sections?route=${encodeURIComponent(item)}`} aria-current={item === route ? "page" : undefined} className={item === route ? "badge" : "text-link"}>{pageLabels[item] ?? item}</Link>)}
     </nav>
-    {!canEdit && <p className="notice">Your role can view sections but only owners, administrators and editors can change them.</p>}
-    <div className="admin-media-grid">
+    {!canEdit && <p className={notice}>Your role can view sections but only owners, administrators and editors can change them.</p>}
+    <div className={adminMediaGrid}>
       {slots.map((slot) => {
         const row = draftByKey.get(`${slot.route}|${slot.key}`);
         return <SectionEditor key={`${slot.route}|${slot.key}`} slot={slot} sectionId={row?.id ?? null} draft={row?.content ?? null}

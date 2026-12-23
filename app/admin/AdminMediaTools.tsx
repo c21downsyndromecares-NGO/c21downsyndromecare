@@ -10,15 +10,16 @@ import {
   type MediaActionState,
 } from "./media-actions";
 import { buttonClass } from "@/lib/button-classes";
-import { checkboxRow, formCard, formStatus } from "@/lib/ui-classes";
+import { checkboxRow, formCard, formStatus, formStatusError } from "@/lib/ui-classes";
+import { adminMediaCard, adminMediaPublish, adminRecordForm } from "@/lib/admin-classes";
 
 const initialState: MediaActionState = {};
 
 function Status({ state }: { state: MediaActionState }) {
   return <>
-    {state.error && <p role="alert" className={formStatus}>{state.error}</p>}
+    {state.error && <p role="alert" className={formStatusError}>{state.error}</p>}
     {state.success && <p role="status" className={formStatus}>{state.success}</p>}
-    {state.warning && <p role="alert" className={formStatus}>{state.warning}</p>}
+    {state.warning && <p role="alert" className={formStatusError}>{state.warning}</p>}
   </>;
 }
 
@@ -32,7 +33,7 @@ export function AdminMediaUpload() {
     if (file instanceof File) { const ready = await prepare(file); if (!ready) return; data.set("file", ready); }
     try { await rawAction(data); } catch { setLocalError(networkMessage); }
   };
-  return <form action={action} className={`${formCard} admin-record-form`}>
+  return <form action={action} className={`${formCard} ${adminRecordForm}`}>
     <h2>Upload an image</h2>
     <p>JPEG, PNG or WebP; large photos are shrunk to under 5 MB automatically. Uploads are private until consent is checked and an authorised editor publishes them.</p>
     <label htmlFor="media-file">Image file</label><input id="media-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
@@ -70,10 +71,10 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
   }, consent);
   const publishBlocked = !published && !check.ok;
 
-  return <article className="admin-media-card">
+  return <article className={adminMediaCard}>
     <h3>{String(record.storage_path ?? "Uploaded image")}</h3>
     <p>{String(record.mime_type)} · {archived ? "Archived" : published ? "Published" : "Private"}</p>
-    <form action={metadataAction} className="admin-record-form">
+    <form action={metadataAction} className={adminRecordForm}>
       <input type="hidden" name="id" value={id} />
       <label htmlFor={`alt-${id}`}>Alternative text</label><input id={`alt-${id}`} name="alt_text" defaultValue={String(record.alt_text ?? "")} maxLength={300} />
       <label htmlFor={`caption-${id}`}>Caption</label><input id={`caption-${id}`} name="caption" defaultValue={String(record.caption ?? "")} maxLength={500} />
@@ -83,7 +84,7 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
       <Status state={metadataState} />
     </form>
 
-    <form action={publishAction} className="admin-media-publish">
+    <form action={publishAction} className={adminMediaPublish}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="published" value={published ? "false" : "true"} />
       <button type="submit" className={published ? buttonClass("outline") : buttonClass("primary")} disabled={publishPending || publishBlocked} aria-describedby={publishBlocked ? `publish-blocked-${id}` : undefined}>
@@ -93,7 +94,7 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
       <Status state={publishState} />
     </form>
 
-    <form action={replaceAction} className="admin-record-form admin-media-publish">
+    <form action={replaceAction} className={`${adminRecordForm} ${adminMediaPublish}`}>
       <label htmlFor={`replace-${id}`}>Replace image file</label>
       <input id={`replace-${id}`} name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
       <input type="hidden" name="id" value={id} />
@@ -104,14 +105,14 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
       <Status state={replaceState} />
     </form>
 
-    <form action={archiveAction} className="admin-media-publish">
+    <form action={archiveAction} className={adminMediaPublish}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="archived" value={archived ? "false" : "true"} />
       <button type="submit" className={buttonClass("outline")} disabled={archivePending}>{archivePending ? "Updating…" : archived ? "Restore (stays private)" : "Archive"}</button>
       <Status state={archiveState} />
     </form>
 
-    <form action={deleteAction} className="admin-media-publish">
+    <form action={deleteAction} className={adminMediaPublish}>
       <input type="hidden" name="id" value={id} />
       <label className={checkboxRow}><input type="checkbox" name="confirm" required /> Permanently delete this unused, unpublished image</label>
       <button type="submit" className={buttonClass("outline")} disabled={deletePending || published}>{deletePending ? "Deleting…" : "Delete permanently"}</button>

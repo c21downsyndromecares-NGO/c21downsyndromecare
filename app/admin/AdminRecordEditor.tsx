@@ -10,7 +10,8 @@ import type { CompressionKind } from "../lib/image-compression";
 import type { AdminField, AdminModule } from "@/lib/admin-cms";
 import { archiveAdminRecord, deleteAdminRecord, moveAdminRecord, retryEmailJob, saveAdminRecord, updateAdminWorkflow, type AdminAuthState } from "./actions";
 import { buttonClass, buttonRowClass } from "@/lib/button-classes";
-import { checkboxRow, formCard, formStatus } from "@/lib/ui-classes";
+import { checkboxRow, formCard, formStatus, formStatusError } from "@/lib/ui-classes";
+import { adminField, adminMoveForm, adminRecordForm, adminWorkflowForm, repeater, repeaterActions, repeaterFields, repeaterRow } from "@/lib/admin-classes";
 
 const initialState: AdminAuthState = {};
 
@@ -44,7 +45,7 @@ function Field({ field, value, moduleId }: { field: AdminField; value: unknown; 
   if (value == null && field.name === "availability") initial = "enquiries_open";
   if (value == null && field.name === "enabled") initial = "true";
   if (value == null && field.name === "consent_required") initial = "true";
-  return <div className="admin-field">
+  return <div className={adminField}>
     {isCheckbox
       ? <label className={checkboxRow}><input type="checkbox" name={field.name} defaultChecked={value == null ? initial === "true" : Boolean(value)} />{field.label}</label>
       : <><label htmlFor={id}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</label>
@@ -75,7 +76,7 @@ export function AdminRecordEditor({ module, record }: { module: AdminModule; rec
   };
   // After a failed save, remount with the submitted values so React's form reset does not wipe the editor's input.
   const kept = state.ok === false ? state.fields : undefined;
-  return <form key={state.ok === false ? `retry-${state.attempt}` : "form"} action={action} onSubmit={checkBeforeSave} className={`${formCard} admin-record-form`}>
+  return <form key={state.ok === false ? `retry-${state.attempt}` : "form"} action={action} onSubmit={checkBeforeSave} className={`${formCard} ${adminRecordForm}`}>
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={typeof record?.id === "string" ? record.id : ""} />
     <h2>{record ? `Edit ${module.title.toLowerCase()}` : `Create ${module.title.toLowerCase()}`}</h2>
@@ -100,20 +101,20 @@ export function AdminArchiveButton({ module, id }: { module: AdminModule; id: st
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={id} />
     <button type="submit" className={buttonClass("outline")} disabled={pending}>{pending ? "Archiving…" : "Archive"}</button>
-    {state.error && <span role="alert" className={formStatus}>{state.error}</span>}
+    {state.error && <span role="alert" className={formStatusError}>{state.error}</span>}
     {state.success && <span role="status" className={formStatus}>{state.success}</span>}
   </form>;
 }
 
 export function AdminWorkflowForm({ module, id, currentStatus }: { module: AdminModule; id: string; currentStatus: string }) {
   const [state, action, pending] = useActionState(updateAdminWorkflow, initialState);
-  return <form action={action} className="admin-workflow-form">
+  return <form action={action} className={adminWorkflowForm}>
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={id} />
     <label className="visually-hidden" htmlFor={`workflow-${id}`}>Review status</label>
     <select id={`workflow-${id}`} name="status" defaultValue={currentStatus}>{module.workflowStatuses?.map((status) => <option key={status} value={status}>{status}</option>)}</select>
     <button className={buttonClass("primary", { extra: "min-h-9! px-3! py-[7px]!" })} type="submit" disabled={pending}>{pending ? "Saving…" : "Update"}</button>
-    {state.error && <span role="alert">{state.error}</span>}
+    {state.error && <span role="alert" className={formStatusError}>{state.error}</span>}
     {state.success && <span role="status">{state.success}</span>}
   </form>;
 }
@@ -126,7 +127,7 @@ export function AdminEmailRetryButton({ id, status, attempts, maxAttempts }: { i
     <button type="submit" className={buttonClass("outline")} disabled={!available || pending}>
       {pending ? "Retrying…" : "Retry"}
     </button>
-    {state.error && <span role="alert" className={formStatus}>{state.error}</span>}
+    {state.error && <span role="alert" className={formStatusError}>{state.error}</span>}
     {state.success && <span role="status" className={formStatus}>{state.success}</span>}
   </form>;
 }
@@ -137,19 +138,19 @@ export function AdminDeleteButton({ module, id }: { module: AdminModule; id: str
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={id} />
     <button type="submit" className={buttonClass("outline")} disabled={pending}>{pending ? "Deleting…" : "Delete"}</button>
-    {state.error && <span role="alert" className={formStatus}>{state.error}</span>}
+    {state.error && <span role="alert" className={formStatusError}>{state.error}</span>}
     {state.success && <span role="status" className={formStatus}>{state.success}</span>}
   </form>;
 }
 
 export function AdminMoveButtons({ module, id, name }: { module: AdminModule; id: string; name: string }) {
   const [state, action, pending] = useActionState(moveAdminRecord, initialState);
-  return <form action={action} className="admin-move-form">
+  return <form action={action} className={adminMoveForm}>
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={id} />
     <button type="submit" name="direction" value="up" className={buttonClass("outline")} disabled={pending} aria-label={`Move ${name} up`}>Up</button>
     <button type="submit" name="direction" value="down" className={buttonClass("outline")} disabled={pending} aria-label={`Move ${name} down`}>Down</button>
-    {state.error && <span role="alert" className={formStatus}>{state.error}</span>}
+    {state.error && <span role="alert" className={formStatusError}>{state.error}</span>}
   </form>;
 }
 
@@ -174,14 +175,14 @@ function SettingPairsField({ id, name, initial }: { id: string; name: string; in
     return [pair.key.trim(), value];
   })));
   if (!flat) return <><input type="hidden" name={name} value={initial} /><p className="help">This setting has a detailed structure and is managed by your administrator. It will be kept as it is.</p></>;
-  return <fieldset className="repeater"><legend>Setting values</legend>
+  return <fieldset className={repeater}><legend>Setting values</legend>
     <input type="hidden" name={name} value={serialise()} />
-    <ol>{pairs.map((pair, index) => <li className="repeater-row" key={index}><div className="repeater-fields">
+    <ol>{pairs.map((pair, index) => <li className={repeaterRow} key={index}><div className={repeaterFields}>
       <label htmlFor={`${id}-${index}-key`}>Name</label>
       <input id={`${id}-${index}-key`} value={pair.key} maxLength={100} onChange={(event) => setPairs(pairs.map((item, i) => (i === index ? { ...item, key: event.target.value } : item)))} />
       <label htmlFor={`${id}-${index}-value`}>Value</label>
       <input id={`${id}-${index}-value`} value={pair.value} maxLength={2000} onChange={(event) => setPairs(pairs.map((item, i) => (i === index ? { ...item, value: event.target.value } : item)))} />
-    </div><div className="repeater-actions"><button type="button" className={buttonClass("outline", { small: true })} onClick={() => setPairs(pairs.filter((_, i) => i !== index))}>Remove</button></div></li>)}</ol>
+    </div><div className={repeaterActions}><button type="button" className={buttonClass("outline", { small: true })} onClick={() => setPairs(pairs.filter((_, i) => i !== index))}>Remove</button></div></li>)}</ol>
     <button type="button" className={buttonClass("outline", { small: true })} onClick={() => setPairs([...pairs, { key: "", value: "" }])}>+ Add setting</button>
   </fieldset>;
 }
