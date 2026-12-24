@@ -35,6 +35,10 @@ export type FlowDeps = {
   enabledCurrencies: readonly DonationCurrency[];
   enabledChannels?: readonly DonationChannel[];
   enabledBankChannels?: readonly BankChannel[];
+  // Default false: `channels` is omitted so Paystack uses the merchant's active channels.
+  restrictChannels?: boolean;
+  // Only an explicit false blocks monthly gifts (the service passes PAYSTACK_RECURRING_ENABLED).
+  recurringEnabled?: boolean;
 };
 
 export type StartInput = {
@@ -61,8 +65,9 @@ export async function resolveMonthlyPlan(deps: Pick<FlowDeps, "paystack" | "find
 export async function startDonation(input: StartInput, deps: FlowDeps): Promise<StartResult> {
   if (!isCurrency(input.currency) || !deps.enabledCurrencies.includes(input.currency)) return { ok: false, status: 400, error: "That currency is not enabled for donations." };
   if (!amountIsValid(input.currency, input.amount)) return { ok: false, status: 400, error: "Enter a whole donation amount within the allowed range for the selected currency." };
+  if (input.frequency === "monthly" && deps.recurringEnabled === false) return { ok: false, status: 400, error: "Monthly giving is not available yet. Please give a one-time gift." };
   const amountMinor = toMinorUnits(input.amount);
-  const channel = effectiveChannel(input.frequency, input.channel, deps.enabledChannels, input.currency);
+  const channel = effectiveChannel(input.frequency, input.channel, deps.restrictChannels ? deps.enabledChannels : ["card"], input.currency);
   const channels = channelsFor(input.frequency, input.channel, deps.enabledChannels, deps.enabledBankChannels, input.currency);
   let plan: PlanRow | null = null;
   if (input.frequency === "monthly") {
@@ -80,14 +85,13 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
     logLedgerFailure("prepare_donation_intent", failure);
     return { ok: false, status: 503, error: ledgerDonorMessages[failure.kind] };
   }
-  // A one-time card-only request omits `channels` so Paystack uses the merchant's default channels.
-  // Monthly gifts always send ["card"]: subscriptions need a reusable card authorisation.
+  // `channels` is only sent when PAYSTACK_RESTRICT_CHANNELS=true; otherwise Paystack uses the merchant's active channels.
   const attempt = (sent: string[]) => deps.paystack.initialize({
     email: input.email,
     amount: amountMinor,
     currency: input.currency,
     reference,
-    ...(input.frequency === "one-time" && sent.length === 1 && sent[0] === "card" ? {} : { channels: sent }),
+    ...(deps.restrictChannels ? { channels: sent } : {}),
     ...(plan ? { plan: plan.provider_plan_code } : {}),
     callback_url: deps.callbackUrl,
     metadata: { custom_fields: [{ display_name: "Public anonymity", variable_name: "anonymous", value: input.anonymous ? "yes" : "no" }] },
@@ -102,7 +106,7 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
       initialized = await attempt(sent);
     } catch (error) {
       // Only an unactivated optional channel is retried, once, with card. Auth, amount and currency errors are never retried.
-      if (!(isNoActiveChannel(error) && sent.some((channel) => channel !== "card"))) throw error;
+      if (!(deps.restrictChannels && isNoActiveChannel(error) && sent.some((channel) => channel !== "card"))) throw error;
       logFailure("warn", "initialize-channel-fallback", error, sent);
       sent = ["card"];
       initialized = await attempt(sent);

@@ -45,6 +45,14 @@ const truthy = (value: string | undefined) => ["1", "true", "yes", "on"].include
 // Normalises whitespace/casing and removes duplicates and empty entries; unset or empty input means card only.
 export const listedChannels = (env: Record<string, string | undefined>) => [...new Set((env.PAYSTACK_ENABLED_CHANNELS ?? "").split(/[,;\s]+/).map((item) => item.trim().toLowerCase()).filter(Boolean))];
 
+// By default no `channels` are sent, so Paystack offers every channel active on the merchant account
+// (transfer, bank, USSD, OPay, Zap, card...). PAYSTACK_RESTRICT_CHANNELS=true sends the restricted subset below.
+export const restrictChannels = (env: Record<string, string | undefined>) => truthy(env.PAYSTACK_RESTRICT_CHANNELS);
+// Monthly gifts need Paystack card/recurring support, so they stay hidden until PAYSTACK_RECURRING_ENABLED=true.
+export const recurringEnabled = (env: Record<string, string | undefined>) => truthy(env.PAYSTACK_RECURRING_ENABLED);
+
+export const checkoutMethodsCopy = "Choose how to pay on Paystack's secure checkout: bank transfer, USSD, bank, OPay, Zap or card, depending on the methods Paystack has available.";
+
 export function parseEnabledBankChannels(env: Record<string, string | undefined>): BankChannel[] {
   const listed = listedChannels(env);
   return bankChannels.filter((channel) => listed.includes(channel));

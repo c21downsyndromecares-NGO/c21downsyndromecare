@@ -12,7 +12,7 @@ import type { DonationTier } from "@/lib/public-content";
 import { buttonClass } from "@/lib/button-classes";
 import {
   amountIsValid, anyCountryCopy, bankCurrency, currencyLimits, currencyNames, currencySymbol, effectiveChannel, formatMoney,
-  internationalCardCopy, isCurrency, monthlyWalletNote,
+  checkoutMethodsCopy, internationalCardCopy, isCurrency, monthlyWalletNote,
   type DonationChannel, type DonationCurrency, type DonationFrequency,
 } from "@/lib/donation-config";
 import { checkboxRow, donate, formIntro } from "@/lib/ui-classes";
@@ -48,16 +48,16 @@ function parseDraft(raw: string | null, currencies: DonationCurrency[], channels
 }
 
 // Inputs saved at submit time are restored so a failed or cancelled payment never loses what the donor typed.
-export function DonationForm({ tiers, currencies, channels = ["card"] }: { tiers: DonationTier[]; currencies: DonationCurrency[]; channels?: DonationChannel[] }) {
+export function DonationForm({ tiers, currencies, channels = ["card"], restrictChannels = false, recurringEnabled = false }: { tiers: DonationTier[]; currencies: DonationCurrency[]; channels?: DonationChannel[]; restrictChannels?: boolean; recurringEnabled?: boolean }) {
   // Read once per mount: later writes made while submitting must not remount the form.
   const snapshot = useRef<{ raw: string | null } | null>(null);
   const raw = useSyncExternalStore(subscribeNothing, () => (snapshot.current ??= { raw: readDraft() }).raw, () => null);
-  return <DonationFormFields key={raw ?? "new"} tiers={tiers} currencies={currencies} channels={channels} draft={parseDraft(raw, currencies, channels)} />;
+  return <DonationFormFields key={raw ?? "new"} tiers={tiers} currencies={currencies} channels={channels} restrictChannels={restrictChannels} recurringEnabled={recurringEnabled} draft={parseDraft(raw, currencies, channels)} />;
 }
 
-function DonationFormFields({ tiers, currencies, channels, draft }: { tiers: DonationTier[]; currencies: DonationCurrency[]; channels: DonationChannel[]; draft: Partial<Draft> }) {
+function DonationFormFields({ tiers, currencies, channels, restrictChannels, recurringEnabled, draft }: { tiers: DonationTier[]; currencies: DonationCurrency[]; channels: DonationChannel[]; restrictChannels: boolean; recurringEnabled: boolean; draft: Partial<Draft> }) {
   const router = useRouter();
-  const [frequency, setFrequency] = useState<DonationFrequency>(draft.frequency ?? "one-time");
+  const [frequency, setFrequency] = useState<DonationFrequency>(recurringEnabled ? draft.frequency ?? "one-time" : "one-time");
   const [currency, setCurrency] = useState<DonationCurrency>(draft.currency ?? currencies[0] ?? "NGN");
   const currencyTiers = useMemo(() => tiers.filter((tier) => tier.currency === currency), [tiers, currency]);
   const [customAmount, setCustomAmount] = useState(() => draft.customAmount ?? (currencyTiers[0] ? String(currencyTiers[0].amount_kobo / 100) : ""));
@@ -74,7 +74,7 @@ function DonationFormFields({ tiers, currencies, channels, draft }: { tiers: Don
   const validAmount = customAmount !== "" && amountIsValid(currency, amount);
   const monthly = frequency === "monthly";
   const typed = customAmount !== "" && Number.isFinite(amount) && amount > 0;
-  const activeChannel = effectiveChannel(frequency, channel, channels, currency);
+  const activeChannel = effectiveChannel(frequency, channel, restrictChannels ? channels : ["card"], currency);
   const limits = currencyLimits[currency];
   const amountMessage = !typed || validAmount ? "" : amount < limits.min ? `The minimum gift is ${formatMoney(limits.min * 100, currency)}.` : amount > limits.max ? `The maximum gift is ${formatMoney(limits.max * 100, currency)}.` : "Enter a whole amount without decimals.";
 
@@ -111,20 +111,20 @@ function DonationFormFields({ tiers, currencies, channels, draft }: { tiers: Don
   }
 
   return <form className={donate.form} onSubmit={submit}>
-    <fieldset><legend>How often would you like to give?</legend><div className={donate.grid}><button type="button" className={donate.choice} aria-pressed={!monthly} onClick={() => setFrequency("one-time")}>One-time</button><button type="button" className={donate.choice} aria-pressed={monthly} onClick={() => setFrequency("monthly")}>Monthly</button></div></fieldset>
+    <fieldset><legend>How often would you like to give?</legend><div className={donate.grid}><button type="button" className={donate.choice} aria-pressed={!monthly} onClick={() => setFrequency("one-time")}>One-time</button>{recurringEnabled && <button type="button" className={donate.choice} aria-pressed={monthly} onClick={() => setFrequency("monthly")}>Monthly</button>}</div></fieldset>
     <fieldset><legend>Currency</legend><div className="grid grid-cols-2 gap-2.5">{currencies.map((item) => <button type="button" className={donate.choice} key={item} aria-pressed={currency === item} data-currency={item} onClick={() => { if (item !== currency) { setCurrency(item); setCustomAmount(""); } }}><span>{currencySymbol(item)}</span> {currencyNames[item]}</button>)}</div>
-      <p className={formIntro} id="donation-any-country">{anyCountryCopy}</p>
+      {currencies.includes("USD") && <p className={formIntro} id="donation-any-country">{anyCountryCopy}</p>}
     </fieldset>
     {currencyTiers.length > 0 && <fieldset><legend>Choose an amount</legend><div className={donate.grid}>{currencyTiers.map((tier) => <button type="button" className={donate.choice} aria-pressed={customAmount === String(tier.amount_kobo / 100)} key={tier.id} onClick={() => setCustomAmount(String(tier.amount_kobo / 100))}>{tier.label} · {formatMoney(tier.amount_kobo, tier.currency)}</button>)}</div></fieldset>}
     <label htmlFor="custom-amount">{currencyTiers.length > 0 ? "Or enter another amount" : "Amount"} ({currencySymbol(currency)} {currency}{monthly ? " per month" : ""})</label><input id="custom-amount" type="number" min={limits.min} max={limits.max} step="1" inputMode="numeric" value={customAmount} onChange={(event) => setCustomAmount(event.target.value)} placeholder="Enter an amount" />
-    <fieldset className="mt-5!"><legend>Payment method</legend><div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">{channelOptions.filter((option) => channels.includes(option.id)).map((option) => {
+    {restrictChannels ? <fieldset className="mt-5!"><legend>Payment method</legend><div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">{channelOptions.filter((option) => channels.includes(option.id)).map((option) => {
       const disabled = (monthly && option.id !== "card") || (option.id === "bank" && currency !== bankCurrency);
       return <button type="button" className={donate.choice} key={option.id} aria-pressed={activeChannel === option.id} disabled={disabled} onClick={() => setChannel(option.id)} data-channel={option.id}><span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1"><span className="font-semibold">{option.label}</span><span className="flex items-center gap-1" aria-hidden="true">{option.icons}</span></span></button>;
     })}</div>
       <p className={formIntro} id="donation-channel-help">{internationalCardCopy}</p>
       {monthly && channels.length > 1 && <p className={formIntro} id="donation-monthly-note">{monthlyWalletNote}</p>}
       {!monthly && channels.includes("bank") && currency !== bankCurrency && <p className={formIntro} id="donation-bank-note">Bank, transfer and USSD are available for naira (₦) gifts only. On Paystack&apos;s checkout you pick the option you prefer.</p>}
-    </fieldset>
+    </fieldset> : <p className={formIntro} id="donation-checkout-methods" data-testid="checkout-methods">{checkoutMethodsCopy}</p>}
     <label htmlFor="donor-name">Name (optional)</label><input id="donor-name" name="name" type="text" autoComplete="name" maxLength={120} value={fullName} onChange={(event) => setFullName(event.target.value)} />
     <label htmlFor="donor-email">Email for your receipt</label><input id="donor-email" name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
     <label className={checkboxRow}><input type="checkbox" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} /> Keep my name anonymous in public acknowledgements</label>

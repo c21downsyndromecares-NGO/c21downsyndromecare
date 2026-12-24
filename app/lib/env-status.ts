@@ -28,6 +28,8 @@ export function envStatusGroups(env: Record<string, string | undefined>): EnvGro
         item("NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY", { note: set(env, "NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY") ? undefined : "not set: hosted checkout is used instead of the popup" }),
         item("PAYSTACK_SUPPORTED_CURRENCIES", { value: env.PAYSTACK_SUPPORTED_CURRENCIES?.trim() || "NGN (default)" }),
         item("PAYSTACK_ENABLED_CHANNELS", { value: env.PAYSTACK_ENABLED_CHANNELS?.trim() || "card (default)" }),
+        item("PAYSTACK_RESTRICT_CHANNELS", { value: env.PAYSTACK_RESTRICT_CHANNELS?.trim() || "false (default: Paystack chooses channels)" }),
+        item("PAYSTACK_RECURRING_ENABLED", { value: env.PAYSTACK_RECURRING_ENABLED?.trim() || "false (default: monthly giving hidden)" }),
         item("TURNSTILE_ALLOWED_HOSTNAMES", { value: env.TURNSTILE_ALLOWED_HOSTNAMES?.trim() || "site hostname only (default)" }),
       ],
     },

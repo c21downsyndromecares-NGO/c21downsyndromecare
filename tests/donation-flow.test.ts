@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
-import { channelsFor, anyCountryCopy, currencySymbol, formatMoney, parseEnabledBankChannels, parseEnabledChannels, internationalCardCopy, monthlyWalletNote, parseSupportedCurrencies } from "../app/lib/donation-config";
+import { channelsFor, recurringEnabled, restrictChannels, anyCountryCopy, currencySymbol, formatMoney, parseEnabledBankChannels, parseEnabledChannels, internationalCardCopy, monthlyWalletNote, parseSupportedCurrencies } from "../app/lib/donation-config";
 import { reconcileWebhook, resolveMonthlyPlan, sha256, startDonation, verifyAndConfirm, type ConfirmInput, type DonationRecord, type FlowDeps, type PlanRow, type SubscriptionEventInput } from "../app/lib/donation-flow";
 import { createManageToken, readManageToken } from "../app/lib/manage-token";
 import { verifyPaystackSignature } from "../app/lib/security";
@@ -73,7 +73,7 @@ test("channels always include card; wallets only when enabled and one-time", () 
 
 test("initialization records a pending donation then starts Paystack with wallet channels", async () => {
   const { deps: plain, calls } = harness();
-  const deps = { ...plain, enabledChannels: ["card", "apple_pay", "google_pay"] as const };
+  const deps = { ...plain, restrictChannels: true, enabledChannels: ["card", "apple_pay", "google_pay"] as const };
   const result = await startDonation({ ...base, channel: "apple_pay" }, deps);
   assert.equal(result.ok, true);
   assert.equal(calls.prepared.length, 1);
@@ -86,7 +86,8 @@ test("initialization records a pending donation then starts Paystack with wallet
 });
 
 test("monthly gifts create a plan once, reuse it, and force the card channel", async () => {
-  const { deps, calls } = harness();
+  const { deps: plain, calls } = harness();
+  const deps = { ...plain, restrictChannels: true };
   const first = await startDonation({ ...base, frequency: "monthly", channel: "google_pay" }, deps);
   const second = await startDonation({ ...base, frequency: "monthly" }, deps);
   assert.equal(first.ok && second.ok, true);
@@ -191,12 +192,24 @@ test("manage tokens are signed, scoped to a reference and expire", () => {
   assert.equal(readManageToken("garbage", "sk_test"), null);
 });
 
-test("one-time card-only requests omit channels while monthly keeps explicit card", async () => {
+test("channels are omitted by default for every gift, even with wallets enabled and a wallet selected", async () => {
   const { deps, calls } = harness();
-  await startDonation({ ...base, channel: "card" }, deps);
-  await startDonation({ ...base, frequency: "monthly" }, deps);
-  assert.equal("channels" in calls.initialize[0], false);
-  assert.deepEqual(calls.initialize[1].channels, ["card"]);
+  const open = { ...deps, enabledChannels: ["card", "apple_pay", "google_pay", "bank"] as const, enabledBankChannels: ["ussd"] as const };
+  await startDonation({ ...base, channel: "apple_pay" }, open);
+  await startDonation({ ...base, channel: "bank" }, open);
+  await startDonation({ ...base, frequency: "monthly" }, open);
+  for (const payload of calls.initialize) assert.equal("channels" in payload, false);
+  assert.equal(calls.prepared[0].channel, "card");
+  await startDonation({ ...base, channel: "apple_pay" }, { ...open, restrictChannels: true });
+  assert.deepEqual(calls.initialize[3].channels, ["card", "apple_pay", "google_pay"]);
+});
+
+test("monthly gifts are refused when recurring support is not enabled", async () => {
+  const { deps, calls } = harness();
+  const blocked = await startDonation({ ...base, frequency: "monthly" }, { ...deps, recurringEnabled: false });
+  assert.equal(blocked.ok, false);
+  assert.equal(calls.prepared.length, 0);
+  assert.equal((await startDonation(base, { ...deps, recurringEnabled: false })).ok, true);
 });
 
 test("default configuration never sends wallet channels to Paystack", async () => {
@@ -235,7 +248,7 @@ test("bank transfer, USSD, bank and QR are grouped under one option and only for
   assert.deepEqual(channelsFor("one-time", "bank", ["card"], [], "NGN"), ["card"]);
 
   const { deps, calls } = harness();
-  assert.equal((await startDonation({ ...base, channel: "bank" }, { ...deps, enabledChannels: enabled, enabledBankChannels: bank })).ok, true);
+  assert.equal((await startDonation({ ...base, channel: "bank" }, { ...deps, restrictChannels: true, enabledChannels: enabled, enabledBankChannels: bank })).ok, true);
   assert.deepEqual(calls.initialize[0].channels, ["bank_transfer", "ussd"]);
   assert.equal(calls.prepared[0].channel, "bank");
   assert.equal((await startDonation({ ...base, channel: "bank" }, deps)).ok, true);
@@ -275,9 +288,9 @@ test("'No active channel' on optional channels retries once with card and logs t
   } };
   const capture = captureConsole();
   let result;
-  try { result = await startDonation({ ...base, channel: "bank" }, { ...deps, paystack, enabledChannels: ["card", "bank"], enabledBankChannels: ["bank_transfer", "ussd"] }); } finally { capture.restore(); }
+  try { result = await startDonation({ ...base, channel: "bank" }, { ...deps, restrictChannels: true, paystack, enabledChannels: ["card", "bank"], enabledBankChannels: ["bank_transfer", "ussd"] }); } finally { capture.restore(); }
   assert.equal(result.ok, true);
-  assert.deepEqual(sentChannels, [["bank_transfer", "ussd"], undefined]);
+  assert.deepEqual(sentChannels, [["bank_transfer", "ussd"], ["card"]]);
   assert.deepEqual(result.ok && result.channels, ["card"]);
   assert.equal(calls.prepared.length, 1);
   const warning = capture.lines.find((line) => line.level === "warn");
@@ -303,13 +316,32 @@ test("card-only 'No active channel' and other 400s are not retried and log the f
   }
 });
 
+test("unrestricted requests never retry 'No active channel' and surface the safe error", async () => {
+  const { deps } = harness();
+  let attempts = 0;
+  const paystack = { ...deps.paystack, initialize: async () => { attempts += 1; throw new PaystackError("No active channel to process transaction. Please contact merchant", 400); } };
+  const capture = captureConsole();
+  let result;
+  try { result = await startDonation(base, { ...deps, paystack }); } finally { capture.restore(); }
+  assert.equal(attempts, 1);
+  assert.equal(!result.ok && result.error, "Paystack could not start a secure checkout. Please try again later.");
+});
+
+test("restrict and recurring flags parse strictly with safe defaults", () => {
+  assert.equal(restrictChannels({}), false);
+  assert.equal(restrictChannels({ PAYSTACK_RESTRICT_CHANNELS: "TRUE" }), true);
+  assert.equal(recurringEnabled({}), false);
+  assert.equal(recurringEnabled({ PAYSTACK_RECURRING_ENABLED: " true " }), true);
+  assert.equal(recurringEnabled({ PAYSTACK_RECURRING_ENABLED: "no" }), false);
+});
+
 test("when the card retry also fails, the donor sees the safe error and both attempts are logged", async () => {
   const { deps } = harness();
   let attempts = 0;
   const paystack = { ...deps.paystack, initialize: async () => { attempts += 1; throw new PaystackError("No active channel to process transaction. Please contact merchant", 400); } };
   const capture = captureConsole();
   let result;
-  try { result = await startDonation({ ...base, channel: "apple_pay" }, { ...deps, paystack, enabledChannels: ["card", "apple_pay"] }); } finally { capture.restore(); }
+  try { result = await startDonation({ ...base, channel: "apple_pay" }, { ...deps, restrictChannels: true, paystack, enabledChannels: ["card", "apple_pay"] }); } finally { capture.restore(); }
   assert.equal(attempts, 2);
   assert.equal(!result.ok && result.error, "Paystack could not start a secure checkout. Please try again later.");
   assert.deepEqual(capture.lines.map((line) => line.level), ["warn", "error"]);
