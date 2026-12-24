@@ -3,7 +3,7 @@ import { DonationForm } from "@/components/DonationForm";
 import { SiteFrame } from "@/components/SiteFrame";
 import { PublishedSections } from "@/components/PublishedSections";
 import { fixedHeroCopy } from "@/lib/content";
-import { parseSupportedCurrencies } from "@/lib/donation-config";
+import { parseEnabledChannels, parseSupportedCurrencies } from "@/lib/donation-config";
 import { getHeroOverride, listDonationTiers } from "@/lib/public-content";
 import { donate, eyebrow } from "@/lib/ui-classes";
 import { pageHeading, pageMain } from "@/lib/page-classes";
@@ -14,5 +14,6 @@ export const dynamic = "force-dynamic";
 export default async function DonatePage() {
   const [tiers, hero] = await Promise.all([listDonationTiers(), getHeroOverride("/donate")]);
   const currencies = parseSupportedCurrencies(process.env.PAYSTACK_SUPPORTED_CURRENCIES);
-  return <SiteFrame><main id="main" className={pageMain}><div className={pageHeading}><p className={eyebrow}>Support C21</p><h1>{hero.title || fixedHeroCopy["/donate"].title}</h1><p>{hero.description || fixedHeroCopy["/donate"].description}</p></div><div className={donate.layout}><aside className={donate.aside}><h2>Give with confidence</h2><p>Payments are securely processed by Paystack. We do not store card details.</p><p>A payment is treated as confirmed only after Paystack server-side verification and database reconciliation.</p><p>Public anonymity controls acknowledgements only; payment providers still process the information required to complete a transaction.</p></aside><DonationForm tiers={tiers} currencies={currencies} /></div><PublishedSections route="/donate" /></main></SiteFrame>;
+  const channels = parseEnabledChannels(process.env);
+  return <SiteFrame><main id="main" className={pageMain}><div className={pageHeading}><p className={eyebrow}>Support C21</p><h1>{hero.title || fixedHeroCopy["/donate"].title}</h1><p>{hero.description || fixedHeroCopy["/donate"].description}</p></div><div className={donate.layout}><aside className={donate.aside}><h2>Give with confidence</h2><p>Payments are securely processed by Paystack. We do not store card details.</p><p>A payment is treated as confirmed only after Paystack server-side verification and database reconciliation.</p><p>Public anonymity controls acknowledgements only; payment providers still process the information required to complete a transaction.</p></aside><DonationForm tiers={tiers} currencies={currencies} channels={channels} /></div><PublishedSections route="/donate" /></main></SiteFrame>;
 }

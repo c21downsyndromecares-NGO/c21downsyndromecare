@@ -1,5 +1,7 @@
 // Minimal Paystack REST client. The fetch implementation is injectable so flows can be unit tested.
-export class PaystackError extends Error {}
+export class PaystackError extends Error {
+  constructor(message: string, readonly status?: number) { super(message); }
+}
 
 export type PaystackTransaction = {
   status?: string;
@@ -26,7 +28,7 @@ export function createPaystackClient(secret: string, fetchImpl: typeof fetch = f
     });
     let body: { status?: boolean; data?: T; message?: string } | null = null;
     try { body = await response.json(); } catch { body = null; }
-    if (!response.ok || body?.status !== true || body.data === undefined) throw new PaystackError(body?.message ?? `Paystack request failed (${response.status}).`);
+    if (!response.ok || body?.status !== true || body.data === undefined) throw new PaystackError(body?.message ?? `Paystack request failed (${response.status}).`, response.status);
     return body.data;
   }
   return {

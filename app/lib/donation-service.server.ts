@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import { parseSupportedCurrencies } from "@/lib/donation-config";
+import { parseEnabledChannels, parseSupportedCurrencies } from "@/lib/donation-config";
 import { createPaystackClient } from "@/lib/paystack";
 import { getSiteUrl } from "@/lib/site-url";
 import { sendDonationReceipt } from "@/lib/email";
@@ -34,6 +34,7 @@ export function createDonationFlowDeps(): FlowDeps | null {
   return {
     paystack: createPaystackClient(secret),
     enabledCurrencies: parseSupportedCurrencies(process.env.PAYSTACK_SUPPORTED_CURRENCIES),
+    enabledChannels: parseEnabledChannels(process.env),
     callbackUrl: new URL("/donate/success", getSiteUrl()).toString(),
     newReference: () => `c21_${randomUUID().replaceAll("-", "")}`,
     async findPlan(currency, amountMinor) {

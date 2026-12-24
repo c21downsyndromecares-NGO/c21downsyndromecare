@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { amountIsValid, channelsFor, effectiveChannel, isCurrency, toMinorUnits, type DonationChannel, type DonationCurrency, type DonationFrequency } from "./donation-config";
 import { classifyLedgerError, ledgerDonorMessages, logLedgerFailure } from "./ledger-readiness";
-import type { PaystackClient, PaystackTransaction } from "./paystack";
+import { PaystackError, type PaystackClient, type PaystackTransaction } from "./paystack";
 
 export type PlanRow = { id: string; provider_plan_code: string; amount_kobo: number; currency: string };
 export type DonationRecord = {
@@ -33,6 +33,7 @@ export type FlowDeps = {
   newReference(): string;
   callbackUrl: string;
   enabledCurrencies: readonly DonationCurrency[];
+  enabledChannels?: readonly DonationChannel[];
 };
 
 export type StartInput = {
@@ -60,8 +61,8 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
   if (!isCurrency(input.currency) || !deps.enabledCurrencies.includes(input.currency)) return { ok: false, status: 400, error: "That currency is not enabled for donations." };
   if (!amountIsValid(input.currency, input.amount)) return { ok: false, status: 400, error: "Enter a whole donation amount within the allowed range for the selected currency." };
   const amountMinor = toMinorUnits(input.amount);
-  const channel = effectiveChannel(input.frequency, input.channel);
-  const channels = channelsFor(input.frequency, input.channel);
+  const channel = effectiveChannel(input.frequency, input.channel, deps.enabledChannels);
+  const channels = channelsFor(input.frequency, input.channel, deps.enabledChannels);
   let plan: PlanRow | null = null;
   if (input.frequency === "monthly") {
     try { plan = await resolveMonthlyPlan(deps, input.currency, amountMinor); }
@@ -90,7 +91,11 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
       metadata: { custom_fields: [{ display_name: "Public anonymity", variable_name: "anonymous", value: input.anonymous ? "yes" : "no" }] },
     });
     return { ok: true, authorizationUrl: initialized.authorization_url, accessCode: initialized.access_code, reference, channels };
-  } catch { return { ok: false, status: 502, error: "Paystack could not start a secure checkout. Please try again later." }; }
+  } catch (error) {
+    // Only Paystack's HTTP status and message are logged: never the secret key or donor details.
+    console.error("[donate:paystack]", JSON.stringify({ stage: "initialize", status: error instanceof PaystackError ? error.status ?? null : null, message: error instanceof Error ? error.message.slice(0, 300) : "unknown", currency: input.currency, frequency: input.frequency, channels }));
+    return { ok: false, status: 502, error: "Paystack could not start a secure checkout. Please try again later." };
+  }
 }
 
 export const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
