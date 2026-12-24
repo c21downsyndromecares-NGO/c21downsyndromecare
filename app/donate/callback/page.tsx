@@ -22,9 +22,10 @@ const messages = {
   unavailable: "Payment verification is temporarily unavailable. Please try again shortly; your payment has not been lost.",
 } as const;
 
-export default async function DonationCallbackPage({ searchParams }: { searchParams: Promise<{ reference?: string; trxref?: string }> }) {
+export default async function DonationCallbackPage({ searchParams }: { searchParams: Promise<{ reference?: string | string[]; trxref?: string | string[] }> }) {
   const query = await searchParams;
-  const reference = (query.reference ?? query.trxref ?? "").trim();
+  const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
+  const reference = first(query.reference) || first(query.trxref);
   let status: FormStatusState = { text: "", failed: false };
   let donation: DonationRecord | null = null;
   let manageToken: string | null = null;

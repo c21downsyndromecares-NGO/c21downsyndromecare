@@ -94,3 +94,12 @@ test("legacy /donate/success redirects to the callback page", async ({ page }) =
   await page.goto("/donate/success?reference=nope");
   await expect(page).toHaveURL(/\/donate\/callback\?reference=nope/);
 });
+
+test("callback page: trxref fallback is read and unverifiable references never show an appreciation card", async ({ page }) => {
+  for (const url of ["/donate/callback?trxref=nope", "/donate/callback?reference=&trxref=nope", "/donate/callback?reference=nope&reference=again", `/donate/callback?trxref=c21_${"a".repeat(32)}`]) {
+    await page.goto(url);
+    await expect(page.locator("main [role=alert]")).toBeVisible();
+    await expect(page.getByTestId("donation-appreciation")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Return to the donation form" })).toHaveAttribute("href", "/donate");
+  }
+});
