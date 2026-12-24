@@ -1,0 +1,21 @@
+import { expect, test } from "@playwright/test";
+
+test.skip(Boolean(process.env.E2E_BASE_URL) && !process.env.E2E_ADMIN_FIXTURE, "External server without E2E_ADMIN_FIXTURE=1");
+
+test("admin search form keeps its Search button clear of the floating settings gear at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/layout-check");
+  const search = page.getByRole("search");
+  const button = search.getByRole("button", { name: "Search" });
+  const gear = page.getByRole("button", { name: "Settings", exact: true });
+  await expect(gear).toBeVisible();
+  // Put the form at the very bottom of the viewport, where the fixed dock sits.
+  await search.evaluate((node) => { node.scrollIntoView({ block: "end" }); window.scrollBy(0, 400); });
+  const [b, g] = [await button.boundingBox(), await gear.boundingBox()];
+  expect(b && g).toBeTruthy();
+  const overlaps = b!.x < g!.x + g!.width && b!.x + b!.width > g!.x && b!.y < g!.y + g!.height && b!.y + b!.height > g!.y;
+  expect(overlaps, JSON.stringify({ b, g })).toBeFalsy();
+  expect(b!.x + b!.width).toBeLessThanOrEqual(g!.x);
+  const scroll = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(scroll).toBeLessThanOrEqual(0);
+});
