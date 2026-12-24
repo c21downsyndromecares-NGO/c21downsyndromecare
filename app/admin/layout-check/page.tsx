@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getSlotSeed, sectionRegistry } from "@/lib/cms-sections";
 import { describeLive } from "@/lib/live-content";
 import { AdminShell } from "../AdminShell";
+import { AdminSearch } from "../AdminSearch";
 import { SectionEditor } from "../SectionEditor";
 import { eyebrow } from "@/lib/ui-classes";
 import { adminMediaGrid } from "@/lib/admin-classes";
@@ -26,5 +27,6 @@ export default function AdminLayoutCheck() {
         return <SectionEditor slot={footer} sectionId={null} draft={null} published={null} live={describeLive(footer, null)} history={[]} historyNote={null} assets={[]} canEdit moveUp={null} moveDown={null} key={getSlotSeed(footer) ? "footer" : "x"} />;
       })()}
     </div>
+    <AdminSearch moduleId="donations" title="Donations" />
   </AdminShell>;
 }

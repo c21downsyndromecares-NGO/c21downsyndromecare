@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { startDonation, type FlowDeps } from "../app/lib/donation-flow";
-import { checkLedgerReadiness, classifyLedgerError, ledgerDonorMessages, logLedgerFailure, missingLedgerEnv, requiredDonationMigration } from "../app/lib/ledger-readiness";
+import { checkLedgerReadiness, classifyLedgerError, ledgerDonorMessages, logLedgerFailure, missingLedgerEnv, requiredDonationMigration, requiredRpcMigration, ledgerRpcProbeArgs, interpretRpcProbe } from "../app/lib/ledger-readiness";
 
 const input = { amount: 5000, currency: "NGN", frequency: "one-time" as const, channel: "card" as const, email: "donor@example.org", anonymous: false };
 
@@ -81,13 +81,44 @@ test("readiness reports the pending migration when schema objects are missing an
   const env = { NEXT_PUBLIC_SUPABASE_URL: "u", SUPABASE_SERVICE_ROLE_KEY: "k", PAYSTACK_SECRET_KEY: "p" };
   const missing = await checkLedgerReadiness(env, async (table) => table === "donor_subscriptions" ? { error: { code: "PGRST205", message: "Could not find the table 'public.donor_subscriptions'" } } : { error: null });
   assert.equal(missing.ready, false);
-  assert.equal(missing.pendingMigration, requiredDonationMigration);
+  assert.deepEqual(missing.pendingMigrations, [requiredDonationMigration]);
   assert.deepEqual(missing.schema?.problems.map((problem) => problem.table), ["donor_subscriptions"]);
   const denied = await checkLedgerReadiness(env, async () => ({ error: { code: "42501", message: "permission denied for table donors" } }));
-  assert.equal(denied.pendingMigration, null);
+  assert.deepEqual(denied.pendingMigrations, []);
   assert.equal(denied.schema?.problems[0].kind, "permission");
   const ready = await checkLedgerReadiness(env, async () => ({ error: null }));
   assert.equal(ready.ready, true);
-  assert.equal(ready.pendingMigration, null);
+  assert.deepEqual(ready.pendingMigrations, []);
   assert.ok(existsSync(`supabase/migrations/${requiredDonationMigration}`), "the named migration exists in the repo");
+});
+
+test("RPC probe distinguishes a callable function from a missing or role-rejecting one", async () => {
+  const env = { NEXT_PUBLIC_SUPABASE_URL: "u", SUPABASE_SERVICE_ROLE_KEY: "k", PAYSTACK_SECRET_KEY: "p" };
+  const tablesOk = async () => ({ error: null });
+  const callable = await checkLedgerReadiness(env, tablesOk, async () => ({ error: { code: "P0001", message: "invalid pending donation" } }));
+  assert.equal(callable.ready, true);
+  assert.equal(callable.rpc?.ok, true);
+  const roleRejected = await checkLedgerReadiness(env, tablesOk, async () => ({ error: { code: "P0001", message: "service role required" } }));
+  assert.equal(roleRejected.ready, false);
+  assert.deepEqual(roleRejected.pendingMigrations, [requiredRpcMigration]);
+  const missing = await checkLedgerReadiness(env, tablesOk, async () => ({ error: { code: "PGRST202", message: "Could not find the function public.prepare_donation_intent" } }));
+  assert.deepEqual(missing.pendingMigrations, [requiredRpcMigration]);
+  const transient = await checkLedgerReadiness(env, tablesOk, async () => ({ error: { message: "fetch failed" } }));
+  assert.deepEqual(transient.pendingMigrations, []);
+  assert.equal(interpretRpcProbe({ error: null }).ok, true);
+  assert.equal(classifyLedgerError({ code: "P0001", message: "service role required" }).kind, "schema");
+});
+
+test("RPC probe arguments and the migration agree with what startDonation sends", async () => {
+  const { readFileSync } = await import("node:fs");
+  const sql = readFileSync(`supabase/migrations/${requiredRpcMigration}`, "utf8");
+  const declared = [...sql.match(/prepare_donation_intent\(([^)]*)\) returns uuid/)![1].matchAll(/(p_\w+)\s+(\w+)/g)].map((match) => match[1]);
+  const service = readFileSync("app/lib/donation-service.server.ts", "utf8");
+  const sent = [...service.match(/rpc\("prepare_donation_intent", \{([^}]*)\}/)![1].matchAll(/(p_\w+):/g)].map((match) => match[1]);
+  assert.deepEqual([...sent].sort(), [...declared].sort());
+  assert.deepEqual(Object.keys(ledgerRpcProbeArgs).sort(), [...declared].sort());
+  assert.match(sql, /security definer set search_path = public/);
+  assert.match(sql, /grant execute on function public\.prepare_donation_intent\([^)]*\) to service_role/);
+  assert.match(sql, /notify pgrst, 'reload schema'/);
+  assert.match(sql, /request\.jwt\.claims/);
 });

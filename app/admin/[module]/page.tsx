@@ -8,6 +8,7 @@ import { listAdminRows } from "@/lib/admin-data";
 import { areaForPath, buildAdminNav } from "@/lib/admin-nav";
 import { getAdminSession } from "@/lib/admin-auth";
 import { AdminShell } from "../AdminShell";
+import { AdminSearch } from "../AdminSearch";
 import { LedgerReadinessBanner } from "../LedgerReadinessBanner";
 import { AdminArchiveButton, AdminDeleteButton, AdminEmailRetryButton, AdminMoveButtons, AdminRecordEditor, AdminWorkflowForm } from "../AdminRecordEditor";
 import { AdminMediaItem, AdminMediaUpload } from "../AdminMediaTools";
@@ -16,7 +17,7 @@ import type { ConsentSummary } from "@/lib/media-service";
 import { buttonClass } from "@/lib/button-classes";
 import { eyebrow } from "@/lib/ui-classes";
 import { notice, textLink } from "@/lib/page-classes";
-import { adminHeading, adminMediaGrid, adminPagination, adminRowActions, adminSearch, adminTable, adminTableWrap } from "@/lib/admin-classes";
+import { adminHeading, adminMediaGrid, adminPagination, adminRowActions, adminTable, adminTableWrap } from "@/lib/admin-classes";
 
 type Props = {
   params: Promise<{ module: string }>;
@@ -71,12 +72,7 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
     {hiddenVolunteers.length > 0 && <div className={notice} role="alert"><p><strong>{hiddenVolunteers.map((item) => item.name).join(", ")} {hiddenVolunteers.length === 1 ? "is" : "are"} not showing on the website yet.</strong> The portrait is still unpublished in <Link href="/admin/media">Media &amp; Consent</Link>, so it won’t show publicly yet. Confirm consent below to publish {hiddenVolunteers.length === 1 ? "it" : "each"} in one click.</p>{hiddenVolunteers.map((item) => <p key={item.id}><ConsentPublish mediaId={item.mediaAssetId} volunteerId={item.id} label={`Confirm consent & publish portrait${hiddenVolunteers.length > 1 ? ` — ${item.name}` : ""}`} /></p>)}</div>}
     {result.ok && cmsModule.fields && (isCreate || query.edit) && <AdminRecordEditor module={cmsModule} record={result.current} />}
     {cmsModule.id === "media" && writeAllowed && <AdminMediaUpload />}
-    <form className={adminSearch} action={`/admin/${cmsModule.id}`} role="search">
-      <label htmlFor="admin-search">Search {cmsModule.title.toLowerCase()}</label>
-      <input id="admin-search" name="q" type="search" maxLength={80} defaultValue={query.q ?? ""} />
-      <button className={buttonClass("outline")} type="submit">Search</button>
-      {query.q && <Link href={`/admin/${cmsModule.id}`}>Clear</Link>}
-    </form>
+    <AdminSearch moduleId={cmsModule.id} title={cmsModule.title} query={query.q} />
     {result.ok && result.rows.length > 0
       ? cmsModule.id === "media"
         ? <div className={adminMediaGrid}>{result.rows.map((row) => <AdminMediaItem key={String(row.id)} record={row} consent={consentById.get(String(row.consent_record_id)) ?? null} />)}</div>

@@ -1,5 +1,7 @@
 // Pure helpers (no server-only imports) so the donation ledger guard can be unit tested.
 export const requiredDonationMigration = "202612230005_c21_donate_multicurrency.sql";
+// Fixes the service-role check inside prepare_donation_intent (current PostgREST only sets request.jwt.claims).
+export const requiredRpcMigration = "202612240001_fix_prepare_donation_intent_rpc.sql";
 
 export type LedgerFailureKind = "env" | "schema" | "permission" | "auth" | "transient" | "unknown";
 export type LedgerFailure = { kind: LedgerFailureKind; code: string; target: string | null; hint: string };
@@ -28,7 +30,10 @@ export function classifyLedgerError(error: unknown): LedgerFailure {
     return { kind: "schema", code, target: targetFrom(message, /column\s+('[^']+'|"[^"]+"|[\w.]+)|the\s+('[^']+')\s+column/i), hint: `A donation column is missing. Apply ${requiredDonationMigration}.` };
   }
   if (code === "PGRST202" || code === "42883") {
-    return { kind: "schema", code, target: targetFrom(message, /function\s+('[^']+'|"[^"]+"|[\w.]+)/i), hint: `A donation function is missing or has a stale signature. Apply ${requiredDonationMigration}.` };
+    return { kind: "schema", code, target: targetFrom(message, /function\s+('[^']+'|"[^"]+"|[\w.]+)/i), hint: `A donation function is missing or has a stale signature. Apply ${requiredDonationMigration} and ${requiredRpcMigration}.` };
+  }
+  if (/service role required/i.test(message)) {
+    return { kind: "schema", code: code || "P0001", target: "prepare_donation_intent", hint: `The RPC rejected the service role (legacy request.jwt.claim.role check). Apply ${requiredRpcMigration}.` };
   }
   if (code === "42501" || /permission denied/i.test(message)) {
     return { kind: "permission", code: code || "permission-denied", target: targetFrom(message, /(?:table|relation|function)\s+('[^']+'|"[^"]+"|[\w.]+)/i), hint: "The service role lacks GRANT/RLS access to a donation object. Re-run the migration grants." };
@@ -62,18 +67,35 @@ export const ledgerSchemaChecks: ReadonlyArray<{ table: string; columns: string 
   { table: "webhook_events", columns: "payload_hash" },
 ];
 
+export type LedgerRpcProbe = () => Promise<ProbeResult>;
+
 export type LedgerReadiness = {
   ready: boolean;
   env: { name: string; configured: boolean }[];
   schema: { ok: boolean; problems: { table: string; kind: LedgerFailureKind; code: string; target: string | null }[] } | null;
-  pendingMigration: string | null;
+  rpc: { ok: boolean; kind: LedgerFailureKind | null; code: string | null } | null;
+  pendingMigrations: string[];
 };
 
-export async function checkLedgerReadiness(env: Record<string, string | undefined>, probe: LedgerProbe | null): Promise<LedgerReadiness> {
+// Calls prepare_donation_intent with deliberately invalid arguments. The function validates its role and arguments
+// before writing anything, so "invalid pending donation" proves it exists, is callable and accepts the service role.
+export const ledgerRpcProbeArgs = {
+  p_reference: "probe", p_amount_minor: 0, p_currency: "XXX", p_email: "probe", p_full_name: null,
+  p_is_anonymous: false, p_frequency: "one-time", p_plan_id: null, p_channel: "card",
+};
+
+export function interpretRpcProbe(result: ProbeResult): NonNullable<LedgerReadiness["rpc"]> {
+  if (result.error && /invalid pending donation/i.test(result.error.message ?? "")) return { ok: true, kind: null, code: null };
+  if (!result.error) return { ok: true, kind: null, code: null };
+  const failure = classifyLedgerError(result.error);
+  return { ok: false, kind: failure.kind, code: failure.code };
+}
+
+export async function checkLedgerReadiness(env: Record<string, string | undefined>, probe: LedgerProbe | null, rpcProbe: LedgerRpcProbe | null = null): Promise<LedgerReadiness> {
   const missing = missingLedgerEnv(env);
   const envStatus = ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "PAYSTACK_SECRET_KEY"].map((name) => ({ name, configured: !missing.includes(name) }));
   if (!probe || missing.includes("SUPABASE_SERVICE_ROLE_KEY") || missing.includes("NEXT_PUBLIC_SUPABASE_URL")) {
-    return { ready: false, env: envStatus, schema: null, pendingMigration: null };
+    return { ready: false, env: envStatus, schema: null, rpc: null, pendingMigrations: [] };
   }
   const problems: NonNullable<LedgerReadiness["schema"]>["problems"] = [];
   for (const check of ledgerSchemaChecks) {
@@ -83,6 +105,12 @@ export async function checkLedgerReadiness(env: Record<string, string | undefine
     const failure = classifyLedgerError(result.error);
     problems.push({ table: check.table, kind: failure.kind, code: failure.code, target: failure.target });
   }
-  const needsMigration = problems.some((problem) => problem.kind === "schema");
-  return { ready: missing.length === 0 && problems.length === 0, env: envStatus, schema: { ok: problems.length === 0, problems }, pendingMigration: needsMigration ? requiredDonationMigration : null };
+  let rpc: LedgerReadiness["rpc"] = null;
+  if (rpcProbe) {
+    try { rpc = interpretRpcProbe(await rpcProbe()); } catch (error) { rpc = { ok: false, ...(({ kind, code }) => ({ kind, code }))(classifyLedgerError(error)) }; }
+  }
+  const pendingMigrations: string[] = [];
+  if (problems.some((problem) => problem.kind === "schema")) pendingMigrations.push(requiredDonationMigration);
+  if (rpc && !rpc.ok && rpc.kind === "schema") pendingMigrations.push(requiredRpcMigration);
+  return { ready: missing.length === 0 && problems.length === 0 && (rpc === null || rpc.ok), env: envStatus, schema: { ok: problems.length === 0, problems }, rpc, pendingMigrations };
 }
