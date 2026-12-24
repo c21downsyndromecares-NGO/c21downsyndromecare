@@ -1,3 +1,4 @@
+import { envStatusGroups, requiredEnvMissing } from "../app/lib/env-status";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
@@ -129,4 +130,23 @@ test("bank channel migration allows the grouped bank option and reloads the sche
   assert.match(sql, /prepare_donation_intent/);
   assert.match(sql, /''google_pay'', ''bank''\)/);
   assert.match(sql, /notify pgrst, 'reload schema'/);
+});
+
+test("env status groups by importance, never expose secret values, and report missing required variables", () => {
+  const none = envStatusGroups({});
+  assert.deepEqual(none.map((group) => group.id), ["required", "flow", "optional"]);
+  assert.deepEqual(requiredEnvMissing(none), ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "PAYSTACK_SECRET_KEY", "NEXT_PUBLIC_TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"]);
+  assert.deepEqual(none[1].items.map((item) => item.name), ["NEXT_PUBLIC_SITE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "RESEND_API_KEY", "C21_RECEIPT_FROM"]);
+  assert.equal(none[2].items.find((item) => item.name === "PAYSTACK_SUPPORTED_CURRENCIES")?.value, "NGN (default)");
+  const env = {
+    NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service-secret", PAYSTACK_SECRET_KEY: "sk_live_secret",
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: "0xSITE", TURNSTILE_SECRET_KEY: "turnstile-secret", RESEND_API_KEY: "re_secret", PAYSTACK_ENABLED_CHANNELS: " card,ussd ",
+  };
+  const groups = envStatusGroups(env);
+  assert.deepEqual(requiredEnvMissing(groups), []);
+  assert.equal(groups[1].items.find((item) => item.name === "RESEND_API_KEY")?.configured, true);
+  assert.equal(groups[1].items.find((item) => item.name === "C21_RECEIPT_FROM")?.configured, false);
+  assert.equal(groups[2].items.find((item) => item.name === "PAYSTACK_ENABLED_CHANNELS")?.value, "card,ussd");
+  const serialised = JSON.stringify(groups);
+  for (const secret of ["service-secret", "sk_live_secret", "turnstile-secret", "re_secret"]) assert.equal(serialised.includes(secret), false);
 });
