@@ -80,23 +80,40 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
     logLedgerFailure("prepare_donation_intent", failure);
     return { ok: false, status: 503, error: ledgerDonorMessages[failure.kind] };
   }
-  try {
-    const initialized = await deps.paystack.initialize({
-      email: input.email,
-      amount: amountMinor,
-      currency: input.currency,
-      reference,
-      channels,
-      ...(plan ? { plan: plan.provider_plan_code } : {}),
-      callback_url: deps.callbackUrl,
-      metadata: { custom_fields: [{ display_name: "Public anonymity", variable_name: "anonymous", value: input.anonymous ? "yes" : "no" }] },
-    });
-    return { ok: true, authorizationUrl: initialized.authorization_url, accessCode: initialized.access_code, reference, channels };
-  } catch (error) {
+  const attempt = (sent: string[]) => deps.paystack.initialize({
+    email: input.email,
+    amount: amountMinor,
+    currency: input.currency,
+    reference,
+    channels: sent,
+    ...(plan ? { plan: plan.provider_plan_code } : {}),
+    callback_url: deps.callbackUrl,
+    metadata: { custom_fields: [{ display_name: "Public anonymity", variable_name: "anonymous", value: input.anonymous ? "yes" : "no" }] },
+  });
+  const logFailure = (level: "warn" | "error", stage: string, error: unknown, sent: string[]) =>
     // Only Paystack's HTTP status and message are logged: never the secret key or donor details.
-    console.error("[donate:paystack]", JSON.stringify({ stage: "initialize", status: error instanceof PaystackError ? error.status ?? null : null, message: error instanceof Error ? error.message.slice(0, 300) : "unknown", currency: input.currency, frequency: input.frequency, channels }));
+    console[level]("[donate:paystack]", JSON.stringify({ stage, status: error instanceof PaystackError ? error.status ?? null : null, message: error instanceof Error ? error.message.slice(0, 300) : "unknown", currency: input.currency, frequency: input.frequency, channels: sent }));
+  let sent = channels;
+  try {
+    let initialized;
+    try {
+      initialized = await attempt(sent);
+    } catch (error) {
+      // Only an unactivated optional channel is retried, once, with card. Auth, amount and currency errors are never retried.
+      if (!(isNoActiveChannel(error) && sent.some((channel) => channel !== "card"))) throw error;
+      logFailure("warn", "initialize-channel-fallback", error, sent);
+      sent = ["card"];
+      initialized = await attempt(sent);
+    }
+    return { ok: true, authorizationUrl: initialized.authorization_url, accessCode: initialized.access_code, reference, channels: sent };
+  } catch (error) {
+    logFailure("error", "initialize", error, sent);
     return { ok: false, status: 502, error: "Paystack could not start a secure checkout. Please try again later." };
   }
+}
+
+function isNoActiveChannel(error: unknown): boolean {
+  return error instanceof PaystackError && error.status === 400 && /no active channel/i.test(error.message);
 }
 
 export const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");

@@ -42,7 +42,8 @@ const truthy = (value: string | undefined) => ["1", "true", "yes", "on"].include
 
 // Wallets and bank options stay off until explicitly enabled: sending a channel the Paystack merchant has not activated makes initialisation fail.
 // PAYSTACK_ENABLED_CHANNELS (comma-separated: apple_pay, google_pay, bank_transfer, ussd, bank, qr) and/or PAYSTACK_ENABLE_APPLE_PAY / PAYSTACK_ENABLE_GOOGLE_PAY turn them on. "card" is always included.
-const listedChannels = (env: Record<string, string | undefined>) => (env.PAYSTACK_ENABLED_CHANNELS ?? "").split(",").map((item) => item.trim().toLowerCase());
+// Normalises whitespace/casing and removes duplicates and empty entries; unset or empty input means card only.
+export const listedChannels = (env: Record<string, string | undefined>) => [...new Set((env.PAYSTACK_ENABLED_CHANNELS ?? "").split(/[,;\s]+/).map((item) => item.trim().toLowerCase()).filter(Boolean))];
 
 export function parseEnabledBankChannels(env: Record<string, string | undefined>): BankChannel[] {
   const listed = listedChannels(env);
