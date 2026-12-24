@@ -191,10 +191,18 @@ test("manage tokens are signed, scoped to a reference and expire", () => {
   assert.equal(readManageToken("garbage", "sk_test"), null);
 });
 
+test("one-time card-only requests omit channels while monthly keeps explicit card", async () => {
+  const { deps, calls } = harness();
+  await startDonation({ ...base, channel: "card" }, deps);
+  await startDonation({ ...base, frequency: "monthly" }, deps);
+  assert.equal("channels" in calls.initialize[0], false);
+  assert.deepEqual(calls.initialize[1].channels, ["card"]);
+});
+
 test("default configuration never sends wallet channels to Paystack", async () => {
   const { deps, calls } = harness();
   assert.equal((await startDonation({ ...base, channel: "google_pay" }, deps)).ok, true);
-  assert.deepEqual(calls.initialize[0].channels, ["card"]);
+  assert.equal("channels" in calls.initialize[0], false);
   assert.equal(calls.prepared[0].channel, "card");
 });
 
@@ -231,7 +239,7 @@ test("bank transfer, USSD, bank and QR are grouped under one option and only for
   assert.deepEqual(calls.initialize[0].channels, ["bank_transfer", "ussd"]);
   assert.equal(calls.prepared[0].channel, "bank");
   assert.equal((await startDonation({ ...base, channel: "bank" }, deps)).ok, true);
-  assert.deepEqual(calls.initialize[1].channels, ["card"]);
+  assert.equal("channels" in calls.initialize[1], false);
 });
 
 test("currencies use symbols, no FX is applied, and the any-country sentence is concise", () => {
@@ -259,17 +267,17 @@ test("PAYSTACK_ENABLED_CHANNELS is normalised: whitespace, casing, duplicates, e
 
 test("'No active channel' on optional channels retries once with card and logs the full channels", async () => {
   const { deps, calls } = harness();
-  const sentChannels: string[][] = [];
+  const sentChannels: (string[] | undefined)[] = [];
   const paystack = { ...deps.paystack, initialize: async (payload: Record<string, unknown>) => {
-    sentChannels.push(payload.channels as string[]);
-    if ((payload.channels as string[]).some((channel) => channel !== "card")) throw new PaystackError("No active channel to process transaction. Please contact merchant", 400);
+    sentChannels.push(payload.channels as string[] | undefined);
+    if (((payload.channels as string[] | undefined) ?? []).some((channel) => channel !== "card")) throw new PaystackError("No active channel to process transaction. Please contact merchant", 400);
     return deps.paystack.initialize(payload);
   } };
   const capture = captureConsole();
   let result;
   try { result = await startDonation({ ...base, channel: "bank" }, { ...deps, paystack, enabledChannels: ["card", "bank"], enabledBankChannels: ["bank_transfer", "ussd"] }); } finally { capture.restore(); }
   assert.equal(result.ok, true);
-  assert.deepEqual(sentChannels, [["bank_transfer", "ussd"], ["card"]]);
+  assert.deepEqual(sentChannels, [["bank_transfer", "ussd"], undefined]);
   assert.deepEqual(result.ok && result.channels, ["card"]);
   assert.equal(calls.prepared.length, 1);
   const warning = capture.lines.find((line) => line.level === "warn");

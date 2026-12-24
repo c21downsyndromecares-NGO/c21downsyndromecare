@@ -80,12 +80,14 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
     logLedgerFailure("prepare_donation_intent", failure);
     return { ok: false, status: 503, error: ledgerDonorMessages[failure.kind] };
   }
+  // A one-time card-only request omits `channels` so Paystack uses the merchant's default channels.
+  // Monthly gifts always send ["card"]: subscriptions need a reusable card authorisation.
   const attempt = (sent: string[]) => deps.paystack.initialize({
     email: input.email,
     amount: amountMinor,
     currency: input.currency,
     reference,
-    channels: sent,
+    ...(input.frequency === "one-time" && sent.length === 1 && sent[0] === "card" ? {} : { channels: sent }),
     ...(plan ? { plan: plan.provider_plan_code } : {}),
     callback_url: deps.callbackUrl,
     metadata: { custom_fields: [{ display_name: "Public anonymity", variable_name: "anonymous", value: input.anonymous ? "yes" : "no" }] },
