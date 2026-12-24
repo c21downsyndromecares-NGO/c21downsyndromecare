@@ -2,18 +2,15 @@ import { expect, test } from "@playwright/test";
 
 const walletURL = `http://127.0.0.1:${process.env.E2E_WALLET_PORT ?? 3101}`;
 
-test.describe("donate form (default config: card only)", () => {
-  test("labels the card option Card with network icons and hides wallets", async ({ page }) => {
+test.describe("donate form (default config)", () => {
+  test("shows the Paystack checkout methods copy, no method picker, no monthly, and no USD note", async ({ page }) => {
     await page.goto("/donate");
-    await expect(page.getByText(/any international Visa, Mastercard or Verve card/)).toBeVisible();
-    await expect(page.getByText(/issuing bank automatically calculates the exchange rate/)).toBeVisible();
-    const card = page.getByRole("button", { name: "Card", exact: true });
-    await expect(card).toBeEnabled();
-    await expect(page.getByText("Card (Any Country / Currency)")).toHaveCount(0);
-    for (const icon of ["visa", "mastercard", "verve"]) await expect(card.locator(`svg[data-icon="${icon}"][aria-hidden="true"]`)).toHaveCount(1);
+    await expect(page.getByTestId("checkout-methods")).toContainText("bank transfer, USSD, bank, OPay, Zap or card");
+    await expect(page.getByRole("button", { name: "Card", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Apple Pay" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Google Pay" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Bank, transfer or USSD/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Monthly" })).toHaveCount(0);
+    await expect(page.getByText(/Giving from the UK, Europe/)).toHaveCount(0);
   });
 
   test("only configured currencies are offered, with the any-country sentence", async ({ page }) => {
@@ -21,13 +18,19 @@ test.describe("donate form (default config: card only)", () => {
     await expect(page.getByRole("button", { name: "₦ Naira" })).toBeEnabled();
     await expect(page.getByRole("button", { name: /US dollar/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Pound|Euro/ })).toHaveCount(0);
-    await expect(page.getByText("Giving from the UK, Europe, or anywhere else? Pay with any international Visa, Mastercard, or Verve card—your issuing bank converts from your local currency automatically.")).toBeVisible();
     await expect(page.getByText(/Amount \(₦ NGN\)/)).toBeVisible();
   });
 });
 
-test.describe("donate form (wallets enabled)", () => {
+test.describe("donate form (restricted channels, wallets, USD and monthly enabled)", () => {
   test.use({ baseURL: walletURL });
+
+  test("labels the card option Card with network icons", async ({ page }) => {
+    await page.goto("/donate");
+    const card = page.getByRole("button", { name: "Card", exact: true });
+    await expect(card).toBeEnabled();
+    for (const icon of ["visa", "mastercard", "verve"]) await expect(card.locator(`svg[data-icon="${icon}"][aria-hidden="true"]`)).toHaveCount(1);
+  });
 
   test("shows Apple Pay and Google Pay with icons, disabled for monthly, inputs preserved", async ({ page }) => {
     await page.goto("/donate");
@@ -56,6 +59,7 @@ test.describe("donate form (wallets enabled)", () => {
   test("naira and USD are offered; Amount follows the selected currency; bank is naira only", async ({ page }) => {
     await page.goto("/donate");
     await expect(page.getByRole("button", { name: /Pound|Euro/ })).toHaveCount(0);
+    await expect(page.getByText("Giving from the UK, Europe, or anywhere else? Pay with any international Visa, Mastercard, or Verve card—your issuing bank converts from your local currency automatically.")).toBeVisible();
     await expect(page.getByText(/Amount \(₦ NGN\)/)).toBeVisible();
     await page.getByRole("button", { name: "$ US dollar" }).click();
     await expect(page.getByText(/Amount \(\$ USD\)/)).toBeVisible();
