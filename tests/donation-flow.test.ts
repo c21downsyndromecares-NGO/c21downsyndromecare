@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
-import { channelsFor, parseEnabledChannels, internationalCardCopy, monthlyWalletNote, parseSupportedCurrencies } from "../app/lib/donation-config";
+import { channelsFor, anyCountryCopy, currencySymbol, formatMoney, parseEnabledBankChannels, parseEnabledChannels, internationalCardCopy, monthlyWalletNote, parseSupportedCurrencies } from "../app/lib/donation-config";
 import { reconcileWebhook, resolveMonthlyPlan, sha256, startDonation, verifyAndConfirm, type ConfirmInput, type DonationRecord, type FlowDeps, type PlanRow, type SubscriptionEventInput } from "../app/lib/donation-flow";
 import { createManageToken, readManageToken } from "../app/lib/manage-token";
 import { verifyPaystackSignature } from "../app/lib/security";
@@ -212,4 +212,31 @@ test("Paystack initialization failures are logged as [donate:paystack] without s
   assert.match(line, /"status":400/);
   assert.match(line, /Channel apple_pay is not enabled/);
   assert.doesNotMatch(line, /donor@example\.org|sk_|Bearer/);
+});
+
+test("bank transfer, USSD, bank and QR are grouped under one option and only for one-time naira gifts", async () => {
+  const env = { PAYSTACK_ENABLED_CHANNELS: "ussd,bank_transfer,bogus" };
+  assert.deepEqual(parseEnabledBankChannels(env), ["bank_transfer", "ussd"]);
+  assert.deepEqual(parseEnabledChannels(env), ["card", "bank"]);
+  assert.deepEqual(parseEnabledChannels({ PAYSTACK_ENABLED_CHANNELS: "card" }), ["card"]);
+  const enabled = parseEnabledChannels(env);
+  const bank = parseEnabledBankChannels(env);
+  assert.deepEqual(channelsFor("one-time", "bank", enabled, bank, "NGN"), ["bank_transfer", "ussd"]);
+  assert.deepEqual(channelsFor("one-time", "bank", enabled, bank, "USD"), ["card"]);
+  assert.deepEqual(channelsFor("monthly", "bank", enabled, bank, "NGN"), ["card"]);
+  assert.deepEqual(channelsFor("one-time", "bank", ["card"], [], "NGN"), ["card"]);
+
+  const { deps, calls } = harness();
+  assert.equal((await startDonation({ ...base, channel: "bank" }, { ...deps, enabledChannels: enabled, enabledBankChannels: bank })).ok, true);
+  assert.deepEqual(calls.initialize[0].channels, ["bank_transfer", "ussd"]);
+  assert.equal(calls.prepared[0].channel, "bank");
+  assert.equal((await startDonation({ ...base, channel: "bank" }, deps)).ok, true);
+  assert.deepEqual(calls.initialize[1].channels, ["card"]);
+});
+
+test("currencies use symbols, no FX is applied, and the any-country sentence is concise", () => {
+  assert.deepEqual(["NGN", "USD"].map(currencySymbol), ["₦", "$"]);
+  assert.equal(formatMoney(500_000, "NGN"), "₦5,000");
+  assert.equal(formatMoney(1_050, "USD"), "$10.50");
+  assert.equal(anyCountryCopy, "Giving from the UK, Europe, or anywhere else? Pay with any international Visa, Mastercard, or Verve card—your issuing bank converts from your local currency automatically.");
 });

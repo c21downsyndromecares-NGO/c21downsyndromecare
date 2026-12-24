@@ -24,3 +24,7 @@ export function GooglePayIcon() {
 export function GenericCardIcon() {
   return <svg className={mark} viewBox="0 0 48 30" aria-hidden="true" focusable="false" data-icon="card"><rect width="48" height="30" rx="4" fill="#fff" stroke="#cbd5e1" /><rect y="7" width="48" height="5" fill="#475569" /><rect x="6" y="19" width="14" height="3" rx="1.500" fill="#94a3b8" /></svg>;
 }
+
+export function BankIcon() {
+  return <svg className={mark} viewBox="0 0 48 30" aria-hidden="true" focusable="false" data-icon="bank"><rect width="48" height="30" rx="4" fill="#fff" stroke="#cbd5e1" /><path d="M24 5 11 11v2h26v-2zM14 15h3v8h-3zm8 0h3v8h-3zm8 0h3v8h-3zM11 24h26v2H11z" fill="#0f4c81" /></svg>;
+}

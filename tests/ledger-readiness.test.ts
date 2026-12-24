@@ -122,3 +122,11 @@ test("RPC probe arguments and the migration agree with what startDonation sends"
   assert.match(sql, /notify pgrst, 'reload schema'/);
   assert.match(sql, /request\.jwt\.claims/);
 });
+
+test("bank channel migration allows the grouped bank option and reloads the schema", async () => {
+  const { readFileSync } = await import("node:fs");
+  const sql = readFileSync("supabase/migrations/202612240002_allow_bank_donation_channel.sql", "utf8");
+  assert.match(sql, /prepare_donation_intent/);
+  assert.match(sql, /''google_pay'', ''bank''\)/);
+  assert.match(sql, /notify pgrst, 'reload schema'/);
+});

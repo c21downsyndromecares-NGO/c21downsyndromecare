@@ -2,8 +2,11 @@
 export const allCurrencies = ["NGN", "USD", "GHS", "KES", "ZAR", "XOF"] as const;
 export type DonationCurrency = (typeof allCurrencies)[number];
 export type DonationFrequency = "one-time" | "monthly";
-export type DonationChannel = "card" | "apple_pay" | "google_pay";
-export const donationChannels: readonly DonationChannel[] = ["card", "apple_pay", "google_pay"];
+// "bank" is one donor-facing option that groups Paystack's bank_transfer, ussd, bank and qr channels; the donor picks on Paystack's checkout.
+export type DonationChannel = "card" | "apple_pay" | "google_pay" | "bank";
+export const donationChannels: readonly DonationChannel[] = ["card", "apple_pay", "google_pay", "bank"];
+export const bankChannels = ["bank_transfer", "ussd", "bank", "qr"] as const;
+export type BankChannel = (typeof bankChannels)[number];
 
 // Whole major units. Paystack rejects amounts below its own account minimums with a clear error.
 export const currencyLimits: Record<DonationCurrency, { min: number; max: number }> = {
@@ -37,33 +40,54 @@ export const toMinorUnits = (amount: number) => amount * 100;
 
 const truthy = (value: string | undefined) => ["1", "true", "yes", "on"].includes((value ?? "").trim().toLowerCase());
 
-// Wallets stay off until explicitly enabled: sending a channel the Paystack merchant has not activated makes initialisation fail.
-// PAYSTACK_ENABLED_CHANNELS (comma-separated) and/or PAYSTACK_ENABLE_APPLE_PAY / PAYSTACK_ENABLE_GOOGLE_PAY turn wallets on. "card" is always included.
+// Wallets and bank options stay off until explicitly enabled: sending a channel the Paystack merchant has not activated makes initialisation fail.
+// PAYSTACK_ENABLED_CHANNELS (comma-separated: apple_pay, google_pay, bank_transfer, ussd, bank, qr) and/or PAYSTACK_ENABLE_APPLE_PAY / PAYSTACK_ENABLE_GOOGLE_PAY turn them on. "card" is always included.
+const listedChannels = (env: Record<string, string | undefined>) => (env.PAYSTACK_ENABLED_CHANNELS ?? "").split(",").map((item) => item.trim().toLowerCase());
+
+export function parseEnabledBankChannels(env: Record<string, string | undefined>): BankChannel[] {
+  const listed = listedChannels(env);
+  return bankChannels.filter((channel) => listed.includes(channel));
+}
+
 export function parseEnabledChannels(env: Record<string, string | undefined>): DonationChannel[] {
-  const listed = (env.PAYSTACK_ENABLED_CHANNELS ?? "").split(",").map((item) => item.trim().toLowerCase());
+  const listed = listedChannels(env);
   const enabled = new Set<DonationChannel>(["card"]);
   if (listed.includes("apple_pay") || truthy(env.PAYSTACK_ENABLE_APPLE_PAY)) enabled.add("apple_pay");
   if (listed.includes("google_pay") || truthy(env.PAYSTACK_ENABLE_GOOGLE_PAY)) enabled.add("google_pay");
+  if (parseEnabledBankChannels(env).length > 0) enabled.add("bank");
   return donationChannels.filter((channel) => enabled.has(channel));
 }
 
+// Paystack's bank_transfer, USSD and bank options only work for naira.
+export const bankCurrency: DonationCurrency = "NGN";
+
 // Paystack needs reusable card authorisations for subscriptions, so monthly gifts are card-only.
 // Wallets are only sent when enabled, and always alongside "card", which Paystack requires.
-export function channelsFor(frequency: DonationFrequency, preferred: DonationChannel, enabled: readonly DonationChannel[] = ["card"]): DonationChannel[] {
+// The grouped bank option sends only the enabled bank channels so the donor chooses one on Paystack's checkout.
+export function channelsFor(
+  frequency: DonationFrequency, preferred: DonationChannel, enabled: readonly DonationChannel[] = ["card"],
+  bank: readonly BankChannel[] = [], currency: DonationCurrency = "NGN",
+): string[] {
   if (frequency === "monthly") return ["card"];
-  const wallets = donationChannels.filter((channel) => channel !== "card" && enabled.includes(channel));
-  if (preferred !== "card" && wallets.includes(preferred)) return ["card", preferred, ...wallets.filter((channel) => channel !== preferred)];
+  if (preferred === "bank" && enabled.includes("bank") && bank.length > 0 && currency === bankCurrency) return [...bank];
+  const wallets = donationChannels.filter((channel) => (channel === "apple_pay" || channel === "google_pay") && enabled.includes(channel));
+  if ((preferred === "apple_pay" || preferred === "google_pay") && wallets.includes(preferred)) return ["card", preferred, ...wallets.filter((channel) => channel !== preferred)];
   return ["card", ...wallets];
 }
 
-export function effectiveChannel(frequency: DonationFrequency, preferred: DonationChannel, enabled: readonly DonationChannel[] = ["card"]): DonationChannel {
-  return frequency === "monthly" || !enabled.includes(preferred) ? "card" : preferred;
+export function effectiveChannel(frequency: DonationFrequency, preferred: DonationChannel, enabled: readonly DonationChannel[] = ["card"], currency: DonationCurrency = "NGN"): DonationChannel {
+  if (frequency === "monthly" || !enabled.includes(preferred)) return "card";
+  return preferred === "bank" && currency !== bankCurrency ? "card" : preferred;
 }
 
+// Donor-facing currency marks for Paystack settlement currencies. Only currencies in PAYSTACK_SUPPORTED_CURRENCIES are offered.
+export const currencySymbols: Record<DonationCurrency, string> = { NGN: "₦", USD: "$", GHS: "GH₵", KES: "KSh", ZAR: "R", XOF: "CFA" };
+export const currencyNames: Record<DonationCurrency, string> = { NGN: "Naira", USD: "US dollar", GHS: "Cedi", KES: "Shilling", ZAR: "Rand", XOF: "CFA franc" };
+export const currencySymbol = (currency: string) => currencySymbols[currency as DonationCurrency] ?? currency;
+export const anyCountryCopy = "Giving from the UK, Europe, or anywhere else? Pay with any international Visa, Mastercard, or Verve card—your issuing bank converts from your local currency automatically.";
+
 export function formatMoney(minorUnits: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: 2 }).format(minorUnits / 100);
-  } catch {
-    return `${(minorUnits / 100).toFixed(2)} ${currency}`;
-  }
+  const value = new Intl.NumberFormat("en", { minimumFractionDigits: minorUnits % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 }).format(minorUnits / 100);
+  const symbol = currencySymbols[currency as DonationCurrency];
+  return symbol ? `${symbol}${value}` : `${value} ${currency}`;
 }

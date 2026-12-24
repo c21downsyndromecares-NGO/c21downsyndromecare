@@ -13,6 +13,16 @@ test.describe("donate form (default config: card only)", () => {
     for (const icon of ["visa", "mastercard", "verve"]) await expect(card.locator(`svg[data-icon="${icon}"][aria-hidden="true"]`)).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Apple Pay" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Google Pay" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Bank, transfer or USSD/ })).toHaveCount(0);
+  });
+
+  test("only configured currencies are offered, with the any-country sentence", async ({ page }) => {
+    await page.goto("/donate");
+    await expect(page.getByRole("button", { name: "₦ Naira" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /US dollar/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Pound|Euro/ })).toHaveCount(0);
+    await expect(page.getByText("Giving from the UK, Europe, or anywhere else? Pay with any international Visa, Mastercard, or Verve card—your issuing bank converts from your local currency automatically.")).toBeVisible();
+    await expect(page.getByText(/Amount \(₦ NGN\)/)).toBeVisible();
   });
 });
 
@@ -41,6 +51,22 @@ test.describe("donate form (wallets enabled)", () => {
     await page.getByRole("button", { name: "One-time" }).click();
     await expect(page.getByRole("button", { name: "Google Pay" })).toBeEnabled();
     await expect(page.getByText(/Apple Pay and Google Pay are available for one-time donations/)).toHaveCount(0);
+  });
+
+  test("naira and USD are offered; Amount follows the selected currency; bank is naira only", async ({ page }) => {
+    await page.goto("/donate");
+    await expect(page.getByRole("button", { name: /Pound|Euro/ })).toHaveCount(0);
+    await expect(page.getByText(/Amount \(₦ NGN\)/)).toBeVisible();
+    await page.getByRole("button", { name: "$ US dollar" }).click();
+    await expect(page.getByText(/Amount \(\$ USD\)/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Bank, transfer or USSD" })).toBeDisabled();
+    await page.getByRole("button", { name: "₦ Naira" }).click();
+    await expect(page.getByRole("button", { name: "Bank, transfer or USSD" })).toBeEnabled();
+    await page.getByRole("button", { name: "Bank, transfer or USSD" }).click();
+    await expect(page.getByRole("button", { name: "Bank, transfer or USSD" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Monthly" }).click();
+    await expect(page.getByRole("button", { name: "Bank, transfer or USSD" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Card", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
   test("payment methods fit at 390px without overflow", async ({ page }) => {
