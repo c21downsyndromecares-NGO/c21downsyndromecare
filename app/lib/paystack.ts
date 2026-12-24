@@ -7,6 +7,9 @@ export type PaystackTransaction = {
   status?: string;
   reference?: string;
   amount?: number;
+  // Amount the merchant initialised; `amount` is higher when Paystack fees are passed to the donor.
+  requested_amount?: number;
+  fees?: number;
   currency?: string;
   channel?: string;
   customer?: { email?: string };

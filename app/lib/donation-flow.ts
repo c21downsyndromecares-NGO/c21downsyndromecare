@@ -137,25 +137,35 @@ export type ConfirmOutcome =
 export async function verifyAndConfirm(reference: string, payloadHash: string, deps: FlowDeps, expectedEmail?: string): Promise<ConfirmOutcome> {
   let transaction: PaystackTransaction;
   try { transaction = await deps.paystack.verify(reference); } catch { return { state: "unavailable" }; }
-  if (transaction.reference !== reference) return { state: "mismatch" };
+  if (transaction.reference !== reference) { console.warn("[donate:reconcile]", JSON.stringify({ reference, why: "reference-mismatch" })); return { state: "mismatch" }; }
   if (transaction.status !== "success") return { state: ["failed", "abandoned", "reversed"].includes(transaction.status ?? "") ? "failed" : "pending" };
   const email = transaction.customer?.email;
-  if (typeof transaction.amount !== "number" || !Number.isSafeInteger(transaction.amount) || !transaction.currency || !email
-    || (expectedEmail && expectedEmail.toLowerCase() !== email.toLowerCase())) return { state: "mismatch" };
-
+  // When Paystack fees are passed to the donor, `amount` includes them and `requested_amount` is the gift we initialised.
+  const paid = transaction.amount;
+  const requested = typeof transaction.requested_amount === "number" && Number.isSafeInteger(transaction.requested_amount) && transaction.requested_amount > 0 ? transaction.requested_amount : paid;
+  const currency = transaction.currency?.trim().toUpperCase();
   const existing = await deps.loadDonation(reference);
-  if (existing && (existing.amount_kobo !== transaction.amount || existing.currency !== transaction.currency)) return { state: "mismatch" };
+  const reject = (why: string): ConfirmOutcome => {
+    // Reference, statuses, amounts and currency only: no donor details or secrets.
+    console.warn("[donate:reconcile]", JSON.stringify({ reference, why, paystackStatus: transaction.status, paystackAmount: paid, requestedAmount: transaction.requested_amount ?? null, currency: currency ?? null, ledgerAmount: existing?.amount_kobo ?? null, ledgerCurrency: existing?.currency ?? null }));
+    return { state: "mismatch" };
+  };
+  if (typeof paid !== "number" || !Number.isSafeInteger(paid) || typeof requested !== "number" || requested > paid || !currency) return reject("invalid-amount-or-currency");
+  if (!email) return reject("missing-customer");
+  if (expectedEmail && expectedEmail.toLowerCase() !== email.toLowerCase()) return reject("email-mismatch");
+
+  if (existing && (existing.amount_kobo !== requested || existing.currency.toUpperCase() !== currency)) return reject("ledger-mismatch");
   if (!existing && !(transaction.subscription?.subscription_code ?? transaction.subscription_code) && !planCodeOf(transaction)) return { state: "unknown" };
   let result: "confirmed" | "duplicate" | "rejected";
   try {
     result = await deps.confirm({
-      reference, amountMinor: transaction.amount, currency: transaction.currency, email, payloadHash,
+      reference, amountMinor: requested, currency, email, payloadHash,
       channel: transaction.channel ?? null,
       subscriptionCode: transaction.subscription?.subscription_code ?? transaction.subscription_code ?? null,
       planCode: planCodeOf(transaction),
     });
   } catch { return { state: "unavailable" }; }
-  if (result === "rejected") return { state: "mismatch" };
+  if (result === "rejected") return reject("database-rejected");
   await deps.onConfirmed?.(reference).catch(() => undefined);
   const donation = await deps.loadDonation(reference);
   if (!donation) return { state: "unknown" };

@@ -140,6 +140,43 @@ test("callback verification rejects amount, currency and unsuccessful status mis
   }
 });
 
+const successTx = { status: "success", reference, amount: 500_000, currency: "NGN", customer: { email: "donor@example.org" } };
+
+test("pass-the-fees: a charged amount above the requested gift reconciles to the ledger gift", async () => {
+  const { deps, calls, donations } = harness({ transaction: { ...successTx, amount: 507_700, requested_amount: 500_000, fees: 7_700, currency: "ngn" } });
+  await startDonation(base, deps);
+  const outcome = await verifyAndConfirm(reference, sha256("callback"), deps);
+  assert.equal(outcome.state, "confirmed");
+  assert.equal(calls.confirmed[0].amountMinor, 500_000);
+  assert.equal(calls.confirmed[0].currency, "NGN");
+  assert.equal(donations.get(reference)?.status, "verified");
+});
+
+test("fee-inclusive amounts without requested_amount, understated or foreign requested amounts are rejected and logged without PII", async () => {
+  for (const tx of [{ ...successTx, amount: 507_700 }, { ...successTx, amount: 507_700, requested_amount: 507_700 }, { ...successTx, amount: 400_000, requested_amount: 500_000 }, { ...successTx, requested_amount: 500_000, currency: "USD" }]) {
+    const { deps, donations } = harness({ transaction: tx });
+    await startDonation(base, deps);
+    const capture = captureConsole();
+    let outcome;
+    try { outcome = await verifyAndConfirm(reference, sha256("callback"), deps); } finally { capture.restore(); }
+    assert.equal(outcome.state, "mismatch");
+    assert.equal(donations.get(reference)?.status, "pending");
+    const line = capture.lines.find((entry) => entry.level === "warn")?.text ?? "";
+    assert.match(line, /^\[donate:reconcile\]/);
+    assert.match(line, new RegExp(reference));
+    assert.match(line, /"ledgerAmount":500000/);
+    assert.doesNotMatch(line, /donor@example\.org|sk_/);
+  }
+});
+
+test("webhook charge.success reconciles a pass-the-fees payment through the same verification", async () => {
+  const { deps, donations } = harness({ transaction: { ...successTx, amount: 507_700, requested_amount: 500_000 } });
+  await startDonation(base, deps);
+  const body = JSON.stringify({ event: "charge.success", data: { reference, status: "success", customer: { email: "donor@example.org" } } });
+  assert.equal((await reconcileWebhook(body, deps)).status, 200);
+  assert.equal(donations.get(reference)?.status, "verified");
+});
+
 test("webhook signatures use HMAC-SHA512 of the raw body", () => {
   const body = JSON.stringify({ event: "charge.success" });
   const signature = createHmac("sha512", "sk_test").update(body).digest("hex");
