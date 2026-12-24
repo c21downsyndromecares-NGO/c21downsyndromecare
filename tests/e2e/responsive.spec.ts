@@ -25,7 +25,16 @@ const adminRoutes = [
 const adminFixtureRoute = "/admin/layout-check";
 const adminStorageState = process.env.E2E_ADMIN_STORAGE_STATE;
 
+// The sandbox may have no route to Cloudflare, so a stub renders a widget-sized (300x65) box for layout checks.
+async function stubTurnstile(page: Page) {
+  await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js*", (route) => route.fulfill({
+    contentType: "text/javascript",
+    body: `window.turnstile = { render(el, o) { el.style.cssText = "width:300px;height:65px;border:1px solid #ccc"; setTimeout(() => o.callback("stub"), 0); return "w"; }, reset() {}, remove() {} };`,
+  }));
+}
+
 async function audit(page: Page, route: string) {
+  await stubTurnstile(page);
   const problems: string[] = [];
   page.on("console", (message) => { if (message.type() === "error") problems.push(`console: ${message.text()}`); });
   page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));

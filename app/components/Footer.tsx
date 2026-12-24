@@ -25,7 +25,7 @@ export async function Footer() {
   ];
   const extras = (required: typeof explore, configured: typeof footer.columns[number] | undefined) =>
     configured?.links.filter((item) => !required.some((link) => link.href === item.href && link.label === item.label)) ?? [];
-  return <footer className="bg-(--footer-surface) px-6 pt-[52px] pb-[18px] text-white">
+  return <footer className="bg-(--footer-surface) px-6 pt-[52px] pb-[18px] max-[768px]:pb-[172px] text-white">
     <div className={`mx-auto grid w-[min(100%,var(--content-width))] grid-cols-1 gap-7 pb-10 max-[768px]:gap-x-[18px] max-[768px]:gap-y-[26px] min-[640px]:grid-cols-2 min-[1024px]:grid-cols-5 ${columns}`}>
       <div className="max-[768px]:col-span-full max-[381px]:col-auto">
         <Link href="/" aria-label="Chromosome 21 Down Syndrome Care Foundation home" className="text-white"><Brand footer /></Link>

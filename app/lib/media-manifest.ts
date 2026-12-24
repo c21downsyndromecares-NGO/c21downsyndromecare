@@ -32,8 +32,9 @@ const a = (hash: string, kind: MediaKind, width: number, height: number, files: 
   ({ hash, kind, width, height, files, consent });
 
 export const mediaAssets: readonly ManifestAsset[] = [
-  a("0cfad6b167", "brand", 4893, 1824, ["public/c21-logo.png", "src/assets/logo/logo.PNG"]),
-  a("36fc6e9d08", "brand", 4893, 1824, ["public/c21-logo-dark.png"]),
+  a("143565e2a3", "brand", 4893, 1824, ["public/c21-logo.png"]),
+  a("48f86505ce", "brand", 4893, 1824, ["public/c21-logo-dark.png"]),
+  a("0cfad6b167", "brand", 4893, 1824, ["src/assets/logo/logo.PNG"]),
   a("78e7986cba", "brand", 1941, 1634, ["public/logo192.png", "public/logo512.png", "src/assets/logo.PNG"]),
   a("65b72dfaec", "brand", 4893, 1824, ["src/assets/logo-light-all.PNG", "src/assets/logo/logo-light-all.PNG"]),
   a("ea8c4fc63b", "brand", 4893, 1824, ["src/assets/logo-light-text.PNG", "src/assets/logo/logo-light-text.PNG"]),
@@ -88,8 +89,8 @@ const candidate = (id: string, route: string, section: string, assetHash: string
   ({ id, route, section, assetHash, aspectRatio, sizes, status: "candidate", visibility: "private", note });
 
 export const mediaSlots: readonly MediaSlot[] = [
-  { id: "header-logo", route: "*", section: "site-header", assetHash: "0cfad6b167", aspectRatio: "4893 / 1824", sizes: logoSizes, status: "deployed", visibility: "public" },
-  { id: "footer-logo", route: "*", section: "site-footer", assetHash: "0cfad6b167", aspectRatio: "4893 / 1824", sizes: logoSizes, status: "deployed", visibility: "public" },
+  { id: "header-logo", route: "*", section: "site-header", assetHash: "143565e2a3", aspectRatio: "4893 / 1824", sizes: logoSizes, status: "deployed", visibility: "public" },
+  { id: "footer-logo", route: "*", section: "site-footer", assetHash: "143565e2a3", aspectRatio: "4893 / 1824", sizes: logoSizes, status: "deployed", visibility: "public" },
   candidate("home-hero", "/", "hero", "cce878f101", "16 / 9", heroSizes, "Legacy homepage photograph; verify who is depicted before use."),
   candidate("about-hero", "/about", "hero", "f4a36e8bbb", "16 / 9", heroSizes, "Legacy about-page banner."),
   candidate("about-story", "/about", "story", "e2ffa724f2", "4 / 3", cardSizes, "Legacy 'describe' photograph."),
