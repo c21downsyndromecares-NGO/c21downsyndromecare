@@ -8,6 +8,7 @@ import { listAdminRows } from "@/lib/admin-data";
 import { areaForPath, buildAdminNav } from "@/lib/admin-nav";
 import { getAdminSession } from "@/lib/admin-auth";
 import { AdminShell } from "../AdminShell";
+import { LedgerReadinessBanner } from "../LedgerReadinessBanner";
 import { AdminArchiveButton, AdminDeleteButton, AdminEmailRetryButton, AdminMoveButtons, AdminRecordEditor, AdminWorkflowForm } from "../AdminRecordEditor";
 import { AdminMediaItem, AdminMediaUpload } from "../AdminMediaTools";
 import { AdminSubscriptionCancelButton } from "../AdminSubscriptionCancel";
@@ -64,6 +65,7 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
     <div className={adminHeading}><div><h1>{cmsModule.title}</h1><p>{result.ok ? `${result.count} record${result.count === 1 ? "" : "s"}` : "Records unavailable"}</p></div>
       {writeAllowed && cmsModule.fields && <Link href={`/admin/${cmsModule.id}?create=1`} className={buttonClass("primary")}>Create new</Link>}
     </div>
+    {(cmsModule.id === "donations" || cmsModule.id === "subscriptions") && <LedgerReadinessBanner />}
     {!result.ok && <div className={notice} role="alert"><p><strong>We couldn’t load {cmsModule.title.toLowerCase()} right now.</strong> This is usually temporary, or this part of the system hasn’t been set up yet. Nothing has been lost.</p>
       <p><Link className={buttonClass("outline", { small: true })} href={`/admin/${cmsModule.id}${query.q ? `?q=${encodeURIComponent(query.q)}` : ""}`}>Try again</Link> If it keeps happening, ask your administrator to check System / Diagnostics.</p></div>}
     {hiddenVolunteers.length > 0 && <div className={notice} role="alert"><p><strong>{hiddenVolunteers.map((item) => item.name).join(", ")} {hiddenVolunteers.length === 1 ? "is" : "are"} not showing on the website yet.</strong> The portrait is still unpublished in <Link href="/admin/media">Media &amp; Consent</Link>, so it won’t show publicly yet. Confirm consent below to publish {hiddenVolunteers.length === 1 ? "it" : "each"} in one click.</p>{hiddenVolunteers.map((item) => <p key={item.id}><ConsentPublish mediaId={item.mediaAssetId} volunteerId={item.id} label={`Confirm consent & publish portrait${hiddenVolunteers.length > 1 ? ` — ${item.name}` : ""}`} /></p>)}</div>}
