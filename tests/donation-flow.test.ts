@@ -240,3 +240,70 @@ test("currencies use symbols, no FX is applied, and the any-country sentence is 
   assert.equal(formatMoney(1_050, "USD"), "$10.50");
   assert.equal(anyCountryCopy, "Giving from the UK, Europe, or anywhere else? Pay with any international Visa, Mastercard, or Verve card—your issuing bank converts from your local currency automatically.");
 });
+
+function captureConsole() {
+  const lines: { level: string; text: string }[] = [];
+  const original = { warn: console.warn, error: console.error };
+  console.warn = (...args: unknown[]) => { lines.push({ level: "warn", text: args.map(String).join(" ") }); };
+  console.error = (...args: unknown[]) => { lines.push({ level: "error", text: args.map(String).join(" ") }); };
+  return { lines, restore: () => { console.warn = original.warn; console.error = original.error; } };
+}
+
+test("PAYSTACK_ENABLED_CHANNELS is normalised: whitespace, casing, duplicates, empty and unset", () => {
+  assert.deepEqual(parseEnabledChannels({}), ["card"]);
+  assert.deepEqual(parseEnabledChannels({ PAYSTACK_ENABLED_CHANNELS: "" }), ["card"]);
+  assert.deepEqual(parseEnabledChannels({ PAYSTACK_ENABLED_CHANNELS: " , ;  " }), ["card"]);
+  assert.deepEqual(parseEnabledChannels({ PAYSTACK_ENABLED_CHANNELS: " Card , APPLE_PAY,apple_pay ,\tUSSD\n" }), ["card", "apple_pay", "bank"]);
+  assert.deepEqual(parseEnabledBankChannels({ PAYSTACK_ENABLED_CHANNELS: "USSD, ussd , Bank_Transfer ,ussd" }), ["bank_transfer", "ussd"]);
+});
+
+test("'No active channel' on optional channels retries once with card and logs the full channels", async () => {
+  const { deps, calls } = harness();
+  const sentChannels: string[][] = [];
+  const paystack = { ...deps.paystack, initialize: async (payload: Record<string, unknown>) => {
+    sentChannels.push(payload.channels as string[]);
+    if ((payload.channels as string[]).some((channel) => channel !== "card")) throw new PaystackError("No active channel to process transaction. Please contact merchant", 400);
+    return deps.paystack.initialize(payload);
+  } };
+  const capture = captureConsole();
+  let result;
+  try { result = await startDonation({ ...base, channel: "bank" }, { ...deps, paystack, enabledChannels: ["card", "bank"], enabledBankChannels: ["bank_transfer", "ussd"] }); } finally { capture.restore(); }
+  assert.equal(result.ok, true);
+  assert.deepEqual(sentChannels, [["bank_transfer", "ussd"], ["card"]]);
+  assert.deepEqual(result.ok && result.channels, ["card"]);
+  assert.equal(calls.prepared.length, 1);
+  const warning = capture.lines.find((line) => line.level === "warn");
+  assert.match(warning?.text ?? "", /^\[donate:paystack\]/);
+  assert.match(warning?.text ?? "", /"channels":\["bank_transfer","ussd"\]/);
+  assert.match(warning?.text ?? "", /"status":400/);
+  assert.equal(capture.lines.some((line) => line.level === "error"), false);
+});
+
+test("card-only 'No active channel' and other 400s are not retried and log the full channels", async () => {
+  for (const [message, channel] of [["No active channel to process transaction. Please contact merchant", "card"], ["Invalid amount", "apple_pay"], ["Invalid key", "apple_pay"]] as const) {
+    const { deps } = harness();
+    let attempts = 0;
+    const paystack = { ...deps.paystack, initialize: async () => { attempts += 1; throw new PaystackError(message, message === "Invalid key" ? 401 : 400); } };
+    const capture = captureConsole();
+    let result;
+    try { result = await startDonation({ ...base, channel }, { ...deps, paystack, ...(channel === "card" ? {} : { enabledChannels: ["card", "apple_pay", "google_pay"] as const }) }); } finally { capture.restore(); }
+    assert.equal(result.ok, false);
+    assert.equal(attempts, 1);
+    const line = capture.lines.find((entry) => entry.level === "error")?.text ?? "";
+    assert.match(line, new RegExp(channel === "card" ? '"channels":\\["card"\\]' : '"channels":\\["card","apple_pay","google_pay"\\]'));
+    assert.match(line, new RegExp(message));
+  }
+});
+
+test("when the card retry also fails, the donor sees the safe error and both attempts are logged", async () => {
+  const { deps } = harness();
+  let attempts = 0;
+  const paystack = { ...deps.paystack, initialize: async () => { attempts += 1; throw new PaystackError("No active channel to process transaction. Please contact merchant", 400); } };
+  const capture = captureConsole();
+  let result;
+  try { result = await startDonation({ ...base, channel: "apple_pay" }, { ...deps, paystack, enabledChannels: ["card", "apple_pay"] }); } finally { capture.restore(); }
+  assert.equal(attempts, 2);
+  assert.equal(!result.ok && result.error, "Paystack could not start a secure checkout. Please try again later.");
+  assert.deepEqual(capture.lines.map((line) => line.level), ["warn", "error"]);
+  assert.match(capture.lines[1].text, /"channels":\["card"\]/);
+});
