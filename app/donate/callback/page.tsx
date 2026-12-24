@@ -50,7 +50,7 @@ export default async function DonationCallbackPage({ searchParams }: { searchPar
 
   return <SiteFrame><main id="main" className={`${pageMain} ${statusPage}`}>
     {confirmed && <><span className={statusIcon} aria-hidden="true">✓</span><ClearDonationDraft /></>}
-    <p className={eyebrow}>{confirmed ? "Thank you for supporting C21" : "Donation status"}</p>
+    <p className={`${eyebrow} text-balance break-words`}>{confirmed ? "Thank you for supporting Chromosome 21 Down Syndrome Care Foundation" : "Donation status"}</p>
     <h1>{confirmed ? "Thank you" : "Donation not yet confirmed"}</h1>
     <FormStatus status={status} className={status.failed ? "mx-auto max-w-[560px] font-semibold text-red-700 [[data-theme=dark]_&]:text-red-300" : "mx-auto max-w-[560px] text-(--ink)"} />
     {donation && <DonationAppreciation donation={donation} manageToken={manageToken} />}
