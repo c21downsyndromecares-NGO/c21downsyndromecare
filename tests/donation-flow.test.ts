@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
-import { channelsFor, internationalCardCopy, monthlyWalletNote, parseSupportedCurrencies } from "../app/lib/donation-config";
+import { channelsFor, parseEnabledChannels, internationalCardCopy, monthlyWalletNote, parseSupportedCurrencies } from "../app/lib/donation-config";
 import { reconcileWebhook, resolveMonthlyPlan, sha256, startDonation, verifyAndConfirm, type ConfirmInput, type DonationRecord, type FlowDeps, type PlanRow, type SubscriptionEventInput } from "../app/lib/donation-flow";
 import { createManageToken, readManageToken } from "../app/lib/manage-token";
 import { verifyPaystackSignature } from "../app/lib/security";
+import { PaystackError } from "../app/lib/paystack";
 
 const reference = `c21_${"a".repeat(32)}`;
 
@@ -52,17 +53,27 @@ test("currency list defaults to NGN and ignores unsupported codes", () => {
   assert.deepEqual(parseSupportedCurrencies("XXX"), ["NGN"]);
 });
 
-test("one-time gifts send card plus both wallets; monthly gifts are card only", () => {
-  assert.deepEqual(channelsFor("one-time", "apple_pay"), ["card", "apple_pay", "google_pay"]);
-  assert.deepEqual(channelsFor("one-time", "card").includes("card"), true);
-  assert.deepEqual(channelsFor("monthly", "google_pay"), ["card"]);
+test("wallets are off by default and only enabled by explicit configuration", () => {
+  assert.deepEqual(parseEnabledChannels({}), ["card"]);
+  assert.deepEqual(parseEnabledChannels({ PAYSTACK_ENABLED_CHANNELS: "apple_pay,bogus" }), ["card", "apple_pay"]);
+  assert.deepEqual(parseEnabledChannels({ PAYSTACK_ENABLED_CHANNELS: "card, Google_Pay", PAYSTACK_ENABLE_APPLE_PAY: "true" }), ["card", "apple_pay", "google_pay"]);
+  assert.deepEqual(parseEnabledChannels({ PAYSTACK_ENABLE_GOOGLE_PAY: "0" }), ["card"]);
+});
+
+test("channels always include card; wallets only when enabled and one-time", () => {
+  const all = ["card", "apple_pay", "google_pay"] as const;
+  assert.deepEqual(channelsFor("one-time", "apple_pay"), ["card"]);
+  assert.deepEqual(channelsFor("one-time", "apple_pay", all), ["card", "apple_pay", "google_pay"]);
+  assert.deepEqual(channelsFor("one-time", "card", ["card", "google_pay"]), ["card", "google_pay"]);
+  assert.deepEqual(channelsFor("monthly", "google_pay", all), ["card"]);
   assert.match(internationalCardCopy, /any international Visa, Mastercard or Verve card/);
   assert.match(internationalCardCopy, /exchange rate/);
   assert.match(monthlyWalletNote, /one-time/);
 });
 
 test("initialization records a pending donation then starts Paystack with wallet channels", async () => {
-  const { deps, calls } = harness();
+  const { deps: plain, calls } = harness();
+  const deps = { ...plain, enabledChannels: ["card", "apple_pay", "google_pay"] as const };
   const result = await startDonation({ ...base, channel: "apple_pay" }, deps);
   assert.equal(result.ok, true);
   assert.equal(calls.prepared.length, 1);
@@ -178,4 +189,27 @@ test("manage tokens are signed, scoped to a reference and expire", () => {
   assert.equal(readManageToken(token.replace("a", "b"), "sk_test", 2_000), null);
   assert.equal(readManageToken(token, "sk_test", 1_000 + 91 * 24 * 60 * 60 * 1000), null);
   assert.equal(readManageToken("garbage", "sk_test"), null);
+});
+
+test("default configuration never sends wallet channels to Paystack", async () => {
+  const { deps, calls } = harness();
+  assert.equal((await startDonation({ ...base, channel: "google_pay" }, deps)).ok, true);
+  assert.deepEqual(calls.initialize[0].channels, ["card"]);
+  assert.equal(calls.prepared[0].channel, "card");
+});
+
+test("Paystack initialization failures are logged as [donate:paystack] without secrets or donor details", async () => {
+  const { deps } = harness();
+  const failing = { ...deps, paystack: { ...deps.paystack, initialize: async () => { throw new PaystackError("Channel apple_pay is not enabled", 400); } } };
+  const logged: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => { logged.push(args.map(String).join(" ")); };
+  let result;
+  try { result = await startDonation(base, failing); } finally { console.error = original; }
+  assert.equal(result.ok, false);
+  assert.equal(!result.ok && result.error, "Paystack could not start a secure checkout. Please try again later.");
+  const line = logged.find((entry) => entry.startsWith("[donate:paystack]")) ?? "";
+  assert.match(line, /"status":400/);
+  assert.match(line, /Channel apple_pay is not enabled/);
+  assert.doesNotMatch(line, /donor@example\.org|sk_|Bearer/);
 });

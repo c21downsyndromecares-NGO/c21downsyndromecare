@@ -35,16 +35,29 @@ export function amountIsValid(currency: DonationCurrency, amount: number): boole
 
 export const toMinorUnits = (amount: number) => amount * 100;
 
-// Paystack needs reusable card authorisations for subscriptions, so monthly gifts are card-only.
-// Wallets are always sent alongside "card", which Paystack requires.
-export function channelsFor(frequency: DonationFrequency, preferred: DonationChannel): DonationChannel[] {
-  if (frequency === "monthly") return ["card"];
-  const wallets = donationChannels.filter((channel) => channel !== "card");
-  return preferred === "card" ? ["card", ...wallets] : ["card", preferred, ...wallets.filter((channel) => channel !== preferred)];
+const truthy = (value: string | undefined) => ["1", "true", "yes", "on"].includes((value ?? "").trim().toLowerCase());
+
+// Wallets stay off until explicitly enabled: sending a channel the Paystack merchant has not activated makes initialisation fail.
+// PAYSTACK_ENABLED_CHANNELS (comma-separated) and/or PAYSTACK_ENABLE_APPLE_PAY / PAYSTACK_ENABLE_GOOGLE_PAY turn wallets on. "card" is always included.
+export function parseEnabledChannels(env: Record<string, string | undefined>): DonationChannel[] {
+  const listed = (env.PAYSTACK_ENABLED_CHANNELS ?? "").split(",").map((item) => item.trim().toLowerCase());
+  const enabled = new Set<DonationChannel>(["card"]);
+  if (listed.includes("apple_pay") || truthy(env.PAYSTACK_ENABLE_APPLE_PAY)) enabled.add("apple_pay");
+  if (listed.includes("google_pay") || truthy(env.PAYSTACK_ENABLE_GOOGLE_PAY)) enabled.add("google_pay");
+  return donationChannels.filter((channel) => enabled.has(channel));
 }
 
-export function effectiveChannel(frequency: DonationFrequency, preferred: DonationChannel): DonationChannel {
-  return frequency === "monthly" ? "card" : preferred;
+// Paystack needs reusable card authorisations for subscriptions, so monthly gifts are card-only.
+// Wallets are only sent when enabled, and always alongside "card", which Paystack requires.
+export function channelsFor(frequency: DonationFrequency, preferred: DonationChannel, enabled: readonly DonationChannel[] = ["card"]): DonationChannel[] {
+  if (frequency === "monthly") return ["card"];
+  const wallets = donationChannels.filter((channel) => channel !== "card" && enabled.includes(channel));
+  if (preferred !== "card" && wallets.includes(preferred)) return ["card", preferred, ...wallets.filter((channel) => channel !== preferred)];
+  return ["card", ...wallets];
+}
+
+export function effectiveChannel(frequency: DonationFrequency, preferred: DonationChannel, enabled: readonly DonationChannel[] = ["card"]): DonationChannel {
+  return frequency === "monthly" || !enabled.includes(preferred) ? "card" : preferred;
 }
 
 export function formatMoney(minorUnits: number, currency: string): string {
