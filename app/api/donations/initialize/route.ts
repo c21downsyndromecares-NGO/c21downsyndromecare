@@ -3,6 +3,7 @@ import { donationChannels, isCurrency } from "@/lib/donation-config";
 import { startDonation } from "@/lib/donation-flow";
 import { createDonationFlowDeps } from "@/lib/donation-service.server";
 import { allowRequest, clientAddress } from "@/lib/rate-limit";
+import { ledgerDonorMessages, logLedgerFailure, missingLedgerEnv } from "@/lib/ledger-readiness";
 import { turnstileMessages, verifyTurnstileToken } from "@/lib/turnstile";
 
 export const runtime = "nodejs";
@@ -33,7 +34,10 @@ export async function POST(request: Request) {
   if (!human.ok && human.code !== "ok") return Response.json({ error: turnstileMessages[human.code].error }, { status: turnstileMessages[human.code].status });
 
   const deps = createDonationFlowDeps();
-  if (!deps) return Response.json({ error: "Secure donation checkout is not configured yet." }, { status: 503 });
+  if (!deps) {
+    logLedgerFailure("configuration", { kind: "env", code: "missing-env", target: null, hint: "Set the listed environment variables on the server." }, missingLedgerEnv(process.env));
+    return Response.json({ error: ledgerDonorMessages.env }, { status: 503 });
+  }
   const { turnstileToken: _token, ...donation } = parsed.data;
   void _token;
   const result = await startDonation({ ...donation, channel: donation.channel as (typeof donationChannels)[number] }, deps);

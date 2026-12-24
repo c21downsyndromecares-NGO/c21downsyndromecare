@@ -59,3 +59,9 @@ All public forms that write data (`/donate`, contact, enquiry and volunteer form
 - The widget renders explicitly, follows the site light/dark theme, and is reset automatically after every submission, expiry, timeout or error because tokens are single-use. Form values are kept.
 - `app/lib/turnstile.ts` posts the token to `https://challenges.cloudflare.com/turnstile/v0/siteverify` and checks `success`, `hostname` (site URL host plus `TURNSTILE_ALLOWED_HOSTNAMES`) and `action` (`donate` or `form`). A missing secret returns an explicit "not configured" error instead of a generic failure; verification always fails closed.
 - Add every production and testing hostname to the widget's hostname list in Cloudflare.
+
+## Donation ledger readiness
+
+If checkout answers "The C21 donation ledger is not ready. No payment was started.", the donor sees only that plain message; the cause is logged on the server with the prefix `[donate:ledger]` as JSON (`stage`, `kind` of `env`, `schema`, `permission`, `auth`, `transient` or `unknown`, PostgREST/Postgres `code`, the affected table/column/function, any missing env var names, and a fix hint). Secret values, SQL and donor details are never logged.
+
+**Admin → Donations** and **Subscriptions** show a readiness banner: whether `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `PAYSTACK_SECRET_KEY` are configured, whether the donation tables/columns are reachable with the service role, and the pending migration (`supabase/migrations/202612230005_c21_donate_multicurrency.sql`) when schema objects are missing.

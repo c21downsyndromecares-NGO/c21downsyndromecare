@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { amountIsValid, channelsFor, effectiveChannel, isCurrency, toMinorUnits, type DonationChannel, type DonationCurrency, type DonationFrequency } from "./donation-config";
+import { classifyLedgerError, ledgerDonorMessages, logLedgerFailure } from "./ledger-readiness";
 import type { PaystackClient, PaystackTransaction } from "./paystack";
 
 export type PlanRow = { id: string; provider_plan_code: string; amount_kobo: number; currency: string };
@@ -72,7 +73,11 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
       reference, amountMinor, currency: input.currency, email: input.email, fullName: input.fullName?.trim() || null,
       anonymous: input.anonymous, frequency: input.frequency, planId: plan?.id ?? null, channel,
     });
-  } catch { return { ok: false, status: 503, error: "The C21 donation ledger is not ready. No payment was started." }; }
+  } catch (error) {
+    const failure = classifyLedgerError(error);
+    logLedgerFailure("prepare_donation_intent", failure);
+    return { ok: false, status: 503, error: ledgerDonorMessages[failure.kind] };
+  }
   try {
     const initialized = await deps.paystack.initialize({
       email: input.email,
