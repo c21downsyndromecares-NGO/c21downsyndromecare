@@ -11,6 +11,7 @@ export function ContactForm({ kind = "inquiry", programSlug, eventSlug }: { kind
   const [message, setMessage] = useState<FormStatusState>(emptyStatus);
   const [busy, setBusy] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -25,6 +26,7 @@ export function ContactForm({ kind = "inquiry", programSlug, eventSlug }: { kind
       setMessage({ text: "Thank you. Your message has been received.", failed: false });
     } finally {
       setBusy(false);
+      setTurnstileReset((value) => value + 1);
     }
   }
 
@@ -34,7 +36,7 @@ export function ContactForm({ kind = "inquiry", programSlug, eventSlug }: { kind
     <label htmlFor="email">Email address <span aria-hidden="true">*</span></label><input id="email" name="email" type="email" autoComplete="email" maxLength={254} required />
     <label htmlFor="message">How can we help? <span aria-hidden="true">*</span></label><textarea id="message" name="message" rows={5} maxLength={3000} required />
     <label className={checkboxRow}><input type="checkbox" name="consent" value="true" required /> I agree that Chromosome 21 Down Syndrome Care Foundation may use these details to respond to my request.</label>
-    <TurnstileField onToken={setTurnstileToken} />
+    <TurnstileField onToken={setTurnstileToken} action="form" resetSignal={turnstileReset} />
     <button type="submit" className={buttonClass("primary", { extra: "mt-4" })} disabled={busy || !turnstileToken}>{busy ? "Sending…" : "Send message"}</button>
     <FormStatus status={message} />
   </form>;

@@ -3,7 +3,7 @@ import { donationChannels, isCurrency } from "@/lib/donation-config";
 import { startDonation } from "@/lib/donation-flow";
 import { createDonationFlowDeps } from "@/lib/donation-service.server";
 import { allowRequest, clientAddress } from "@/lib/rate-limit";
-import { verifyTurnstile } from "@/lib/turnstile";
+import { turnstileMessages, verifyTurnstileToken } from "@/lib/turnstile";
 
 export const runtime = "nodejs";
 const schema = z.object({
@@ -29,9 +29,8 @@ export async function POST(request: Request) {
   try { input = await request.json(); } catch { return Response.json({ error: "Invalid request body." }, { status: 400 }); }
   const parsed = schema.safeParse(input);
   if (!parsed.success) return Response.json({ error: "Enter a valid donation amount, email and spam-protection response." }, { status: 400 });
-  let human = false;
-  try { human = await verifyTurnstile(parsed.data.turnstileToken, ip); } catch { return Response.json({ error: "Spam protection could not be verified. Please try again." }, { status: 503 }); }
-  if (!human) return Response.json({ error: "Spam protection could not be verified. Please try again." }, { status: 403 });
+  const human = await verifyTurnstileToken(parsed.data.turnstileToken, ip, { action: "donate" });
+  if (!human.ok && human.code !== "ok") return Response.json({ error: turnstileMessages[human.code].error }, { status: turnstileMessages[human.code].status });
 
   const deps = createDonationFlowDeps();
   if (!deps) return Response.json({ error: "Secure donation checkout is not configured yet." }, { status: 503 });

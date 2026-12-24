@@ -45,3 +45,17 @@ Donors can give once or monthly, from any country, in every currency listed in `
 3. Settings → API Keys & Webhooks: set the webhook URL to `https://<your domain>/api/webhooks/paystack` (the legacy `/api/paystack/webhook` path still works). Requests are rejected with `401` unless the `x-paystack-signature` HMAC-SHA512 matches the raw body.
 
 **Lifecycle.** A `pending` row (reference, minor-unit amount, currency, frequency, channel, donor details, anonymity) is written before Paystack is called. `/donate/success` and the webhook both confirm a donation only after `GET /transaction/verify/:reference` returns `success` with the stored amount and currency; confirmed rows are stored with status `verified` and shown as "confirmed" in Admin. Monthly gifts resolve or create a Paystack plan cached by `(currency, amount, interval)`; `subscription.create`, `charge.success` (initial and renewal), `invoice.payment_failed`, `subscription.not_renew` and `subscription.disable` are applied idempotently. Donors manage or cancel a monthly gift through a signed `/donate/manage?token=…` link that opens Paystack's hosted subscription page. Admin → Donations & Settings lists donations and monthly subscriptions. Apply `supabase/migrations/202612230005_c21_donate_multicurrency.sql` before deploying.
+
+## Cloudflare Turnstile
+
+All public forms that write data (`/donate`, contact, enquiry and volunteer forms) use the existing Turnstile widget through `app/components/TurnstileField.tsx`.
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public widget key: `0x4AAAAAAG_UCxnMDw0CocC6`. Set at build time. |
+| `TURNSTILE_SECRET_KEY` | Server-only Siteverify secret from the Cloudflare dashboard. Never commit it. |
+| `TURNSTILE_ALLOWED_HOSTNAMES` | Optional extra hostnames (comma-separated), e.g. preview deployments. |
+
+- The widget renders explicitly, follows the site light/dark theme, and is reset automatically after every submission, expiry, timeout or error because tokens are single-use. Form values are kept.
+- `app/lib/turnstile.ts` posts the token to `https://challenges.cloudflare.com/turnstile/v0/siteverify` and checks `success`, `hostname` (site URL host plus `TURNSTILE_ALLOWED_HOSTNAMES`) and `action` (`donate` or `form`). A missing secret returns an explicit "not configured" error instead of a generic failure; verification always fails closed.
+- Add every production and testing hostname to the widget's hostname list in Cloudflare.

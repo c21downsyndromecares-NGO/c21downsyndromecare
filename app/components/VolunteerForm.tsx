@@ -17,6 +17,7 @@ export function VolunteerForm() {
   const [message, setMessage] = useState<FormStatusState>(emptyStatus);
   const [busy, setBusy] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,6 +39,7 @@ export function VolunteerForm() {
       setMessage({ text: error instanceof Error ? error.message : "We could not send your application.", failed: true });
     } finally {
       setBusy(false);
+      setTurnstileReset((value) => value + 1);
     }
   }
 
@@ -58,7 +60,7 @@ export function VolunteerForm() {
     <label htmlFor="v-motivation">Why would you like to volunteer? <span aria-hidden="true">*</span></label><textarea id="v-motivation" name="motivation" rows={4} maxLength={800} required />
     <label className={checkboxRow}><input type="checkbox" name="accuracy" value="true" required /> I confirm that the information provided is accurate and that Chromosome 21 Down Syndrome Care Foundation may use it to respond to my application.</label>
     <label className={checkboxRow}><input type="checkbox" name="newsletter" value="true" /> I would like to receive Chromosome 21 Down Syndrome Care Foundation email updates.</label>
-    <TurnstileField onToken={setTurnstileToken} />
+    <TurnstileField onToken={setTurnstileToken} action="form" resetSignal={turnstileReset} />
     <button type="submit" className={buttonClass("primary", { extra: "mt-4" })} disabled={busy || !turnstileToken}>{busy ? "Sending…" : "Submit application"}</button>
     <FormStatus status={message} />
   </form>;

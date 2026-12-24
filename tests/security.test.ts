@@ -69,3 +69,49 @@ test("admin idle policy expires stale activity and only resumes safe, recent adm
   assert.equal(resumePath(encodeResume("/admin/media", now - ADMIN_RESUME_WINDOW_MS), now), null);
   assert.equal(resumePath("not json", now), null);
 });
+
+import { verifyTurnstileToken } from "../app/lib/turnstile";
+
+function withTurnstileEnv<T>(env: Record<string, string | undefined>, run: () => Promise<T>) {
+  const keys = ["TURNSTILE_SECRET_KEY", "NEXT_PUBLIC_SITE_URL", "TURNSTILE_ALLOWED_HOSTNAMES"];
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  for (const key of keys) { if (env[key] === undefined) delete process.env[key]; else process.env[key] = env[key]; }
+  return run().finally(() => { for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; } });
+}
+const siteverify = (payload: object, ok = true, calls: URLSearchParams[] = []) => (async (_url: unknown, init?: RequestInit) => {
+  calls.push(init?.body as URLSearchParams);
+  return new Response(JSON.stringify(payload), { status: ok ? 200 : 500 });
+}) as typeof fetch;
+
+test("Turnstile siteverify validates success, hostname and action, and fails closed", async () => {
+  await withTurnstileEnv({ TURNSTILE_SECRET_KEY: "secret", NEXT_PUBLIC_SITE_URL: "https://c21.example.org" }, async () => {
+    const calls: URLSearchParams[] = [];
+    const good = { success: true, hostname: "c21.example.org", action: "donate" };
+    assert.deepEqual(await verifyTurnstileToken("t", "203.0.113.9", { action: "donate", fetchImpl: siteverify(good, true, calls) }), { ok: true, code: "ok" });
+    assert.equal(calls[0].get("secret"), "secret");
+    assert.equal(calls[0].get("response"), "t");
+    assert.equal(calls[0].get("remoteip"), "203.0.113.9");
+    assert.equal((await verifyTurnstileToken("t", null, { action: "form", fetchImpl: siteverify(good) })).code, "action");
+    assert.equal((await verifyTurnstileToken("t", null, { fetchImpl: siteverify({ ...good, hostname: "evil.example" }) })).code, "hostname");
+    assert.equal((await verifyTurnstileToken("t", null, { fetchImpl: siteverify({ success: false, "error-codes": ["timeout-or-duplicate"] }) })).code, "rejected");
+    assert.equal((await verifyTurnstileToken("t", null, { fetchImpl: siteverify({}, false) })).code, "unavailable");
+    assert.equal((await verifyTurnstileToken("t", null, { fetchImpl: (async () => { throw new Error("network"); }) as typeof fetch })).code, "unavailable");
+    assert.equal((await verifyTurnstileToken("", null, { fetchImpl: siteverify(good) })).code, "missing-token");
+  });
+});
+
+test("Turnstile reports a missing secret distinctly and honours extra allowed hostnames", async () => {
+  await withTurnstileEnv({ NEXT_PUBLIC_SITE_URL: "https://c21.example.org" }, async () => {
+    assert.equal((await verifyTurnstileToken("t", null)).code, "not-configured");
+  });
+  await withTurnstileEnv({ TURNSTILE_SECRET_KEY: "secret", NEXT_PUBLIC_SITE_URL: "https://c21.example.org", TURNSTILE_ALLOWED_HOSTNAMES: "preview.example.org" }, async () => {
+    assert.equal((await verifyTurnstileToken("t", null, { fetchImpl: siteverify({ success: true, hostname: "preview.example.org" }) })).ok, true);
+  });
+});
+
+test("the legacy lowercase 'Down Syndrome care' brand string is gone from source and content", async () => {
+  const { execFileSync } = await import("node:child_process");
+  let found = "";
+  try { found = execFileSync("git", ["grep", "-n", "-I", "Down Syndrome care", "--", "app", "public", "supabase", "README.md"], { encoding: "utf8" }).trim(); } catch { /* git grep exits 1 when nothing matches */ }
+  assert.equal(found, "");
+});

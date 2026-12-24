@@ -65,12 +65,15 @@ function DonationFormFields({ tiers, currencies, draft }: { tiers: DonationTier[
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<FormStatusState>(emptyStatus);
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const amount = Number(customAmount);
   const validAmount = customAmount !== "" && amountIsValid(currency, amount);
   const monthly = frequency === "monthly";
+  const typed = customAmount !== "" && Number.isFinite(amount) && amount > 0;
   const activeChannel = effectiveChannel(frequency, channel);
   const limits = currencyLimits[currency];
+  const amountMessage = !typed || validAmount ? "" : amount < limits.min ? `The minimum gift is ${formatMoney(limits.min * 100, currency)}.` : amount > limits.max ? `The maximum gift is ${formatMoney(limits.max * 100, currency)}.` : "Enter a whole amount without decimals.";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -100,6 +103,7 @@ function DonationFormFields({ tiers, currencies, draft }: { tiers: DonationTier[
       setNotice({ text: error instanceof Error ? error.message : "Donation checkout is not available.", failed: true });
     } finally {
       setBusy(false);
+      setTurnstileReset((value) => value + 1);
     }
   }
 
@@ -118,8 +122,8 @@ function DonationFormFields({ tiers, currencies, draft }: { tiers: DonationTier[
     <label htmlFor="donor-name">Name (optional)</label><input id="donor-name" name="name" type="text" autoComplete="name" maxLength={120} value={fullName} onChange={(event) => setFullName(event.target.value)} />
     <label htmlFor="donor-email">Email for your receipt</label><input id="donor-email" name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
     <label className={checkboxRow}><input type="checkbox" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} /> Keep my name anonymous in public acknowledgements</label>
-    <TurnstileField onToken={setTurnstileToken} />
-    <div className={donate.summary}><span>{monthly ? "Monthly contribution" : "Your contribution"}</span><strong>{validAmount ? formatMoney(amount * 100, currency) : "Select an amount"}</strong><small>Payments are processed securely by Paystack. A payment is confirmed only after server-side verification.</small></div>
+    <TurnstileField onToken={setTurnstileToken} action="donate" resetSignal={turnstileReset} />
+    <div className={donate.summary}><span>{monthly ? "Monthly contribution" : "Your contribution"}</span><strong aria-live="polite">{typed ? formatMoney(Math.round(amount * 100), currency) : "Select an amount"}</strong>{amountMessage && <small className="font-semibold text-red-700 [[data-theme=dark]_&]:text-red-300" id="donation-amount-error">{amountMessage}</small>}<small>Payments are processed securely by Paystack. A payment is confirmed only after server-side verification.</small></div>
     <button type="submit" className={buttonClass("gold", { extra: "w-full" })} disabled={busy || !turnstileToken || !validAmount}>{busy ? "Connecting to Paystack…" : "Continue to secure payment"}</button>
     <FormStatus status={notice} />
     {monthly && <p className={formIntro}>Monthly gifts renew automatically until you cancel. You will get a link to update your card or cancel on your receipt page. <Link href="/donate/verify">Verify a donation</Link>.</p>}

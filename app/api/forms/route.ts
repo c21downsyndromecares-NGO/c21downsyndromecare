@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { allowRequest, clientAddress } from "@/lib/rate-limit";
-import { verifyTurnstile } from "@/lib/turnstile";
+import { turnstileMessages, verifyTurnstileToken } from "@/lib/turnstile";
 import { sendApplicationConfirmation } from "@/lib/email";
 
 export const runtime = "nodejs";
@@ -33,9 +33,8 @@ export async function POST(request: Request) {
   try { input = await request.json(); } catch { return Response.json({ error: "Invalid request body." }, { status: 400 }); }
   const parsed = formSchema.safeParse(input);
   if (!parsed.success) return Response.json({ error: "Check the required fields and try again." }, { status: 400 });
-  let human = false;
-  try { human = await verifyTurnstile(parsed.data.turnstileToken, address); } catch { return Response.json({ error: "Spam protection could not be verified. Please try again." }, { status: 503 }); }
-  if (!human) return Response.json({ error: "Spam protection could not be verified. Please try again." }, { status: 403 });
+  const human = await verifyTurnstileToken(parsed.data.turnstileToken, address, { action: "form" });
+  if (!human.ok && human.code !== "ok") return Response.json({ error: turnstileMessages[human.code].error }, { status: turnstileMessages[human.code].status });
 
   const supabase = createSupabaseAdminClient();
   if (!supabase) return Response.json({ error: "Enquiry delivery is not configured. Please contact C21 directly." }, { status: 503 });
