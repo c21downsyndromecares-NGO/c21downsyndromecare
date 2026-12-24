@@ -32,7 +32,7 @@ export default defineConfig({
       url: `http://127.0.0.1:${walletPort}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
-      env: { PORT: String(walletPort), PAYSTACK_ENABLED_CHANNELS: "card,apple_pay,google_pay" },
+      env: { PORT: String(walletPort), PAYSTACK_ENABLED_CHANNELS: "card,apple_pay,google_pay,bank_transfer,ussd", PAYSTACK_SUPPORTED_CURRENCIES: "NGN,USD" },
     },
   ],
 });

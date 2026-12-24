@@ -3,7 +3,7 @@ import { ClearDonationDraft } from "@/components/DonationDraft";
 import { FormStatus, type FormStatusState } from "@/components/FormStatus";
 import { SiteFrame } from "@/components/SiteFrame";
 import { buttonClass } from "@/lib/button-classes";
-import { formatMoney } from "@/lib/donation-config";
+import { currencySymbol, formatMoney } from "@/lib/donation-config";
 import { sha256, verifyAndConfirm, type DonationRecord } from "@/lib/donation-flow";
 import { createDonationFlowDeps, getPaystackSecret } from "@/lib/donation-service.server";
 import { createManageToken } from "@/lib/manage-token";
@@ -13,7 +13,7 @@ import { pageMain, statusIcon, statusPage } from "@/lib/page-classes";
 export const metadata = { title: "Donation status" };
 export const dynamic = "force-dynamic";
 
-const channelLabels: Record<string, string> = { card: "Card", apple_pay: "Apple Pay", google_pay: "Google Pay" };
+const channelLabels: Record<string, string> = { card: "Card", apple_pay: "Apple Pay", google_pay: "Google Pay", bank: "Bank / Transfer / USSD", bank_transfer: "Bank transfer", ussd: "USSD", qr: "QR" };
 const messages = {
   pending: "Paystack has not confirmed this payment yet. Please check again in a minute; nothing has been recorded as received.",
   failed: "The payment was not completed and you have not been charged by C21. Your details are saved in this browser, so you can try again.",
@@ -27,7 +27,7 @@ function Receipt({ donation, manageToken }: { donation: DonationRecord; manageTo
   const rows: [string, string][] = [
     ["Reference", donation.reference],
     ["Amount", formatMoney(donation.amount_kobo, donation.currency)],
-    ["Currency", donation.currency],
+    ["Charge currency", `${currencySymbol(donation.currency)} (${donation.currency})`],
     ["Frequency", monthly ? "Monthly (automatic renewal)" : "One-time"],
     ["Payment method", channelLabels[donation.channel ?? ""] ?? "Card"],
     ["Public acknowledgement", donation.public_anonymous ? "Anonymous" : "Named"],

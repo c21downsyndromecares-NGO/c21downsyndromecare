@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { amountIsValid, channelsFor, effectiveChannel, isCurrency, toMinorUnits, type DonationChannel, type DonationCurrency, type DonationFrequency } from "./donation-config";
+import { amountIsValid, channelsFor, effectiveChannel, isCurrency, toMinorUnits, type BankChannel, type DonationChannel, type DonationCurrency, type DonationFrequency } from "./donation-config";
 import { classifyLedgerError, ledgerDonorMessages, logLedgerFailure } from "./ledger-readiness";
 import { PaystackError, type PaystackClient, type PaystackTransaction } from "./paystack";
 
@@ -34,6 +34,7 @@ export type FlowDeps = {
   callbackUrl: string;
   enabledCurrencies: readonly DonationCurrency[];
   enabledChannels?: readonly DonationChannel[];
+  enabledBankChannels?: readonly BankChannel[];
 };
 
 export type StartInput = {
@@ -41,7 +42,7 @@ export type StartInput = {
   email: string; fullName?: string | null; anonymous: boolean;
 };
 export type StartResult =
-  | { ok: true; authorizationUrl: string; accessCode: string; reference: string; channels: DonationChannel[] }
+  | { ok: true; authorizationUrl: string; accessCode: string; reference: string; channels: string[] }
   | { ok: false; status: number; error: string };
 
 export async function resolveMonthlyPlan(deps: Pick<FlowDeps, "paystack" | "findPlan" | "savePlan">, currency: string, amountMinor: number): Promise<PlanRow> {
@@ -61,8 +62,8 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
   if (!isCurrency(input.currency) || !deps.enabledCurrencies.includes(input.currency)) return { ok: false, status: 400, error: "That currency is not enabled for donations." };
   if (!amountIsValid(input.currency, input.amount)) return { ok: false, status: 400, error: "Enter a whole donation amount within the allowed range for the selected currency." };
   const amountMinor = toMinorUnits(input.amount);
-  const channel = effectiveChannel(input.frequency, input.channel, deps.enabledChannels);
-  const channels = channelsFor(input.frequency, input.channel, deps.enabledChannels);
+  const channel = effectiveChannel(input.frequency, input.channel, deps.enabledChannels, input.currency);
+  const channels = channelsFor(input.frequency, input.channel, deps.enabledChannels, deps.enabledBankChannels, input.currency);
   let plan: PlanRow | null = null;
   if (input.frequency === "monthly") {
     try { plan = await resolveMonthlyPlan(deps, input.currency, amountMinor); }
