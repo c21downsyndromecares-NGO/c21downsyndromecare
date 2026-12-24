@@ -46,7 +46,7 @@ test("robots rules disallow admin and API while static sitemap covers the public
   assert.equal(robots.sitemap, "https://example.org/sitemap.xml");
   const entries = createStaticSitemapEntries("https://example.org");
   const urls = entries.map(({ url }) => url);
-  for (const route of ["/", "/about", "/programs", "/volunteer", "/donate", "/privacy", "/terms", "/safeguarding", "/search", "/donate/success", "/donate/verify"]) {
+  for (const route of ["/", "/about", "/programs", "/volunteer", "/donate", "/privacy", "/terms", "/safeguarding", "/search", "/donate/callback", "/donate/verify"]) {
     assert.ok(urls.includes(`https://example.org${route}`), `${route} is included`);
   }
   assert.equal(urls.length, staticPublicRoutes.length);

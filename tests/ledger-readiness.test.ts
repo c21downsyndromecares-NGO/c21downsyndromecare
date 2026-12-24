@@ -9,7 +9,7 @@ const input = { amount: 5000, currency: "NGN", frequency: "one-time" as const, c
 
 function depsFailing(error: unknown, initialized: unknown[] = []): FlowDeps {
   return {
-    enabledCurrencies: ["NGN"], callbackUrl: "https://example.org/donate/success", newReference: () => "c21_ref",
+    enabledCurrencies: ["NGN"], callbackUrl: "https://example.org/donate/callback", newReference: () => "c21_ref",
     paystack: { initialize: async (payload) => { initialized.push(payload); return { authorization_url: "u", access_code: "a", reference: "c21_ref" }; }, createPlan: async () => ({ plan_code: "P" }), verify: async () => ({}) as never },
     findPlan: async () => null, savePlan: async () => null,
     prepare: async () => { throw error; },
