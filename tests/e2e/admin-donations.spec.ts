@@ -31,3 +31,14 @@ test("admin readiness banner separates groups and shows green checks and red cro
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await banner.screenshot({ path: "/tmp/banner390.png" });
 });
+
+test("appreciation card shows monthly details, verified badge and both CTAs", async ({ page }) => {
+  await page.goto("/admin/layout-check");
+  const card = page.getByTestId("donation-appreciation");
+  await expect(card).toContainText("$25 USD");
+  await expect(card).toContainText("Monthly recurring subscription");
+  await expect(card.getByTestId("verified-badge")).toContainText("Verified");
+  await expect(card.getByRole("link", { name: "Return Home" })).toHaveAttribute("href", "/");
+  await expect(card.getByRole("link", { name: "Donate Again" })).toHaveAttribute("href", "/donate");
+  await expect(card.getByRole("link", { name: "your subscription page" })).toHaveAttribute("href", /\/donate\/manage\?token=/);
+});

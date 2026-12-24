@@ -97,7 +97,7 @@ function DonationFormFields({ tiers, currencies, channels, draft }: { tiers: Don
       try {
         const { default: PaystackPop } = await import("@paystack/inline-js");
         new PaystackPop().resumeTransaction(checkout.accessCode, {
-          onSuccess: (transaction) => router.push(`/donate/success?reference=${encodeURIComponent(transaction.reference ?? checkout.reference ?? "")}`),
+          onSuccess: (transaction) => router.push(`/donate/callback?reference=${encodeURIComponent(transaction.reference ?? checkout.reference ?? "")}`),
           onCancel: () => { setBusy(false); setNotice({ text: "Checkout was closed before payment finished. Nothing was charged and your details are still here.", failed: true }); },
           onError: goToHostedCheckout,
         });

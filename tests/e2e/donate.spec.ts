@@ -75,3 +75,18 @@ test.describe("donate form (wallets enabled)", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 });
+
+test("callback page: missing or invalid reference shows a safe alert and a way back", async ({ page }) => {
+  for (const url of ["/donate/callback", "/donate/callback?reference=nope"]) {
+    await page.goto(url);
+    await expect(page.locator("main [role=alert]")).toContainText("Paystack return link");
+    await expect(page.getByTestId("donation-appreciation")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Return to the donation form" })).toHaveAttribute("href", "/donate");
+    await expect(page.getByRole("link", { name: "Return Home" })).toHaveAttribute("href", "/");
+  }
+});
+
+test("legacy /donate/success redirects to the callback page", async ({ page }) => {
+  await page.goto("/donate/success?reference=nope");
+  await expect(page).toHaveURL(/\/donate\/callback\?reference=nope/);
+});

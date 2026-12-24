@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export const staticPublicRoutes = [
   "/", "/about", "/programs", "/donate", "/stories", "/events", "/resources", "/get-involved", "/search",
   "/volunteer", "/partner", "/contact", "/faq", "/privacy", "/terms", "/accessibility", "/safeguarding",
-  "/donate/success", "/donate/verify",
+  "/donate/callback", "/donate/verify",
 ] as const;
 
 export function createRobotsMetadata(siteUrl: string): MetadataRoute.Robots {

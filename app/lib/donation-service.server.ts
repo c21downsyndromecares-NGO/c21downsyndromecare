@@ -36,7 +36,7 @@ export function createDonationFlowDeps(): FlowDeps | null {
     enabledCurrencies: parseSupportedCurrencies(process.env.PAYSTACK_SUPPORTED_CURRENCIES),
     enabledChannels: parseEnabledChannels(process.env),
     enabledBankChannels: parseEnabledBankChannels(process.env),
-    callbackUrl: new URL("/donate/success", getSiteUrl()).toString(),
+    callbackUrl: new URL("/donate/callback", getSiteUrl()).toString(),
     newReference: () => `c21_${randomUUID().replaceAll("-", "")}`,
     async findPlan(currency, amountMinor) {
       const { data, error } = await service.from("donation_plans").select("id,provider_plan_code,amount_kobo,currency")

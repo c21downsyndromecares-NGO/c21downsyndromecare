@@ -16,7 +16,7 @@ function harness(options: { transaction?: Record<string, unknown>; currencies?: 
   const seenHashes = new Set<string>();
   const deps: FlowDeps = {
     enabledCurrencies: options.currencies ?? ["NGN", "USD"],
-    callbackUrl: "https://example.org/donate/success",
+    callbackUrl: "https://example.org/donate/callback",
     newReference: () => reference,
     paystack: {
       initialize: async (payload) => { calls.initialize.push(payload); return { authorization_url: "https://checkout.paystack.com/x", access_code: "x", reference: String(payload.reference) }; },
@@ -306,4 +306,19 @@ test("when the card retry also fails, the donor sees the safe error and both att
   assert.equal(!result.ok && result.error, "Paystack could not start a secure checkout. Please try again later.");
   assert.deepEqual(capture.lines.map((line) => line.level), ["warn", "error"]);
   assert.match(capture.lines[1].text, /"channels":\["card"\]/);
+});
+
+test("appreciation details label amount, type, manage link and verified badge", async () => {
+  const { appreciationDetails } = await import("../app/lib/donation-appreciation");
+  const once = appreciationDetails({ reference: "c21_a", amount_kobo: 10000, currency: "NGN", frequency: "one-time" }, "tok");
+  assert.equal(once.amount, "₦100 NGN");
+  assert.equal(once.typeLabel, "One-time gift");
+  assert.equal(once.manageHref, null);
+  assert.equal(once.cadenceNote, null);
+  assert.equal(once.badge, "Verified");
+  const monthly = appreciationDetails({ reference: "c21_b", amount_kobo: 2500, currency: "USD", frequency: "monthly" }, "a b");
+  assert.equal(monthly.amount, "$25 USD");
+  assert.equal(monthly.typeLabel, "Monthly recurring subscription");
+  assert.equal(monthly.manageHref, "/donate/manage?token=a%20b");
+  assert.equal(appreciationDetails({ reference: "c21_b", amount_kobo: 2500, currency: "USD", frequency: "monthly" }, null).manageHref, null);
 });
