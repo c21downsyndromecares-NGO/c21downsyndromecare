@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { getSlotSeed, sectionRegistry } from "@/lib/cms-sections";
 import { describeLive } from "@/lib/live-content";
 import { AdminShell } from "../AdminShell";
+import { LedgerReadinessView } from "../LedgerReadinessView";
+import { envStatusGroups } from "@/lib/env-status";
 import { AdminSearch } from "../AdminSearch";
 import { SectionEditor } from "../SectionEditor";
 import { eyebrow } from "@/lib/ui-classes";
@@ -27,6 +29,8 @@ export default function AdminLayoutCheck() {
         return <SectionEditor slot={footer} sectionId={null} draft={null} published={null} live={describeLive(footer, null)} history={[]} historyNote={null} assets={[]} canEdit moveUp={null} moveDown={null} key={getSlotSeed(footer) ? "footer" : "x"} />;
       })()}
     </div>
+    <LedgerReadinessView ready={false} blocked={false} channels={["card", "bank"]} bank={["bank_transfer", "ussd"]} groups={envStatusGroups({ NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", PAYSTACK_SECRET_KEY: "x", RESEND_API_KEY: "x", PAYSTACK_ENABLED_CHANNELS: "card,bank_transfer,ussd" })}
+      readiness={{ ready: false, env: [], schema: { ok: false, problems: [{ table: "donations", kind: "schema", code: "42703", target: "channel" }] }, rpc: { ok: false, kind: "schema", code: "PGRST202" }, pendingMigrations: ["202612240001_fix_prepare_donation_intent_rpc.sql", "202612240002_allow_bank_donation_channel.sql"] }} />
     <AdminSearch moduleId="donations" title="Donations" />
   </AdminShell>;
 }

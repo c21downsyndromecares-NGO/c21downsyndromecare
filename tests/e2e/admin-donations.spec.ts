@@ -19,3 +19,15 @@ test("admin search form keeps its Search button clear of the floating settings g
   const scroll = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(scroll).toBeLessThanOrEqual(0);
 });
+
+test("admin readiness banner separates groups and shows green checks and red crosses at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/layout-check");
+  const banner = page.getByTestId("ledger-readiness");
+  await expect(banner.getByTestId("env-group-required")).toBeVisible();
+  const ok = banner.locator('[data-mark="ok"]').first();
+  await expect(ok).toHaveClass(/bg-green-600/);
+  await expect(banner.locator('[data-mark="bad"]').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await banner.screenshot({ path: "/tmp/banner390.png" });
+});
