@@ -6,12 +6,12 @@ const csp = [
   "form-action 'self' https://checkout.paystack.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://js.paystack.co",
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://js.paystack.co https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.supabase.co",
   "font-src 'self' data:",
-  "connect-src 'self' https://challenges.cloudflare.com https://api.paystack.co https://checkout.paystack.com https://*.supabase.co",
-  "frame-src https://challenges.cloudflare.com https://checkout.paystack.com https://www.youtube-nocookie.com",
+  "connect-src 'self' https://challenges.cloudflare.com https://api.paystack.co https://cloudflareinsights.com https://*.supabase.co",
+  "frame-src https://challenges.cloudflare.com https://checkout.paystack.com",
   "upgrade-insecure-requests",
 ].join("; ");
 
