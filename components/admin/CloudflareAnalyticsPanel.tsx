@@ -75,7 +75,7 @@ export function CloudflareAnalyticsPanel({
   const padY = 20;
   const maxVal = Math.max(
     10,
-    ...points.map((p) =>
+    ...points.map((p: DailyPoint) =>
       Math.max(showPageviews ? p.pageviews : 0, showVisits ? p.visits : 0)
     )
   );
@@ -89,7 +89,7 @@ export function CloudflareAnalyticsPanel({
 
   const buildPath = (key: "pageviews" | "visits") =>
     points
-      .map((p, i) => `${i === 0 ? "M" : "L"} ${getX(i).toFixed(1)} ${getY(p[key]).toFixed(1)}`)
+      .map((p: DailyPoint, i: number) => `${i === 0 ? "M" : "L"} ${getX(i).toFixed(1)} ${getY(p[key]).toFixed(1)}`)
       .join(" ");
 
   const buildArea = (key: "pageviews" | "visits") => {
@@ -251,7 +251,7 @@ export function CloudflareAnalyticsPanel({
             </linearGradient>
           </defs>
 
-          {[0.25, 0.5, 0.75, 1].map((step) => {
+          {[0.25, 0.5, 0.75, 1].map((step: number) => {
             const y = getY(maxVal * step);
             return (
               <line
@@ -290,7 +290,7 @@ export function CloudflareAnalyticsPanel({
             </>
           )}
 
-          {points.map((pt, i) => {
+          {points.map((pt: DailyPoint, i: number) => {
             const cx = getX(i);
             const isSelected = activeIndex === i;
             return (
@@ -337,7 +337,7 @@ export function CloudflareAnalyticsPanel({
 
       {/* 4 Breakdown Columns */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {breakdowns.map((group) => (
+        {breakdowns.map((group: { title: string; items: BreakdownItem[] }) => (
           <div
             key={group.title}
             className="rounded-xl border border-slate-800 bg-slate-950/70 p-4"
@@ -349,7 +349,7 @@ export function CloudflareAnalyticsPanel({
               <p className="mt-3 text-xs text-slate-500">No data in range yet</p>
             ) : (
               <ul className="mt-3 space-y-2.5 text-xs">
-                {group.items.map((item) => (
+                {group.items.map((item: BreakdownItem) => (
                   <li key={item.label} className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-slate-200">{item.label}</span>
