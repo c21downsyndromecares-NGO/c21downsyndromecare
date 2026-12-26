@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { WebAnalyticsSummary } from "@/lib/cloudflare-analytics";
+import type {
+  BreakdownItem,
+  DailyPoint,
+  WebAnalyticsSummary,
+} from "@/lib/cloudflare-analytics-types";
+
 
 function formatDuration(seconds: number): string {
   const mins = Math.floor(seconds / 60);
