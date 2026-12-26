@@ -31,8 +31,31 @@ export function CloudflareAnalyticsPanel({
   const [showPageviews, setShowPageviews] = useState(true);
   const [showVisits, setShowVisits] = useState(true);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [data7dCurrent, setData7dCurrent] = useState(data7d);
+  const [data30dCurrent, setData30dCurrent] = useState(data30d);
 
-  const data = range === "30d" ? data30d : data7d;
+  const handleRangeChange = async (newRange: "7d" | "30d") => {
+    setRange(newRange);
+    setActiveIndex(null);
+
+    const currentData = newRange === "30d" ? data30dCurrent : data7dCurrent;
+    if (currentData.configured) return;
+
+    try {
+      const res = await fetch(`/api/admin/analytics?range=${newRange}`);
+      if (!res.ok) throw new Error("Failed to fetch analytics");
+      const data = await res.json();
+      if (newRange === "30d") {
+        setData30dCurrent(data);
+      } else {
+        setData7dCurrent(data);
+      }
+    } catch (err) {
+      console.error("Error fetching analytics:", err);
+    }
+  };
+
+  const data = range === "30d" ? data30dCurrent : data7dCurrent;
 
   if (!data.configured) {
     return (
@@ -130,10 +153,7 @@ export function CloudflareAnalyticsPanel({
               <button
                 key={r}
                 type="button"
-                onClick={() => {
-                  setRange(r);
-                  setActiveIndex(null);
-                }}
+                onClick={() => handleRangeChange(r)}
                 className={`rounded-md px-2.5 py-1 font-medium transition ${
                   range === r
                     ? "bg-sky-500 text-slate-950"
