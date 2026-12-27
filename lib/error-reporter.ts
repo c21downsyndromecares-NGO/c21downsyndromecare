@@ -8,7 +8,12 @@ export type CodebaseErrorInput = {
   digest?: string;
   source?: "client" | "server";
   stack?: string;
+  alertTo?: string;
 };
+
+export async function reportAppError(input: CodebaseErrorInput): Promise<void> {
+  await reportCodebaseError({ ...input, alertTo: "c21downsyndromecares@gmail.com" });
+}
 
 function normalize(value: string | undefined, fallback: string, limit: number): string {
   return (value?.trim() || fallback).slice(0, limit);
@@ -68,7 +73,7 @@ export async function reportCodebaseError(input: CodebaseErrorInput): Promise<vo
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: "C21 Alert <info@c21downsyndromecare.org>",
-      to: [process.env.ERROR_ALERT_TO?.trim() || "c21downsyndromecares@gmail.com"],
+      to: [input.alertTo?.trim() || process.env.ERROR_ALERT_TO?.trim() || "c21downsyndromecares@gmail.com"],
       subject: `C21 codebase error: ${message.slice(0, 80)}`,
       text: `A codebase error was reported.\n\nRoute: ${route}\nSource: ${input.source ?? "client"}\nDigest: ${digest || "none"}\n\n${message}\n\nIncident ID: ${incident.id}`,
     }),
