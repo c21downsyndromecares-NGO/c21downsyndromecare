@@ -46,6 +46,10 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
   const [content, setContent] = useState<Record<string, unknown>>(initialContent);
   const [showPreview, setShowPreview] = useState(false);
   const [width, setWidth] = useState<number>(375);
+  const [heroButtonsOpen, setHeroButtonsOpen] = useState<boolean>(slot.type === "hero" && Boolean(
+    (typeof content.primaryCta === "object" && content.primaryCta !== null && ((content.primaryCta as LinkItem).label || (content.primaryCta as LinkItem).href))
+    || (typeof content.secondaryCta === "object" && content.secondaryCta !== null && ((content.secondaryCta as LinkItem).label || (content.secondaryCta as LinkItem).href))
+  ));
   const [saveState, saveAction, savePending] = useActionState(saveSection, initial);
   const [publishState, publishAction, publishPending] = useActionState(publishSectionAction, initial);
   const [restoreState, restoreAction, restorePending] = useActionState(restoreSectionAction, initial);
@@ -75,6 +79,7 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
       <DestinationList />
       <input type="hidden" name="route" value={slot.route} /><input type="hidden" name="key" value={slot.key} />
       <input type="hidden" name="content" value={JSON.stringify(content)} />
+      {slot.type === "hero" && !heroButtonsOpen && canEdit && <button type="button" className={buttonClass("outline", { small: true })} onClick={() => setHeroButtonsOpen(true)}>+ Add Hero buttons</button>}
       {Object.entries(content).map(([name, value]) => {
         const id = `${slot.route}-${slot.key}-${name}`.replace(/[^a-z0-9-]/gi, "_");
         if (name === "mediaAssetId") {
@@ -97,6 +102,10 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
         if (name === "columns" && Array.isArray(value)) return <FooterColumnRows key={name} idPrefix={id} columns={value as FooterColumn[]} canEdit={canEdit} max={4} onChange={(columns) => setField(name, columns)} />;
         if (name === "items" && slot.type === "faq" && Array.isArray(value)) return <FaqRows key={name} idPrefix={id} items={value as FaqItem[]} canEdit={canEdit} max={30} onChange={(items) => setField(name, items)} />;
         if (name === "items" && slot.type === "media_gallery" && Array.isArray(value)) return <GalleryRows key={name} idPrefix={id} items={value as GalleryItem[]} assets={assets} canEdit={canEdit} max={12} consentAction={(mediaId) => <ConsentPublish mediaId={mediaId} />} onChange={(items) => setField(name, items)} />;
+        if (slot.type === "hero" && (name === "primaryCta" || name === "secondaryCta")) {
+          if (!heroButtonsOpen) return null;
+          return <ButtonFields key={name} idPrefix={id} title={fieldTitle(name)} value={value as LinkItem} canEdit={canEdit} onChange={(next) => setField(name, next)} />;
+        }
         if (value && typeof value === "object" && !Array.isArray(value) && "label" in value && "href" in value) return <ButtonFields key={name} idPrefix={id} title={fieldTitle(name)} value={value as LinkItem} canEdit={canEdit} onChange={(next) => setField(name, next)} />;
         return null;
       })}

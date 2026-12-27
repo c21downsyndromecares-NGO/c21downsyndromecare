@@ -6,7 +6,7 @@ export const formCard = "rounded-xl border border-(--line) bg-(--surface) p-6 [&
 export const formIntro = "text-[.9rem] text-(--muted)";
 export const formStatus = "mt-3 mb-0 min-h-6 text-[.9rem] text-(--muted)";
 export const formStatusError = "mt-3 mb-0 min-h-6 text-[.9rem] font-semibold text-red-700 [[data-theme=dark]_&]:text-red-300";
-export const checkboxRow = "flex! items-start gap-2.5 font-medium! [&_input]:mt-[3px] [&_input]:min-h-5 [&_input]:w-5 [&_input]:flex-none";
+export const checkboxRow = "flex! flex-wrap items-center gap-2 font-medium! [&_input]:mt-0 [&_input]:min-h-5 [&_input]:w-5 [&_input]:flex-none";
 export const formLayout = "mt-8 grid grid-cols-1 items-start gap-6 min-[768px]:mt-[50px] min-[768px]:grid-cols-[.7fr_1.3fr] min-[768px]:gap-[46px] [&>div:first-child_p]:text-(--muted)";
 
 export const donate = {

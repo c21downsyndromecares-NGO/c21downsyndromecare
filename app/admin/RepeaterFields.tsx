@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { pageLabels } from "@/lib/admin-nav";
 import { publicRoutes } from "@/lib/cms-sections";
 import { addItem, moveItem, removeItem, updateItem } from "@/lib/repeater";
@@ -91,6 +91,10 @@ export function GalleryRows({ idPrefix, items, assets, onChange, canEdit, max, c
 }
 
 export function ButtonFields({ idPrefix, title, value, onChange, canEdit }: { idPrefix: string; title: string; value: LinkItem; onChange: (value: LinkItem) => void; canEdit: boolean }) {
+  const [open, setOpen] = useState(Boolean(value.label || value.href));
+  if (!open) return <fieldset className={repeater}>
+    {canEdit && <button type="button" className={buttonClass("outline", { small: true })} onClick={() => setOpen(true)}>+ Add Hero buttons</button>}
+  </fieldset>;
   return <fieldset className={repeater}><legend>{title}</legend>
     <label htmlFor={`${idPrefix}-label`}>Button text</label>
     <input id={`${idPrefix}-label`} value={value.label} maxLength={60} disabled={!canEdit} onChange={(event) => onChange({ ...value, label: event.target.value })} />

@@ -12,6 +12,7 @@ import { sectionEditor } from "@/lib/layout-classes";
 import { eyebrow } from "@/lib/ui-classes";
 import { notice } from "@/lib/page-classes";
 import { adminMediaGrid } from "@/lib/admin-classes";
+import { SectionTabsEditor } from "../SectionTabsEditor";
 
 export const metadata = { title: "Pages" };
 export const dynamic = "force-dynamic";
@@ -46,7 +47,9 @@ export default async function SectionsPage({ searchParams }: Props) {
 
   const publishedById = new Map((publishedRows ?? []).map((row) => [row.section_id, row.content]));
   const draftByKey = new Map((drafts ?? []).map((row) => [`${row.route}|${row.section_key}`, row]));
-  const slots = sectionRegistry.filter((slot) => slot.route === route || slot.route === globalRoute);
+  const slots = route === globalRoute
+    ? sectionRegistry.filter((slot) => slot.route === globalRoute)
+    : sectionRegistry.filter((slot) => slot.route === route);
   const savedKeys = (drafts ?? []).filter((row) => row.route === route).sort((a, b) => a.position - b.position).map((row) => row.section_key);
   const historyBySection = new Map<string, HistoryEntry[]>();
   const historyFallback = { used: false };
@@ -80,13 +83,22 @@ export default async function SectionsPage({ searchParams }: Props) {
       {[...publicRoutes, globalRoute].map((item) => <Link key={item} href={`/admin/sections?route=${encodeURIComponent(item)}`} aria-current={item === route ? "page" : undefined} className={item === route ? "badge" : "text-link"}>{pageLabels[item] ?? item}</Link>)}
     </nav>
     {!canEdit && <p className={notice}>Your role can view sections but only owners, administrators and editors can change them.</p>}
-    <div className={adminMediaGrid}>
-      {slots.map((slot) => {
+    <SectionTabsEditor
+      tabs={slots.map((slot) => {
         const row = draftByKey.get(`${slot.route}|${slot.key}`);
-        return <SectionEditor key={`${slot.route}|${slot.key}`} slot={slot} sectionId={row?.id ?? null} draft={row?.content ?? null}
+        const publishedContent = row ? publishedById.get(row.id) ?? null : null;
+        const status = publishedContent != null
+          ? JSON.stringify(publishedContent) === JSON.stringify(row?.content) ? "Published" : "Draft"
+          : row ? "Draft" : "Built-in";
+        return { key: `${slot.route}|${slot.key}`, label: slot.label, status };
+      })}
+      cards={Object.fromEntries(slots.map((slot) => {
+        const row = draftByKey.get(`${slot.route}|${slot.key}`);
+        const card = <SectionEditor key={`${slot.route}|${slot.key}`} slot={slot} sectionId={row?.id ?? null} draft={row?.content ?? null}
           published={row ? publishedById.get(row.id) ?? null : null} live={describeLive(slot, row ? publishedById.get(row.id) ?? null : null)} history={row ? historyBySection.get(row.id) ?? [] : []} historyNote={historyNote}
           assets={assets} canEdit={canEdit} moveUp={slot.route === route ? swap(slot.key, -1) : null} moveDown={slot.route === route ? swap(slot.key, 1) : null} />;
-      })}
-    </div>
+        return [`${slot.route}|${slot.key}`, card];
+      }))}
+    />
   </AdminShell>;
 }
