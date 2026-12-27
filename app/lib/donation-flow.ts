@@ -65,7 +65,6 @@ export async function resolveMonthlyPlan(deps: Pick<FlowDeps, "paystack" | "find
 export async function startDonation(input: StartInput, deps: FlowDeps): Promise<StartResult> {
   if (!isCurrency(input.currency) || !deps.enabledCurrencies.includes(input.currency)) return { ok: false, status: 400, error: "That currency is not enabled for donations." };
   if (!amountIsValid(input.currency, input.amount)) return { ok: false, status: 400, error: "Enter a whole donation amount within the allowed range for the selected currency." };
-  if (input.frequency === "monthly" && deps.recurringEnabled === false) return { ok: false, status: 400, error: "Monthly giving is not available yet. Please give a one-time gift." };
   const amountMinor = toMinorUnits(input.amount);
   const channel = effectiveChannel(input.frequency, input.channel, deps.restrictChannels ? deps.enabledChannels : ["card"], input.currency);
   const channels = channelsFor(input.frequency, input.channel, deps.enabledChannels, deps.enabledBankChannels, input.currency);
@@ -91,7 +90,7 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
     amount: amountMinor,
     currency: input.currency,
     reference,
-    ...(deps.restrictChannels ? { channels: sent } : {}),
+    ...(deps.restrictChannels || input.frequency === "monthly" || input.channel !== "card" ? { channels: sent } : {}),
     ...(plan ? { plan: plan.provider_plan_code } : {}),
     callback_url: deps.callbackUrl,
     metadata: { custom_fields: [{ display_name: "Public anonymity", variable_name: "anonymous", value: input.anonymous ? "yes" : "no" }] },
@@ -114,12 +113,23 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
     return { ok: true, authorizationUrl: initialized.authorization_url, accessCode: initialized.access_code, reference, channels: sent };
   } catch (error) {
     logFailure("error", "initialize", error, sent);
+    if (input.currency === "USD" && isUsdUnsupported(error)) {
+      return {
+        ok: false,
+        status: 400,
+        error: "International USD payments are awaiting Paystack approval. For now, donate in NGN with your international card—your bank will convert the amount from your local currency—or retry USD after approval.",
+      };
+    }
     return { ok: false, status: 502, error: "Paystack could not start a secure checkout. Please try again later." };
   }
 }
 
 function isNoActiveChannel(error: unknown): boolean {
   return error instanceof PaystackError && error.status === 400 && /no active channel/i.test(error.message);
+}
+
+function isUsdUnsupported(error: unknown): boolean {
+  return error instanceof PaystackError && /currency not supported by merchant/i.test(error.message);
 }
 
 export const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");

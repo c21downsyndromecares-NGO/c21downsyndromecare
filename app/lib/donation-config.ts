@@ -24,7 +24,7 @@ export const monthlyWalletNote = "Apple Pay and Google Pay are available for one
 export function parseSupportedCurrencies(raw: string | undefined): DonationCurrency[] {
   const requested = (raw ?? "").split(",").map((item) => item.trim().toUpperCase()).filter(Boolean);
   const valid = [...new Set(requested)].filter((item): item is DonationCurrency => (allCurrencies as readonly string[]).includes(item));
-  return valid.length > 0 ? valid : ["NGN"];
+  return valid.length > 0 ? valid : ["NGN", "USD"];
 }
 
 export function isCurrency(value: unknown): value is DonationCurrency {
@@ -91,9 +91,9 @@ export function effectiveChannel(frequency: DonationFrequency, preferred: Donati
 
 // Donor-facing currency marks for Paystack settlement currencies. Only currencies in PAYSTACK_SUPPORTED_CURRENCIES are offered.
 export const currencySymbols: Record<DonationCurrency, string> = { NGN: "₦", USD: "$", GHS: "GH₵", KES: "KSh", ZAR: "R", XOF: "CFA" };
-export const currencyNames: Record<DonationCurrency, string> = { NGN: "Naira", USD: "US dollar", GHS: "Cedi", KES: "Shilling", ZAR: "Rand", XOF: "CFA franc" };
+export const currencyNames: Record<DonationCurrency, string> = { NGN: "Naira", USD: "USD", GHS: "Cedi", KES: "Shilling", ZAR: "Rand", XOF: "CFA franc" };
 export const currencySymbol = (currency: string) => currencySymbols[currency as DonationCurrency] ?? currency;
-export const anyCountryCopy = "Giving from the UK, Europe, or anywhere else? Pay with any international Visa, Mastercard, or Verve card—your issuing bank converts from your local currency automatically.";
+export const anyCountryCopy = "Donations from outside Nigeria are processed in USD. Your financial institution converts the charge from your local currency to USD.";
 
 export function formatMoney(minorUnits: number, currency: string): string {
   const value = new Intl.NumberFormat("en", { minimumFractionDigits: minorUnits % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 }).format(minorUnits / 100);
