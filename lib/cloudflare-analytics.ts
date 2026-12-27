@@ -98,10 +98,7 @@ export async function getCloudflareWebAnalytics(
 ): Promise<WebAnalyticsSummary> {
   const token = process.env.CLOUDFLARE_ANALYTICS_API_TOKEN?.trim();
   const accountTag = process.env.CLOUDFLARE_ACCOUNT_TAG?.trim();
-  const siteTag = (
-    process.env.CLOUDFLARE_WEB_ANALYTICS_SITE_TAG ??
-    process.env.NEXT_PUBLIC_CLOUDFLARE_BEACON_TOKEN
-  )?.trim();
+  const siteTag = process.env.CLOUDFLARE_WEB_ANALYTICS_SITE_TAG?.trim();
   const hostname =
     process.env.NEXT_PUBLIC_SITE_HOSTNAME?.trim() || "c21downsyndromecare.vercel.app";
 
@@ -118,7 +115,16 @@ export async function getCloudflareWebAnalytics(
     vitals: { lcpMs: null, inpMs: null, cls: null },
   };
 
-  if (!token || !accountTag || !siteTag) return empty;
+  if (!token || !accountTag || !siteTag) {
+    if (!token || !accountTag || !siteTag) {
+      const missing = [];
+      if (!token) missing.push("CLOUDFLARE_ANALYTICS_API_TOKEN");
+      if (!accountTag) missing.push("CLOUDFLARE_ACCOUNT_TAG");
+      if (!siteTag) missing.push("CLOUDFLARE_WEB_ANALYTICS_SITE_TAG");
+      return { ...empty, error: `Missing configuration: ${missing.join(", ")}` };
+    }
+    return empty;
+  }
 
   const days = range === "30d" ? 30 : 7;
   const end = new Date();

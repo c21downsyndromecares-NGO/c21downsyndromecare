@@ -20,6 +20,16 @@ function formatShortDate(isoDate: string): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
+function countryCodeToFlag(code?: string | null): string {
+  if (!code || code.length !== 2) return "";
+  const codeUpper = code.toUpperCase();
+  if (!/^[A-Z]{2}$/.test(codeUpper)) return "";
+  return String.fromCodePoint(
+    127397 + codeUpper.charCodeAt(0),
+    127397 + codeUpper.charCodeAt(1)
+  );
+}
+
 export function CloudflareAnalyticsPanel({
   data7d,
   data30d,
@@ -369,22 +379,27 @@ export function CloudflareAnalyticsPanel({
               <p className="mt-3 text-xs text-slate-500">No data in range yet</p>
             ) : (
               <ul className="mt-3 space-y-2.5 text-xs">
-                {group.items.map((item: BreakdownItem) => (
-                  <li key={item.label} className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-slate-200">{item.label}</span>
-                      <span className="shrink-0 text-slate-400">
-                        {item.count.toLocaleString()} ({item.percent}%)
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-sky-400"
-                        style={{ width: `${Math.min(100, Math.max(4, item.percent))}%` }}
-                      />
-                    </div>
-                  </li>
-                ))}
+                {group.items.map((item: BreakdownItem) => {
+                  const flag = group.title === "Top Countries" ? countryCodeToFlag(item.label) : "";
+                  return (
+                    <li key={item.label} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-slate-200" title={item.label}>
+                          {item.label}{flag && <span className="ml-1">{flag}</span>}
+                        </span>
+                        <span className="shrink-0 text-slate-400">
+                          {item.count.toLocaleString()} ({item.percent}%)
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                        <div
+                          className="h-full rounded-full bg-sky-400"
+                          style={{ width: `${Math.min(100, Math.max(4, item.percent))}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
