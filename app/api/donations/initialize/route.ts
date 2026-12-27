@@ -40,7 +40,8 @@ export async function POST(request: Request) {
   }
   const { turnstileToken: _token, ...donation } = parsed.data;
   void _token;
-  const result = await startDonation({ ...donation, channel: donation.channel as (typeof donationChannels)[number] }, deps);
+  const normalizedChannel = donation.frequency === "monthly" ? "card" : donation.channel;
+  const result = await startDonation({ ...donation, channel: normalizedChannel as (typeof donationChannels)[number] }, deps);
   if (!result.ok) return Response.json({ error: result.error }, { status: result.status });
   return Response.json({ authorizationUrl: result.authorizationUrl, accessCode: result.accessCode, reference: result.reference }, { status: 200 });
 }

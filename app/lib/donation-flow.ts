@@ -84,17 +84,22 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
     logLedgerFailure("prepare_donation_intent", failure);
     return { ok: false, status: 503, error: ledgerDonorMessages[failure.kind] };
   }
-  // `channels` is only sent when PAYSTACK_RESTRICT_CHANNELS=true; otherwise Paystack uses the merchant's active channels.
-  const attempt = (sent: string[]) => deps.paystack.initialize({
-    email: input.email,
-    amount: amountMinor,
-    currency: input.currency,
-    reference,
-    ...(deps.restrictChannels || input.frequency === "monthly" || input.channel !== "card" ? { channels: sent } : {}),
-    ...(plan ? { plan: plan.provider_plan_code } : {}),
-    callback_url: deps.callbackUrl,
-    metadata: { custom_fields: [{ display_name: "Public anonymity", variable_name: "anonymous", value: input.anonymous ? "yes" : "no" }] },
-  });
+  // Card and monthly gifts use card-only checkout; Other payment options use Paystack's default multi-channel checkout.
+  const otherPaymentOptions = input.frequency === "one-time" && input.channel === "bank";
+  const cardOnly = input.frequency === "monthly" || input.channel === "card";
+  const attempt = (sent: string[]) => {
+    const channelRestriction = cardOnly ? ["card"] : otherPaymentOptions ? null : sent;
+    return deps.paystack.initialize({
+      email: input.email,
+      amount: amountMinor,
+      currency: input.currency,
+      reference,
+      ...(channelRestriction ? { channels: channelRestriction } : {}),
+      ...(plan ? { plan: plan.provider_plan_code } : {}),
+      callback_url: deps.callbackUrl,
+      metadata: { custom_fields: [{ display_name: "Public anonymity", variable_name: "anonymous", value: input.anonymous ? "yes" : "no" }] },
+    });
+  };
   const logFailure = (level: "warn" | "error", stage: string, error: unknown, sent: string[]) =>
     // Only Paystack's HTTP status and message are logged: never the secret key or donor details.
     console[level]("[donate:paystack]", JSON.stringify({ stage, status: error instanceof PaystackError ? error.status ?? null : null, message: error instanceof Error ? error.message.slice(0, 300) : "unknown", currency: input.currency, frequency: input.frequency, channels: sent }));

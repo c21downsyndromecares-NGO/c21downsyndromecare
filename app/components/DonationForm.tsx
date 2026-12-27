@@ -21,7 +21,7 @@ const channelOptions: { id: DonationChannel; label: string; icons: ReactNode }[]
   { id: "card", label: "Card", icons: <><VisaIcon /><MastercardIcon /><VerveIcon /></> },
   { id: "apple_pay", label: "Apple Pay", icons: <ApplePayIcon /> },
   { id: "google_pay", label: "Google Pay", icons: <GooglePayIcon /> },
-  { id: "bank", label: "Bank, transfer or USSD", icons: <BankIcon /> },
+  { id: "bank", label: "Other payment options", icons: <BankIcon /> },
 ];
 
 type Draft = { frequency: DonationFrequency; currency: DonationCurrency; customAmount: string; channel: DonationChannel; fullName: string; email: string; anonymous: boolean };
@@ -39,7 +39,7 @@ function parseDraft(raw: string | null, currencies: DonationCurrency[], channels
       frequency: saved.frequency === "one-time" || saved.frequency === "monthly" ? saved.frequency : undefined,
       currency: isCurrency(saved.currency) && currencies.includes(saved.currency) ? saved.currency : undefined,
       customAmount: typeof saved.customAmount === "string" ? saved.customAmount : undefined,
-      channel: saved.channel && channels.includes(saved.channel) ? saved.channel : undefined,
+      channel: saved.channel === "card" ? "card" : undefined,
       fullName: typeof saved.fullName === "string" ? saved.fullName : undefined,
       email: typeof saved.email === "string" ? saved.email : undefined,
       anonymous: typeof saved.anonymous === "boolean" ? saved.anonymous : undefined,
@@ -61,7 +61,7 @@ function DonationFormFields({ tiers, currencies, channels, restrictChannels, rec
   const [currency, setCurrency] = useState<DonationCurrency>(draft.currency ?? currencies[0] ?? "NGN");
   const currencyTiers = useMemo(() => tiers.filter((tier) => tier.currency === currency), [tiers, currency]);
   const [customAmount, setCustomAmount] = useState(() => draft.customAmount ?? (currencyTiers[0] ? String(currencyTiers[0].amount_kobo / 100) : ""));
-  const [channel, setChannel] = useState<DonationChannel>(draft.channel ?? "card");
+  const [channel, setChannel] = useState<DonationChannel>("card");
   const [fullName, setFullName] = useState(draft.fullName ?? "");
   const [email, setEmail] = useState(draft.email ?? "");
   const [anonymous, setAnonymous] = useState(draft.anonymous ?? false);
@@ -126,7 +126,7 @@ function DonationFormFields({ tiers, currencies, channels, restrictChannels, rec
       return <button type="button" className={donate.choice} key={option.id} aria-pressed={activeChannel === option.id} disabled={disabled} onClick={() => setChannel(option.id)} data-channel={option.id}><span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1"><span className="font-semibold">{option.label}</span><span className="flex items-center gap-1" aria-hidden="true">{option.icons}</span></span></button>;
     })}</div>
       <p className={formIntro} id="donation-channel-help">{internationalCardCopy}</p>
-      {monthly && channels.length > 1 && <p className={formIntro} id="donation-monthly-note">{monthlyWalletNote}</p>}
+      {monthly && <p className={formIntro} id="donation-monthly-note">Monthly gifts require a card.</p>}
       {!monthly && channels.includes("bank") && currency !== bankCurrency && <p className={formIntro} id="donation-bank-note">Bank, transfer and USSD are available for naira (₦) gifts only. On Paystack&apos;s checkout you pick the option you prefer.</p>}
       {!restrictChannels && <p className={formIntro} id="donation-checkout-methods" data-testid="checkout-methods">{checkoutMethodsCopy}</p>}
     </fieldset>
