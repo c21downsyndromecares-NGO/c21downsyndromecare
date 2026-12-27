@@ -6,7 +6,7 @@ export type TurnstileResult = { ok: boolean; code: TurnstileCode; errorCodes?: s
 
 export const turnstileMessages: Record<Exclude<TurnstileCode, "ok">, { status: number; error: string }> = {
   "missing-token": { status: 400, error: "Complete the spam-protection check and try again." },
-  "not-configured": { status: 503, error: "Spam protection is not configured on this site yet, so submissions are unavailable. Please contact C21 directly." },
+  "not-configured": { status: 503, error: "Spam protection is not configured on this site yet, so submissions are unavailable. Please contact Chromosome 21 Down Syndrome Care Foundation directly." },
   rejected: { status: 403, error: "The spam-protection check expired or failed. Complete it again and resubmit; your details are still here." },
   hostname: { status: 403, error: "The spam-protection check was completed on a different site. Reload this page and try again." },
   action: { status: 403, error: "The spam-protection check did not match this form. Reload the page and try again." },

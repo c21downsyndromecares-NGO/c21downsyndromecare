@@ -26,7 +26,7 @@ export async function signInAdmin(_previous: AdminAuthState, formData: FormData)
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { error: "Supabase authentication is not configured." };
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { error: "Sign-in failed. Check your credentials or contact the C21 administrator." };
+  if (error) return { error: "Sign-in failed. Check your credentials or contact the Chromosome 21 Down Syndrome Care Foundation administrator." };
   const resume = resumePath((await readAdminCookies()).resume);
   await markAdminActivity(resume);
   redirect(resume ?? "/admin");
@@ -46,7 +46,7 @@ export async function signOutAdmin(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   if (supabase) {
     const { error } = await supabase.auth.signOut();
-    if (error) throw new Error("Could not sign out. Please close this browser session and contact C21 support.");
+    if (error) throw new Error("Could not sign out. Please close this browser session and contact Chromosome 21 Down Syndrome Care Foundation support.");
   }
   redirect("/");
 }
@@ -134,7 +134,7 @@ export async function retryEmailJob(_previous: AdminAuthState, formData: FormDat
   const service = createSupabaseAdminClient();
   if (!service) return { error: "The server-side email worker is not configured." };
   if (!process.env.RESEND_API_KEY || !process.env.C21_RECEIPT_FROM || !process.env.NEXT_PUBLIC_SITE_URL) {
-    return { error: "Resend and the C21 sender are not configured; the job remains queued." };
+    return { error: "Resend and the Chromosome 21 Down Syndrome Care Foundation sender are not configured; the job remains queued." };
   }
   const { data: job, error: lookupError } = await service.from("email_jobs")
     .select("id,donation_id,job_type,recipient,payload,status,attempts,max_attempts")

@@ -9,10 +9,10 @@ type ErrorLike = { code?: unknown; message?: unknown; status?: unknown };
 
 export const ledgerDonorMessages: Record<LedgerFailureKind, string> = {
   env: "Secure donation checkout is not configured yet. No payment was started.",
-  schema: "The C21 donation ledger is not ready. No payment was started.",
-  permission: "The C21 donation ledger is not ready. No payment was started.",
-  auth: "The C21 donation ledger is not ready. No payment was started.",
-  unknown: "The C21 donation ledger is not ready. No payment was started.",
+  schema: "The Chromosome 21 Down Syndrome Care Foundation donation ledger is not ready. No payment was started.",
+  permission: "The Chromosome 21 Down Syndrome Care Foundation donation ledger is not ready. No payment was started.",
+  auth: "The Chromosome 21 Down Syndrome Care Foundation donation ledger is not ready. No payment was started.",
+  unknown: "The Chromosome 21 Down Syndrome Care Foundation donation ledger is not ready. No payment was started.",
   transient: "The donation ledger is temporarily unavailable. No payment was started. Please try again in a moment.",
 };
 

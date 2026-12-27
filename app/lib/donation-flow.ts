@@ -53,10 +53,10 @@ export async function resolveMonthlyPlan(deps: Pick<FlowDeps, "paystack" | "find
   const cached = await deps.findPlan(currency, amountMinor);
   if (cached) return cached;
   const created = await deps.paystack.createPlan({
-    name: `C21 Monthly Gift ${amountMinor / 100} ${currency}`, amount: amountMinor, interval: "monthly", currency,
+    name: `Chromosome 21 Down Syndrome Care Foundation Monthly Gift ${amountMinor / 100} ${currency}`, amount: amountMinor, interval: "monthly", currency,
   });
   // A concurrent request may have cached the same tier first; reuse whichever row won.
-  const saved = await deps.savePlan({ name: `C21 Monthly Gift ${amountMinor / 100} ${currency}`, currency, amountMinor, planCode: created.plan_code });
+  const saved = await deps.savePlan({ name: `Chromosome 21 Down Syndrome Care Foundation Monthly Gift ${amountMinor / 100} ${currency}`, currency, amountMinor, planCode: created.plan_code });
   const plan = saved ?? await deps.findPlan(currency, amountMinor);
   if (!plan) throw new Error("Monthly plan could not be saved.");
   return plan;

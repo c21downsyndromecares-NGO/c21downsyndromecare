@@ -51,8 +51,6 @@ export const restrictChannels = (env: Record<string, string | undefined>) => tru
 // Monthly gifts need Paystack card/recurring support, so they stay hidden until PAYSTACK_RECURRING_ENABLED=true.
 export const recurringEnabled = (env: Record<string, string | undefined>) => truthy(env.PAYSTACK_RECURRING_ENABLED);
 
-export const checkoutMethodsCopy = "Choose how to pay on Paystack's secure checkout: bank transfer, USSD, bank, OPay, Zap or card, depending on the methods Paystack has available.";
-
 export function parseEnabledBankChannels(env: Record<string, string | undefined>): BankChannel[] {
   const listed = listedChannels(env);
   return bankChannels.filter((channel) => listed.includes(channel));
@@ -80,12 +78,12 @@ export function channelsFor(
   if (frequency === "monthly") return ["card"];
   if (preferred === "bank" && enabled.includes("bank") && bank.length > 0 && currency === bankCurrency) return [...bank];
   const wallets = donationChannels.filter((channel) => (channel === "apple_pay" || channel === "google_pay") && enabled.includes(channel));
-  if ((preferred === "apple_pay" || preferred === "google_pay") && wallets.includes(preferred)) return ["card", preferred, ...wallets.filter((channel) => channel !== preferred)];
+  if (preferred === "apple_pay" || preferred === "google_pay") return ["card", preferred];
   return ["card", ...wallets];
 }
 
 export function effectiveChannel(frequency: DonationFrequency, preferred: DonationChannel, enabled: readonly DonationChannel[] = ["card"], currency: DonationCurrency = "NGN"): DonationChannel {
-  if (frequency === "monthly" || !enabled.includes(preferred)) return "card";
+  if (frequency === "monthly") return "card";
   return preferred === "bank" && currency !== bankCurrency ? "card" : preferred;
 }
 

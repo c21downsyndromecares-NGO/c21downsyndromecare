@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   if (!human.ok && human.code !== "ok") return Response.json({ error: turnstileMessages[human.code].error }, { status: turnstileMessages[human.code].status });
 
   const supabase = createSupabaseAdminClient();
-  if (!supabase) return Response.json({ error: "Enquiry delivery is not configured. Please contact C21 directly." }, { status: 503 });
+  if (!supabase) return Response.json({ error: "Enquiry delivery is not configured. Please contact Chromosome 21 Down Syndrome Care Foundation directly." }, { status: 503 });
   const { data: formId, error } = await supabase.rpc("record_public_form", {
     p_kind: parsed.data.kind,
     p_name: parsed.data.name,

@@ -27,7 +27,7 @@ export function AdminNav({ groups, email, role }: { groups: AdminNavGroup[]; ema
 
   return <aside className={adminSidebar}>
     <div className={adminSidebarBar}>
-      <Link href="/admin" className={adminBrand} aria-label="C21 administration home"><Brand compact /></Link>
+      <Link href="/admin" className={adminBrand} aria-label="Chromosome 21 Down Syndrome Care Foundation administration home"><Brand compact /></Link>
       <button ref={toggle} type="button" className={buttonClass("outline", { small: true, extra: "min-[1024px]:hidden" })} aria-expanded={open} aria-controls="admin-nav-panel" onClick={() => setOpen(!open)}>{open ? "Close menu" : "Menu"}</button>
     </div>
     <div id="admin-nav-panel" className={adminNavPanel} data-open={open}>

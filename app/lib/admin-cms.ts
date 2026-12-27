@@ -83,7 +83,7 @@ export const adminModules: readonly AdminModule[] = [
   { id: "donation-plans", title: "Monthly giving plans", table: "donation_plans", columns: ["id", "name", "amount_kobo", "currency", "interval", "provider_plan_code", "enabled"], displayColumns: ["name", "amount_kobo", "currency", "interval", "enabled"], readRoles: financeRoles, writeRoles: financeRoles, canArchive: true, searchColumn: "name", fields: [
     { name: "name", label: "Plan name", required: true }, { name: "amount_ngn", label: "Amount per billing period (NGN)", type: "number", required: true },
     { name: "interval", label: "Billing interval", type: "select", options: ["monthly", "annually"], required: true },
-    { name: "provider_plan_code", label: "Paystack plan code", help: "Create in the C21 Paystack environment; keep monthly enabled until test-mode verification is complete." },
+    { name: "provider_plan_code", label: "Paystack plan code", help: "Create in the Chromosome 21 Down Syndrome Care Foundation Paystack environment; keep monthly enabled until test-mode verification is complete." },
     { name: "enabled", label: "Make available to donors", type: "checkbox" },
   ] },
   { id: "enrollments", title: "Enrolments", table: "program_enrollments", columns: ["id", "program_id", "full_name", "email", "notes", "status", "created_at"], displayColumns: ["full_name", "email", "status", "created_at"], readRoles: reviewRoles, workflowStatuses: ["pending", "reviewing", "contacted", "accepted", "waitlisted", "declined", "withdrawn"] },

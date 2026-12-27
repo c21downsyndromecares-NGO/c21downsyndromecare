@@ -12,7 +12,7 @@ import type { DonationTier } from "@/lib/public-content";
 import { buttonClass } from "@/lib/button-classes";
 import {
   amountIsValid, anyCountryCopy, bankCurrency, currencyLimits, currencyNames, currencySymbol, effectiveChannel, formatMoney,
-  checkoutMethodsCopy, internationalCardCopy, isCurrency, monthlyWalletNote,
+  internationalCardCopy, isCurrency,
   type DonationChannel, type DonationCurrency, type DonationFrequency,
 } from "@/lib/donation-config";
 import { checkboxRow, donate, formIntro } from "@/lib/ui-classes";
@@ -39,7 +39,7 @@ function parseDraft(raw: string | null, currencies: DonationCurrency[], channels
       frequency: saved.frequency === "one-time" || saved.frequency === "monthly" ? saved.frequency : undefined,
       currency: isCurrency(saved.currency) && currencies.includes(saved.currency) ? saved.currency : undefined,
       customAmount: typeof saved.customAmount === "string" ? saved.customAmount : undefined,
-      channel: saved.channel === "card" ? "card" : undefined,
+      channel: "card",
       fullName: typeof saved.fullName === "string" ? saved.fullName : undefined,
       email: typeof saved.email === "string" ? saved.email : undefined,
       anonymous: typeof saved.anonymous === "boolean" ? saved.anonymous : undefined,
@@ -74,10 +74,10 @@ function DonationFormFields({ tiers, currencies, channels, restrictChannels, rec
   const validAmount = customAmount !== "" && amountIsValid(currency, amount);
   const monthly = frequency === "monthly";
   useEffect(() => {
-    if (monthly || currency === "USD") setChannel("card");
-  }, [monthly, currency]);
+    if (monthly) setChannel("card");
+  }, [monthly]);
   const typed = customAmount !== "" && Number.isFinite(amount) && amount > 0;
-  const activeChannel = effectiveChannel(frequency, channel, restrictChannels ? channels : ["card"], currency);
+  const activeChannel = effectiveChannel(frequency, channel, channels, currency);
   const limits = currencyLimits[currency];
   const amountMessage = !typed || validAmount ? "" : amount < limits.min ? `The minimum gift is ${formatMoney(limits.min * 100, currency)}.` : amount > limits.max ? `The maximum gift is ${formatMoney(limits.max * 100, currency)}.` : "Enter a whole amount without decimals.";
 
@@ -119,16 +119,15 @@ function DonationFormFields({ tiers, currencies, channels, restrictChannels, rec
       {currencies.includes("USD") && <p className={formIntro} id="donation-any-country">{anyCountryCopy}</p>}
     </fieldset>
     {currencyTiers.length > 0 && <fieldset><legend>Choose an amount</legend><div className={donate.grid}>{currencyTiers.map((tier) => <button type="button" className={donate.choice} aria-pressed={customAmount === String(tier.amount_kobo / 100)} key={tier.id} onClick={() => setCustomAmount(String(tier.amount_kobo / 100))}>{tier.label} · {formatMoney(tier.amount_kobo, tier.currency)}</button>)}</div></fieldset>}
-    <label htmlFor="custom-amount">{currencyTiers.length > 0 ? "Or enter another amount" : "Amount"} ({currencySymbol(currency)} {currency}{monthly ? " per month" : ""})</label><input id="custom-amount" type="number" min={limits.min} max={limits.max} step="1" inputMode="numeric" value={customAmount} onChange={(event) => setCustomAmount(event.target.value)} placeholder="Enter an amount" />
+    <label htmlFor="custom-amount">Amount ({currencySymbol(currency)}{monthly ? " per month" : ""})</label><input id="custom-amount" type="number" min={limits.min} max={limits.max} step="1" inputMode="numeric" value={customAmount} onChange={(event) => setCustomAmount(event.target.value)} placeholder="Enter an amount" />
     <fieldset className="mt-5!"><legend>Payment method</legend><div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">{channelOptions.map((option) => {
-      const unavailableByConfiguration = option.id !== "card" && !channels.includes(option.id);
-      const disabled = unavailableByConfiguration || (monthly && option.id !== "card") || (option.id === "bank" && currency !== bankCurrency);
+      const disabled = (monthly && option.id !== "card") || (option.id === "bank" && currency !== bankCurrency);
       return <button type="button" className={donate.choice} key={option.id} aria-pressed={activeChannel === option.id} disabled={disabled} onClick={() => setChannel(option.id)} data-channel={option.id}><span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1"><span className="font-semibold">{option.label}</span><span className="flex items-center gap-1" aria-hidden="true">{option.icons}</span></span></button>;
     })}</div>
-      <p className={formIntro} id="donation-channel-help">{internationalCardCopy}</p>
-      {monthly && <p className={formIntro} id="donation-monthly-note">Monthly gifts require a card.</p>}
-      {!monthly && channels.includes("bank") && currency !== bankCurrency && <p className={formIntro} id="donation-bank-note">Bank, transfer and USSD are available for naira (₦) gifts only. On Paystack&apos;s checkout you pick the option you prefer.</p>}
-      {!restrictChannels && <p className={formIntro} id="donation-checkout-methods" data-testid="checkout-methods">{checkoutMethodsCopy}</p>}
+      <ul className={`${formIntro} list-disc pl-5`} id="donation-channel-help">
+        <li>{internationalCardCopy}</li>
+        {monthly && <li id="donation-monthly-note">Monthly gifts require a card.</li>}
+      </ul>
     </fieldset>
     <label htmlFor="donor-name">Name (optional)</label><input id="donor-name" name="name" type="text" autoComplete="name" maxLength={120} value={fullName} onChange={(event) => setFullName(event.target.value)} />
     <label htmlFor="donor-email">Email for your receipt</label><input id="donor-email" name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />

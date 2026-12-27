@@ -89,9 +89,9 @@ export async function POST(request: Request) {
       "Idempotency-Key": `c21-inbound-${emailId}`,
     },
     body: JSON.stringify({
-      from: "C21 Inbound <info@c21downsyndromecare.org>",
+      from: "Chromosome 21 Down Syndrome Care Foundation Inbound <info@c21downsyndromecare.org>",
       to: forwardTo.split(",").map((address) => address.trim()).filter(Boolean),
-      subject: email.subject ? `Fwd: ${email.subject}` : "Forwarded C21 email",
+      subject: email.subject ? `Fwd: ${email.subject}` : "Forwarded Chromosome 21 Down Syndrome Care Foundation email",
       html: email.html ?? undefined,
       text: email.text ?? undefined,
       reply_to: sender,

@@ -23,7 +23,7 @@ export default async function AdminAreaPage({ params }: { params: Promise<{ area
     {area.records.length > 0 && <section aria-labelledby="area-records"><h2 id="area-records">{area.id === "content" ? "Manage records" : "Open"}</h2>
       <div className={adminGrid}>{area.records.map((item) => <Link className={adminTile} href={item.href} key={item.href}>{item.label} <span aria-hidden="true">→</span></Link>)}</div></section>}
     {area.id === "system" && <details className={adminStatus}><summary>Database setup (administrators only)</summary>
-      <p>The newer editing features need the latest database updates to be applied to the C21 project, and the administrator role to be set up by a project owner. Revision history and restore depend on the same updates. This workspace cannot confirm the live database state.</p>
+      <p>The newer editing features need the latest database updates to be applied to the Chromosome 21 Down Syndrome Care Foundation project, and the administrator role to be set up by a project owner. Revision history and restore depend on the same updates. This workspace cannot confirm the live database state.</p>
       <p>If a page shows “could not be loaded”, ask your administrator to check this.</p></details>}
   </AdminShell>;
 }

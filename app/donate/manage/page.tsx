@@ -15,7 +15,7 @@ async function resolveLink(token: string | undefined): Promise<{ url?: string; e
   const secret = getPaystackSecret();
   if (!secret) return { error: "Subscription management is not configured yet." };
   const reference = token ? readManageToken(token, secret) : null;
-  if (!reference) return { error: "This management link is invalid or has expired. Use the link on your latest donation receipt or contact C21." };
+  if (!reference) return { error: "This management link is invalid or has expired. Use the link on your latest donation receipt or contact Chromosome 21 Down Syndrome Care Foundation." };
   const code = await findSubscriptionCodeForReference(reference);
   if (!code) return { error: "Your subscription is still being set up. Please try again in a few minutes." };
   try { return { url: await createPaystackClient(secret).manageLink(code) }; }
@@ -33,7 +33,7 @@ export default async function ManageDonationPage({ searchParams }: { searchParam
       <p><a className={buttonClass("primary")} href={url} rel="noopener noreferrer">Update card or cancel on Paystack</a></p>
     </> : <>
       <FormStatus status={{ text: error ?? "", failed: true }} className="mx-auto max-w-[560px] font-semibold text-red-700 [[data-theme=dark]_&]:text-red-300" />
-      <p><Link className={buttonClass("primary")} href="/contact">Contact C21</Link></p>
+      <p><Link className={buttonClass("primary")} href="/contact">Contact Chromosome 21 Down Syndrome Care Foundation</Link></p>
     </>}
   </main></SiteFrame>;
 }

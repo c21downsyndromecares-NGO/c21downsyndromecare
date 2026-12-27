@@ -23,7 +23,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const session = await getAdminSession();
   if (!session) {
     const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-    return <main className={adminLogin}><Brand /><h1>Administration</h1>{expired && <p role="status">You were signed out after a period of inactivity. Sign in again to continue where you left off.</p>}<p>{configured ? "Sign in with an authorised C21 administrator account to continue." : "Configure the C21 Supabase URL and anonymous key to enable administrator sign-in. No admin access is granted until the service is configured."}</p>{configured && <AdminLoginForm />}<Link href="/">Return to C21</Link></main>;
+    return <main className={adminLogin}><Brand /><h1>Administration</h1>{expired && <p role="status">You were signed out after a period of inactivity. Sign in again to continue where you left off.</p>}<p>{configured ? "Sign in with an authorised Chromosome 21 Down Syndrome Care Foundation administrator account to continue." : "Configure the Chromosome 21 Down Syndrome Care Foundation Supabase URL and anonymous key to enable administrator sign-in. No admin access is granted until the service is configured."}</p>{configured && <AdminLoginForm />}<Link href="/">Return to Chromosome 21 Down Syndrome Care Foundation</Link></main>;
   }
   
   const health = await getSiteHealth();
@@ -71,7 +71,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </article>)}
       </div> : <p className="mt-3 text-sm text-slate-400">No unresolved codebase incidents.</p>}
     </section>
-    <p className={eyebrow}>C21 administration</p>
+    <p className={eyebrow}>Chromosome 21 Down Syndrome Care Foundation administration</p>
     <h1>What would you like to do?</h1>
     <p>Pick a section. Changes are saved as drafts first, and nothing goes live until you press Publish.</p>
     <CloudflareAnalyticsPanel data7d={analytics7d} data30d={emptyAnalytics30d} />

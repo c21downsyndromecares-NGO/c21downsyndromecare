@@ -6,5 +6,5 @@ import { pageMain, statusPage } from "@/lib/page-classes";
 
 export const metadata = { title: "Verify a donation" };
 export default function DonationVerifyPage() {
-  return <SiteFrame><main id="main" className={`${pageMain} ${statusPage}`}><p className={eyebrow}>Donation support</p><h1>Verify a donation</h1><p>Payment reference lookup is not enabled until Paystack and the C21 donation ledger are configured. If you have a payment question, contact the foundation and include your Paystack reference — never send card details.</p><Link className={buttonClass("primary")} href="/contact">Contact C21</Link></main></SiteFrame>;
+  return <SiteFrame><main id="main" className={`${pageMain} ${statusPage}`}><p className={eyebrow}>Donation support</p><h1>Verify a donation</h1><p>Payment reference lookup is not enabled until Paystack and the Chromosome 21 Down Syndrome Care Foundation donation ledger are configured. If you have a payment question, contact the foundation and include your Paystack reference — never send card details.</p><Link className={buttonClass("primary")} href="/contact">Contact Chromosome 21 Down Syndrome Care Foundation</Link></main></SiteFrame>;
 }

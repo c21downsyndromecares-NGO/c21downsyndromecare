@@ -16,9 +16,9 @@ export const dynamic = "force-dynamic";
 
 const messages = {
   pending: "Paystack has not confirmed this payment yet. Please check again in a minute; nothing has been recorded as received.",
-  failed: "The payment was not completed and you have not been charged by C21. Your details are saved in this browser, so you can try again.",
-  mismatch: "We could not match this payment to your donation, so it was not confirmed. If you were charged, contact C21 with your reference.",
-  unknown: "We could not find a donation for this reference. Please check the link or contact C21 with your Paystack reference.",
+  failed: "The payment was not completed and you have not been charged by Chromosome 21 Down Syndrome Care Foundation. Your details are saved in this browser, so you can try again.",
+  mismatch: "We could not match this payment to your donation, so it was not confirmed. If you were charged, contact Chromosome 21 Down Syndrome Care Foundation with your reference.",
+  unknown: "We could not find a donation for this reference. Please check the link or contact Chromosome 21 Down Syndrome Care Foundation with your Paystack reference.",
   unavailable: "Payment verification is temporarily unavailable. Please try again shortly; your payment has not been lost.",
 } as const;
 
