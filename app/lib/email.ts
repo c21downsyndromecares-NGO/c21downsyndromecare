@@ -25,7 +25,7 @@ function layout(logoUrl: string, contentHtml: string, siteUrl: string): string {
 
 export async function sendDonationReceipt(email: string, amountKobo: number, reference: string, donorName?: string | null, currency = "NGN"): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.C21_RECEIPT_FROM;
+  const from = process.env.RESEND_FROM_DONATIONS || "Chromosome 21 Care <donations@c21downsyndromecare.org>";
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!apiKey || !from || !siteUrl) return false;
   const amount = formatMoney(amountKobo, currency);

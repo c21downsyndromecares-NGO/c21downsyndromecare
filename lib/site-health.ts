@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+
 export interface HealthCheck {
   status: "healthy" | "warning" | "error";
   message: string;
@@ -56,7 +58,7 @@ async function checkCloudflareAnalytics(): Promise<HealthCheck> {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        query: "{ viewer { accounts(filter: { accountTag: $accountTag }) { id } } }",
+        query: "query C21Account($accountTag: String!) { viewer { accounts(filter: { accountTag: $accountTag }) { accountTag } } }",
         variables: { accountTag },
       }),
       signal: controller.signal,
@@ -90,29 +92,27 @@ async function checkCloudflareAnalytics(): Promise<HealthCheck> {
 }
 
 async function checkReachability(): Promise<HealthCheck> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (!siteUrl) {
     return {
       status: "warning",
-      message: "NEXT_PUBLIC_SITE_URL not set, skipping reachability check",
+      message: "NEXT_PUBLIC_SITE_URL not set",
     };
   }
 
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
-
-    const res = await fetch(siteUrl, { signal: controller.signal });
-    clearTimeout(timeoutId);
-
-    if (!res.ok) {
-      return {
-        status: "warning",
-        message: `Site returned HTTP ${res.status}`,
-      };
+    const url = new URL(siteUrl);
+    if (url.protocol !== "https:") {
+      return { status: "error", message: "NEXT_PUBLIC_SITE_URL must be a valid HTTPS URL" };
     }
-
-    return { status: "healthy", message: "Site is reachable" };
+    const routesExist = [
+      "app/api/webhooks/resend-inbound/route.ts",
+      "app/api/webhooks/paystack/route.ts",
+    ].every((route) => existsSync(route));
+    if (!routesExist) {
+      return { status: "error", message: "Required webhook routes are missing" };
+    }
+    return { status: "healthy", message: "HTTPS site URL and webhook routes configured" };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     return {

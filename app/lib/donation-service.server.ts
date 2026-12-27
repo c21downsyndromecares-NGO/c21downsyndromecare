@@ -13,7 +13,7 @@ export function getPaystackSecret(): string | null {
 
 async function deliverReceipt(reference: string) {
   const service = createSupabaseAdminClient();
-  if (!service || !process.env.RESEND_API_KEY || !process.env.C21_RECEIPT_FROM) return;
+  if (!service || !process.env.RESEND_API_KEY) return;
   const { data: jobs, error } = await service.rpc("claim_donation_receipt", { p_reference: reference });
   const job = error ? undefined : jobs?.[0];
   if (!job?.job_id || !job.email) return;

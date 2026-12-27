@@ -135,7 +135,7 @@ export function CloudflareAnalyticsPanel({
 
   const hovered = activeIndex !== null ? points[activeIndex] : points[points.length - 1];
 
-  const lcpSec = data.vitals.lcpMs != null ? (data.vitals.lcpMs / 1000).toFixed(2) : "—";
+  const lcpSec = data.vitals.lcpMs != null ? data.vitals.lcpMs.toFixed(2) : "—";
   const inpMs = data.vitals.inpMs != null ? Math.round(data.vitals.inpMs) : "—";
   const clsVal = data.vitals.cls != null ? data.vitals.cls.toFixed(2) : "—";
 

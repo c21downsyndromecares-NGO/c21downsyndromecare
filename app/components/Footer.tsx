@@ -5,6 +5,7 @@ import { PrivacySettingsButton } from "./SettingsControls";
 import { parseSectionContent, sectionDefaults } from "@/lib/cms-sections";
 import { contactInfo } from "@/lib/contact-info";
 import { getPublishedSections } from "@/lib/public-content";
+import { SocialLinks } from "./SocialLinks";
 
 const columns = "[&>div:not(:first-child)]:flex [&>div:not(:first-child)]:flex-col [&>div:not(:first-child)]:items-start [&>div:not(:first-child)]:gap-2";
 const heading = "mt-[5px] mb-2.5 text-base tracking-normal text-white";
@@ -43,7 +44,7 @@ export async function Footer() {
           {contactInfo.hours.map((line) => <p className={contactLine} key={line}>{line}</p>)}
         </address>
       </div>
-      <div><h2 className={heading}>Stay Connected</h2><p className={`${about} mt-0`}>Get Chromosome 21 Down Syndrome Care Foundation updates by email.</p><NewsletterForm /></div>
+      <div><h2 className={heading}>Stay Connected</h2><p className={`${about} mt-0`}>Get Chromosome 21 Down Syndrome Care Foundation updates by email.</p><NewsletterForm /><SocialLinks className="mt-3" /></div>
     </div>
     <div className="mx-auto flex w-[min(100%,var(--content-width))] justify-between gap-2 border-t border-white/25 pt-4 text-[.83rem] text-[#e0e5ea] max-[768px]:flex-col max-[768px]:items-start">
       <nav className="flex flex-wrap gap-x-[22px] gap-y-3" aria-label="Privacy and legal">
