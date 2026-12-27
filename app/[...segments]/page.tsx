@@ -81,16 +81,22 @@ export default async function ContentPage({ params }: Props) {
   const title = hero.title || page?.title || labels[path];
   const copy = hero.description || page?.description || (path === "volunteer" ? fixedHeroCopy["/volunteer"].description : "Contact Chromosome 21 Down Syndrome Care Foundation to explore ways to work together.");
   const withForm = ["contact", "volunteer", "partner"].includes(path);
+  const aboutPillarCopy: Record<string, string> = {
+    "Our mission": "At Chromosome 21 Down Syndrome Care Foundation, we believe that every person deserves dignity, opportunity, and a voice that is heard. Our mission is to foster inclusion, celebrate abilities, and build a world where differences are embraced, not just accepted.",
+    "Our story": "Through outreach programs, family support, and awareness campaigns, we stand beside individuals with Down syndrome and their families, amplifying their strengths and advocating for their rights. Whether you are a parent, educator, ally, or advocate, there is a place for you here.",
+    "Governance and transparency": "We publish confirmed information, protect family and donor data, and use recorded consent before sharing identifiable stories or images. Governance, safeguarding and publication procedures are reviewed before material goes live.",
+  };
   return <SiteFrame><main id="main-content" className={pageMain}><div className={pageHeading}><p className={eyebrow}>{page?.eyebrow ?? "Get involved"}</p><h1>{title}</h1><p>{copy}</p></div>
-    {page?.points && <div className={infoGrid}>{page.points.map((point) => <article className={infoCard} id={point === "Our mission" ? "mission" : point === "Governance and transparency" ? "governance" : undefined} key={point}><span className={cardIcon} aria-hidden="true">✳</span><h2>{point}</h2><p>{path === "faq" ? "For personal guidance, please contact the Chromosome 21 Down Syndrome Care Foundation team." : "Learn more by contacting the foundation."}</p></article>)}</div>}
+    {page?.points && <div className={path === "about" ? cardGrid : infoGrid}>{page.points.map((point) => <article className={infoCard} id={point === "Our mission" ? "mission" : point === "Governance and transparency" ? "governance" : point === "Our story" ? "story" : undefined} key={point}><span className={cardIcon} aria-hidden="true">✳</span><h2>{point}</h2><p>{path === "about" ? aboutPillarCopy[point] : path === "faq" ? "For personal guidance, please contact the Chromosome 21 Down Syndrome Care Foundation team." : "Learn more by contacting the foundation."}</p></article>)}</div>}
     {path === "about" && <>
-      <section className={section}><div className={sectionHeading}><p className={eyebrow}>Our vision</p><h2>A world where differences are embraced</h2><p>At Chromosome 21 Down Syndrome Care Foundation, we believe that every person deserves dignity, opportunity, and a voice that is heard. Our mission is to foster inclusion, celebrate abilities, and build a world where differences are embraced, not just accepted.</p></div></section>
-      <VolunteersSection />
+      <section className={section}><div className={sectionHeading}><p className={eyebrow}>Our vision</p><h2>A world where differences are embraced</h2></div></section>
+      <PublishedSections route="/about" include={["video"]} />
       <section className={section}><div className={sectionHeading}><p className={eyebrow}>Our impact</p><h2>Success Of Our Completed Projects</h2><p>Completed project updates will be published here when confirmed by Chromosome 21 Down Syndrome Care Foundation.</p></div><div className={buttonRowClass}><Link className={buttonClass("primary")} href="/volunteer">Volunteer</Link><Link className={buttonClass("gold")} href="/donate">Donate</Link><Link className={buttonClass("outline")} href="/programs">Find out more</Link></div></section>
+      <VolunteersSection />
     </>}
     {path === "contact" && <address className={contactDetails}><strong>{contactInfo.location}</strong>{contactInfo.hours.map((line) => <span key={line}>{line}</span>)}{contactInfo.emails.map((email) => <a key={email} href={`mailto:${email}`}>{email}</a>)}{contactInfo.phones.map((phone) => <a key={phone.href} href={phone.href}>{phone.label}</a>)}<SocialLinks className="mt-3 [&_a]:border-slate-300 [&_a]:text-slate-700" /></address>}
     {withForm && <div className={formLayout}><div><h2>{path === "volunteer" ? "Volunteer With Us" : path === "partner" ? "Partnership enquiry" : "Your Feedback Is Much Appreciated!"}</h2><p>We will use your details only to respond to your request. Please avoid sharing sensitive personal or medical information.</p></div>{path === "volunteer" ? <VolunteerForm /> : <ContactForm kind="inquiry" />}</div>}
     {path === "stories" && <Link className={buttonClass("primary")} href="/contact">Share a story</Link>}
-    <PublishedSections route={`/${path}`} />
+    {path !== "about" && <PublishedSections route={`/${path}`} />}
   </main></SiteFrame>;
 }

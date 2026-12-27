@@ -3,8 +3,11 @@ import { getPublishedSections } from "@/lib/public-content";
 import { isYouTubeVideoReachable, parseYouTubeId } from "@/lib/youtube";
 
 // Renders published, consent-verified extra sections for a route. Hero, header and footer are applied by their own components.
-export async function PublishedSections({ route }: { route: string }) {
-  const sections = (await getPublishedSections(route)).filter((section) => !["hero", "header_nav", "footer"].includes(section.type));
+export async function PublishedSections({ route, include }: { route: string; include?: string[] }) {
+  const sections = (await getPublishedSections(route)).filter((section) =>
+    !["hero", "header_nav", "footer"].includes(section.type)
+    && (!include || include.includes(section.key))
+  );
   const reachable = await Promise.all(sections.map(async (section) => {
     if (section.type !== "video") return true;
     const id = parseYouTubeId((section.content as { youtubeUrl: string }).youtubeUrl);

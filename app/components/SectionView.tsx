@@ -34,7 +34,7 @@ export function SectionView({ type, content, media = {}, videoReachable = true }
     const fallback = video.mediaAssetId ? media[video.mediaAssetId] : undefined;
     const videoId = parseYouTubeId(video.youtubeUrl);
     if (!videoId && !fallback) return null;
-    return <section className={cms.section}>{video.heading && <h2>{video.heading}</h2>}<VideoEmbed videoId={videoReachable ? videoId : null} title={video.heading || "Video"} fallback={fallback} />{video.caption && <p className={videoCaption}>{video.caption}</p>}</section>;
+    return <section className={cms.section}>{video.heading && <h2>{video.heading}</h2>}<VideoEmbed videoId={videoReachable ? videoId : null} watchId={videoId} title={video.heading || "Video"} fallback={fallback} />{video.caption && <p className={videoCaption}>{video.caption}</p>}</section>;
   }
   if (type === "hero") {
     const hero = content as SectionContent<"hero">;
