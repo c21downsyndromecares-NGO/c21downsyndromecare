@@ -3,8 +3,8 @@ export const allCurrencies = ["NGN", "USD", "GHS", "KES", "ZAR", "XOF"] as const
 export type DonationCurrency = (typeof allCurrencies)[number];
 export type DonationFrequency = "one-time" | "monthly";
 // "bank" is one donor-facing option that groups Paystack's bank_transfer, ussd, bank and qr channels; the donor picks on Paystack's checkout.
-export type DonationChannel = "card" | "apple_pay" | "google_pay" | "bank";
-export const donationChannels: readonly DonationChannel[] = ["card", "apple_pay", "google_pay", "bank"];
+export type DonationChannel = "card" | "other" | "apple_pay" | "google_pay" | "bank";
+export const donationChannels: readonly DonationChannel[] = ["card", "other"];
 export const bankChannels = ["bank_transfer", "ussd", "bank", "qr"] as const;
 export type BankChannel = (typeof bankChannels)[number];
 
@@ -76,15 +76,13 @@ export function channelsFor(
   bank: readonly BankChannel[] = [], currency: DonationCurrency = "NGN",
 ): string[] {
   if (frequency === "monthly") return ["card"];
-  if (preferred === "bank" && enabled.includes("bank") && bank.length > 0 && currency === bankCurrency) return [...bank];
-  const wallets = donationChannels.filter((channel) => (channel === "apple_pay" || channel === "google_pay") && enabled.includes(channel));
-  if (preferred === "apple_pay" || preferred === "google_pay") return ["card", preferred];
-  return ["card", ...wallets];
+  if (preferred === "other" && enabled.includes("other") && currency === bankCurrency) return bank.length > 0 ? [...bank] : [];
+  return ["card"];
 }
 
 export function effectiveChannel(frequency: DonationFrequency, preferred: DonationChannel, enabled: readonly DonationChannel[] = ["card"], currency: DonationCurrency = "NGN"): DonationChannel {
   if (frequency === "monthly") return "card";
-  return preferred === "bank" && currency !== bankCurrency ? "card" : preferred;
+  return preferred === "other" && currency !== bankCurrency ? "card" : preferred;
 }
 
 // Donor-facing currency marks for Paystack settlement currencies. Only currencies in PAYSTACK_SUPPORTED_CURRENCIES are offered.

@@ -85,7 +85,7 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
     return { ok: false, status: 503, error: ledgerDonorMessages[failure.kind] };
   }
   // Card and monthly gifts use card-only checkout; Other payment options use Paystack's default multi-channel checkout.
-  const otherPaymentOptions = input.frequency === "one-time" && input.channel === "bank";
+  const otherPaymentOptions = input.frequency === "one-time" && input.channel === "other";
   const cardOnly = input.frequency === "monthly" || input.channel === "card";
   const attempt = (sent: string[]) => {
     const channelRestriction = cardOnly ? ["card"] : otherPaymentOptions ? null : sent;

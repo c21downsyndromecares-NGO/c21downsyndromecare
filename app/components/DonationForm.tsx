@@ -6,22 +6,20 @@ import { postJson } from "../lib/action-result";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { ApplePayIcon, BankIcon, GooglePayIcon, MastercardIcon, VerveIcon, VisaIcon } from "./PaymentIcons";
+import { BankIcon, MastercardIcon, VerveIcon, VisaIcon } from "./PaymentIcons";
 import { TurnstileField } from "./TurnstileField";
 import type { DonationTier } from "@/lib/public-content";
 import { buttonClass } from "@/lib/button-classes";
 import {
-  amountIsValid, anyCountryCopy, bankCurrency, currencyLimits, currencyNames, currencySymbol, effectiveChannel, formatMoney,
-  internationalCardCopy, isCurrency,
+  amountIsValid, anyCountryCopy, currencyLimits, currencyNames, currencySymbol, effectiveChannel, formatMoney,
+  isCurrency,
   type DonationChannel, type DonationCurrency, type DonationFrequency,
 } from "@/lib/donation-config";
 import { checkboxRow, donate, formIntro } from "@/lib/ui-classes";
 
 const channelOptions: { id: DonationChannel; label: string; icons: ReactNode }[] = [
   { id: "card", label: "Card", icons: <><VisaIcon /><MastercardIcon /><VerveIcon /></> },
-  { id: "apple_pay", label: "Apple Pay", icons: <ApplePayIcon /> },
-  { id: "google_pay", label: "Google Pay", icons: <GooglePayIcon /> },
-  { id: "bank", label: "Other payment options", icons: <BankIcon /> },
+  { id: "other", label: "Other payment options", icons: <BankIcon /> },
 ];
 
 type Draft = { frequency: DonationFrequency; currency: DonationCurrency; customAmount: string; channel: DonationChannel; fullName: string; email: string; anonymous: boolean };
@@ -121,12 +119,13 @@ function DonationFormFields({ tiers, currencies, channels, restrictChannels, rec
     {currencyTiers.length > 0 && <fieldset><legend>Choose an amount</legend><div className={donate.grid}>{currencyTiers.map((tier) => <button type="button" className={donate.choice} aria-pressed={customAmount === String(tier.amount_kobo / 100)} key={tier.id} onClick={() => setCustomAmount(String(tier.amount_kobo / 100))}>{tier.label} · {formatMoney(tier.amount_kobo, tier.currency)}</button>)}</div></fieldset>}
     <label htmlFor="custom-amount">Amount ({currencySymbol(currency)}{monthly ? " per month" : ""})</label><input id="custom-amount" type="number" min={limits.min} max={limits.max} step="1" inputMode="numeric" value={customAmount} onChange={(event) => setCustomAmount(event.target.value)} placeholder="Enter an amount" />
     <fieldset className="mt-5!"><legend>Payment method</legend><div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">{channelOptions.map((option) => {
-      const disabled = (monthly && option.id !== "card") || (option.id === "bank" && currency !== bankCurrency);
+      const disabled = monthly && option.id !== "card";
       return <button type="button" className={donate.choice} key={option.id} aria-pressed={activeChannel === option.id} disabled={disabled} onClick={() => setChannel(option.id)} data-channel={option.id}><span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1"><span className="font-semibold">{option.label}</span><span className="flex items-center gap-1" aria-hidden="true">{option.icons}</span></span></button>;
     })}</div>
       <ul className={`${formIntro} list-disc pl-5`} id="donation-channel-help">
-        <li>{internationalCardCopy}</li>
-        {monthly && <li id="donation-monthly-note">Monthly gifts require a card.</li>}
+        <li>Donors from any country can pay with any international Visa, Mastercard or Verve card, whatever its currency.</li>
+        <li>Your issuing bank automatically calculates the exchange rate.</li>
+        <li id="donation-monthly-note">Monthly gifts require a card.</li>
       </ul>
     </fieldset>
     <label htmlFor="donor-name">Name (optional)</label><input id="donor-name" name="name" type="text" autoComplete="name" maxLength={120} value={fullName} onChange={(event) => setFullName(event.target.value)} />
