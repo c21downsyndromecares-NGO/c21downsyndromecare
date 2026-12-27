@@ -192,9 +192,7 @@ export async function getCloudflareWebAnalytics(
       devices: toBreakdown(account?.devices, "deviceType", "Mobile", pageviews),
       topCountries: toBreakdown(account?.countries, "countryName", "Unknown", pageviews),
       vitals: {
-        lcpMs: quantiles?.largestContentfulPaintP75 != null
-          ? quantiles.largestContentfulPaintP75 / 1000
-          : null,
+        lcpMs: quantiles?.largestContentfulPaintP75 ?? null,
         inpMs: quantiles?.interactionToNextPaintP75 ?? null,
         cls: quantiles?.cumulativeLayoutShiftP75 ?? null,
       },

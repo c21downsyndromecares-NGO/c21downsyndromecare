@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-
 export interface HealthCheck {
   status: "healthy" | "warning" | "error";
   message: string;
@@ -105,14 +103,7 @@ async function checkReachability(): Promise<HealthCheck> {
     if (url.protocol !== "https:") {
       return { status: "error", message: "NEXT_PUBLIC_SITE_URL must be a valid HTTPS URL" };
     }
-    const routesExist = [
-      "app/api/webhooks/resend-inbound/route.ts",
-      "app/api/webhooks/paystack/route.ts",
-    ].every((route) => existsSync(route));
-    if (!routesExist) {
-      return { status: "error", message: "Required webhook routes are missing" };
-    }
-    return { status: "healthy", message: "HTTPS site URL and webhook routes configured" };
+    return { status: "healthy", message: "HTTPS site URL configured" };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     return {
