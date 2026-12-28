@@ -1,7 +1,6 @@
 export const siteConfig = {
   emails: {
     general: "info@c21downsyndromecare.org",
-    projects: "projects@c21downsyndromecare.org",
   },
   socials: [
     {
