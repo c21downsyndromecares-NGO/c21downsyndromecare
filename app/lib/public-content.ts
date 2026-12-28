@@ -7,6 +7,7 @@ export type StoryRecord = { slug: string; title: string; summary: string; body: 
 export type EventRecord = { slug: string; title: string; description: string; starts_at: string | null; ends_at: string | null; timezone: string; category: string; featured: boolean };
 export type ResourceRecord = { slug: string; title: string; summary: string; body: string };
 export type VolunteerProfile = { id: string; name: string; role: string; image_url: string };
+export type FaqRecord = { id: string; question: string; answer: string };
 export type DonationTier = { id: string; label: string; amount_kobo: number; currency: string; position: number };
 export type DonationPlan = { id: string; name: string; amount_kobo: number; currency: string; interval: "monthly" | "annually" };
 export type PublishedPage = {
@@ -212,4 +213,23 @@ export async function getPublishedSections(route: string): Promise<PublishedSect
 export async function getHeroOverride(route: string): Promise<{ title: string; description: string }> {
   const hero = (await getPublishedSections(route)).find((section) => section.key === "hero" && section.type === "hero")?.content as { title?: string; description?: string } | undefined;
   return { title: hero?.title ?? "", description: hero?.description ?? "" };
+}
+export async function listFaqs(): Promise<FaqRecord[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("content_import_entries")
+    .select("external_id,payload")
+    .eq("content_type", "faq")
+    .eq("source_status", "published")
+    .order("external_id");
+  if (error) throw new Error("Published FAQs could not be loaded.");
+  return (data ?? [])
+    .map((row) => {
+      const payload = (row.payload ?? {}) as { question?: unknown; answer?: unknown };
+      const question = typeof payload.question === "string" ? payload.question.trim() : "";
+      const answer = typeof payload.answer === "string" ? payload.answer.replace(/\s+/g, " ").trim() : "";
+      return question && answer ? { id: row.external_id, question, answer } : null;
+    })
+    .filter((item): item is FaqRecord => item !== null);
 }
