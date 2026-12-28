@@ -5,7 +5,7 @@ import { donationDraftKey } from "./DonationDraft";
 import { postJson } from "../lib/action-result";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { BankIcon, MastercardIcon, VerveIcon, VisaIcon } from "./PaymentIcons";
 import { TurnstileField } from "./TurnstileField";
 import type { DonationTier } from "@/lib/public-content";
@@ -29,7 +29,7 @@ function readDraft(): string | null {
   try { return window.sessionStorage.getItem(donationDraftKey); } catch { return null; }
 }
 
-function parseDraft(raw: string | null, currencies: DonationCurrency[], channels: DonationChannel[]): Partial<Draft> {
+function parseDraft(raw: string | null, currencies: DonationCurrency[]): Partial<Draft> {
   try {
     const saved = JSON.parse(raw ?? "null") as Partial<Draft> | null;
     if (!saved) return {};
@@ -47,13 +47,15 @@ function parseDraft(raw: string | null, currencies: DonationCurrency[], channels
 
 // Inputs saved at submit time are restored so a failed or cancelled payment never loses what the donor typed.
 export function DonationForm({ tiers, currencies, channels = ["card"], restrictChannels = false, recurringEnabled = false }: { tiers: DonationTier[]; currencies: DonationCurrency[]; channels?: DonationChannel[]; restrictChannels?: boolean; recurringEnabled?: boolean }) {
+  void restrictChannels;
+  void recurringEnabled;
   // Read once per mount: later writes made while submitting must not remount the form.
   const snapshot = useRef<{ raw: string | null } | null>(null);
   const raw = useSyncExternalStore(subscribeNothing, () => (snapshot.current ??= { raw: readDraft() }).raw, () => null);
-  return <DonationFormFields key={raw ?? "new"} tiers={tiers} currencies={currencies} channels={channels} restrictChannels={restrictChannels} recurringEnabled={recurringEnabled} draft={parseDraft(raw, currencies, channels)} />;
+  return <DonationFormFields key={raw ?? "new"} tiers={tiers} currencies={currencies} channels={channels} draft={parseDraft(raw, currencies)} />;
 }
 
-function DonationFormFields({ tiers, currencies, channels, restrictChannels, recurringEnabled, draft }: { tiers: DonationTier[]; currencies: DonationCurrency[]; channels: DonationChannel[]; restrictChannels: boolean; recurringEnabled: boolean; draft: Partial<Draft> }) {
+function DonationFormFields({ tiers, currencies, channels, draft }: { tiers: DonationTier[]; currencies: DonationCurrency[]; channels: DonationChannel[]; draft: Partial<Draft> }) {
   const router = useRouter();
   const [frequency, setFrequency] = useState<DonationFrequency>(draft.frequency ?? "one-time");
   const [currency, setCurrency] = useState<DonationCurrency>(draft.currency ?? currencies[0] ?? "NGN");
@@ -71,9 +73,6 @@ function DonationFormFields({ tiers, currencies, channels, restrictChannels, rec
   const amount = Number(customAmount);
   const validAmount = customAmount !== "" && amountIsValid(currency, amount);
   const monthly = frequency === "monthly";
-  useEffect(() => {
-    if (monthly) setChannel("card");
-  }, [monthly]);
   const typed = customAmount !== "" && Number.isFinite(amount) && amount > 0;
   const activeChannel = effectiveChannel(frequency, channel, channels, currency);
   const limits = currencyLimits[currency];
@@ -87,7 +86,7 @@ function DonationFormFields({ tiers, currencies, channels, restrictChannels, rec
     }
     setBusy(true); setNotice(emptyStatus);
     try {
-      window.sessionStorage.setItem(donationDraftKey, JSON.stringify({ frequency, currency, customAmount, channel, fullName, email, anonymous } satisfies Draft));
+      window.sessionStorage.setItem(donationDraftKey, JSON.stringify({ frequency, currency, customAmount, channel: activeChannel, fullName, email, anonymous } satisfies Draft));
     } catch { /* storage unavailable */ }
     try {
       const result = await postJson<{ authorizationUrl?: string; accessCode?: string; reference?: string }>("/api/donations/initialize", { amount, currency, frequency, channel: activeChannel, anonymous, fullName: fullName.trim() || undefined, email, turnstileToken }, "Donation checkout is not available.");
@@ -112,7 +111,7 @@ function DonationFormFields({ tiers, currencies, channels, restrictChannels, rec
   }
 
   return <form className={donate.form} onSubmit={submit}>
-    <fieldset><legend>How often would you like to give?</legend><div className={donate.grid}><button type="button" className={donate.choice} aria-pressed={!monthly} onClick={() => setFrequency("one-time")}>One-time</button><button type="button" className={donate.choice} aria-pressed={monthly} onClick={() => setFrequency("monthly")}>Monthly</button></div></fieldset>
+    <fieldset><legend>How often would you like to give?</legend><div className={donate.grid}><button type="button" className={donate.choice} aria-pressed={!monthly} onClick={() => setFrequency("one-time")}>One-time</button><button type="button" className={donate.choice} aria-pressed={monthly} onClick={() => { setFrequency("monthly"); setChannel("card"); }}>Monthly</button></div></fieldset>
     <fieldset><legend>Currency</legend><div className="grid grid-cols-2 gap-2.5">{currencies.map((item) => <button type="button" className={donate.choice} key={item} aria-pressed={currency === item} data-currency={item} onClick={() => { if (item !== currency) { setCurrency(item); setCustomAmount(""); } }}><span>{currencySymbol(item)}</span> {currencyNames[item]}</button>)}</div>
       {currencies.includes("USD") && <p className={formIntro} id="donation-any-country">{anyCountryCopy}</p>}
     </fieldset>
