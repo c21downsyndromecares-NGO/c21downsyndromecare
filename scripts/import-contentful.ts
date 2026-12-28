@@ -12,10 +12,23 @@ async function main() {
   const plan = buildPlan(JSON.parse(readFileSync(file, "utf8")) as ContentfulExport);
   const importable = plan.assets.filter((asset) => "storagePath" in asset);
   const summary = {
-    assets: importable.length, assetsSkipped: plan.assets.filter((asset) => "skipped" in asset).map((asset) => ({ id: asset.contentfulId, reason: (asset as { skipped: string }).skipped })),
-    volunteerProfiles: plan.volunteers.length, programsDraft: plan.programs.length, resourcesDraft: plan.resources.length, stagedEntries: plan.staged.length, draftEntries: plan.draftsSkipped, ignored: plan.ignored,
+    assets: importable.length,
+    assetsSkipped: plan.assets
+      .filter((asset) => "skipped" in asset)
+      .map((asset) => ({ id: asset.contentfulId, reason: (asset as { skipped: string }).skipped })),
+    volunteerProfiles: plan.volunteers.length,
+    programsDraft: plan.programs.length,
+    resourcesDraft: plan.resources.length,
+    eventsDraft: plan.events.length,
+    faqsDraft: plan.faqs.length,
+    stagedEntries: plan.staged.length,
+    draftEntries: plan.draftsSkipped,
+    ignored: plan.ignored,
   };
-  if (!flags.includes("--apply")) { console.log("DRY RUN", JSON.stringify(summary, null, 2)); return; }
+  if (!flags.includes("--apply")) {
+    console.log("DRY RUN", JSON.stringify(summary, null, 2));
+    return;
+  }
 
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -34,18 +47,49 @@ async function main() {
     const bytes = new Uint8Array(await response.arrayBuffer());
     const stored = await db.storage.from(bucket).upload(asset.storagePath, bytes, { contentType: asset.mimeType, upsert: true });
     if (stored.error) { failed++; console.warn(`asset ${asset.contentfulId}: upload failed`); continue; }
-    const row = await db.from("media_assets").upsert({ external_id: asset.externalId, storage_path: asset.storagePath, mime_type: asset.mimeType, alt_text: asset.label, decorative: false, published: false }, { onConflict: "external_id" }).select("id").single();
+    const row = await db
+      .from("media_assets")
+      .upsert(
+        { external_id: asset.externalId, storage_path: asset.storagePath, mime_type: asset.mimeType, alt_text: asset.label, decorative: false, published: false },
+        { onConflict: "external_id" }
+      )
+      .select("id")
+      .single();
     if (row.error) { failed++; console.warn(`asset ${asset.contentfulId}: metadata failed`); continue; }
-    assetRowIds.set(asset.contentfulId, row.data.id); uploaded++;
+    assetRowIds.set(asset.contentfulId, row.data.id);
+    uploaded++;
   }
 
-  const check = (label: string, error: { message: string } | null) => { if (error) throw new Error(`${label} upsert failed: ${error.message}`); };
-  check("volunteer_profiles", (await db.from("volunteer_profiles").upsert(
-    plan.volunteers.map(({ assetId, ...row }) => ({ ...row, media_asset_id: assetId ? assetRowIds.get(assetId) ?? null : null, image_url: null })).filter((row) => row.media_asset_id),
-    { onConflict: "external_id", ignoreDuplicates: false })).error);
-  check("programs", (await db.from("programs").upsert(plan.programs.map(({ assetIds, ...row }) => { void assetIds; return row; }), { onConflict: "external_id" })).error);
-  check("resources", (await db.from("resources").upsert(plan.resources.map(({ assetIds, ...row }) => { void assetIds; return row; }), { onConflict: "external_id" })).error);
-  check("content_import_entries", (await db.from("content_import_entries").upsert(plan.staged, { onConflict: "external_id" })).error);
+  const check = (label: string, error: { message: string } | null) => {
+    if (error) throw new Error(`${label} upsert failed: ${error.message}`);
+  };
+
+  const volunteerRows = plan.volunteers
+    .map(({ assetId, ...row }) => ({ ...row, media_asset_id: assetId ? assetRowIds.get(assetId) ?? null : null, image_url: null }))
+    .filter((row) => row.media_asset_id);
+  if (volunteerRows.length) {
+    check("volunteer_profiles", (await db.from("volunteer_profiles").upsert(volunteerRows, { onConflict: "external_id", ignoreDuplicates: false })).error);
+  }
+
+  if (plan.programs.length) {
+    const programRows = plan.programs.map(({ assetIds, ...row }) => { void assetIds; return row; });
+    check("programs", (await db.from("programs").upsert(programRows, { onConflict: "external_id" })).error);
+  }
+
+  if (plan.resources.length) {
+    const resourceRows = plan.resources.map(({ assetIds, ...row }) => { void assetIds; return row; });
+    check("resources", (await db.from("resources").upsert(resourceRows, { onConflict: "external_id" })).error);
+  }
+
+  if (plan.events.length) {
+    const eventRows = plan.events.map(({ assetIds, ...row }) => { void assetIds; return row; });
+    check("events", (await db.from("events").upsert(eventRows, { onConflict: "external_id" })).error);
+  }
+
+  if (plan.staged.length) {
+    check("content_import_entries", (await db.from("content_import_entries").upsert(plan.staged, { onConflict: "external_id" })).error);
+  }
+
   console.log("APPLIED", JSON.stringify({ ...summary, assetsUploaded: uploaded, assetsReused: reused, assetsFailed: failed }, null, 2));
 }
 
