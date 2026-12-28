@@ -16,7 +16,7 @@ import { buttonClass, buttonRowClass } from "@/lib/button-classes";
 import { cms, section, sectionHeading } from "@/lib/layout-classes";
 import { eyebrow, formLayout, lead } from "@/lib/ui-classes";
 import { articleMain, badge, cardGrid, cardIcon, contactDetails, contentCard, faqList, infoCard, infoGrid, pageHeading, pageMain, textLink } from "@/lib/page-classes";
-import { getHeroOverride, getPublishedPage, getPublishedSetting, getResource, listEvents, listFaqs, listPrograms, listResources, listStories } from "@/lib/public-content";
+
 
 type Props = { params: Promise<{ segments: string[] }> };
 const labels: Record<string, string> = {
@@ -62,8 +62,7 @@ export default async function ContentPage({ params }: Props) {
   const faqSchema = z.object({ items: z.array(z.object({ question: z.string().min(1).max(250), answer: z.string().min(1).max(1000) })).max(30) });
   const parsedFaqs = rawFaqs == null ? null : faqSchema.safeParse(rawFaqs);
   if (parsedFaqs && !parsedFaqs.success) throw new Error("Published FAQ content is invalid and requires administrator review.");
-  const settingsItems = parsedFaqs?.success ? parsedFaqs.data.items : [];
-  const items = settingsItems.length ? settingsItems : await listFaqs();
+  const items = parsedFaqs?.success ? parsedFaqs.data.items : [];
   return <SiteFrame><main id="main-content" className={pageMain}><div className={pageHeading}><p className={eyebrow}>Helpful information</p><h1>{hero.title || fixedHeroCopy["/faq"].title}</h1><p>{hero.description || fixedHeroCopy["/faq"].description}</p></div>{items.length ? <div className={faqList}>{items.map((item, index) => <details key={`${item.question}-${index}`}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div> : null}<PublishedSections route="/faq" /></main></SiteFrame>;
 }
   if (segments[0] === "resources" && segments.length === 2) {
