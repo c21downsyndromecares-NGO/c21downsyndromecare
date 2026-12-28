@@ -214,19 +214,26 @@ export async function getHeroOverride(route: string): Promise<{ title: string; d
   const hero = (await getPublishedSections(route)).find((section) => section.key === "hero" && section.type === "hero")?.content as { title?: string; description?: string } | undefined;
   return { title: hero?.title ?? "", description: hero?.description ?? "" };
 }
+
+type StagedFaqRow = {
+  external_id: string;
+  payload: { question?: unknown; answer?: unknown } | null;
+};
+
 export async function listFaqs(): Promise<FaqRecord[]> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return [];
   const { data, error } = await supabase
-    .from("content_import_entries")
+    .from("content_import_entries" as never)
     .select("external_id,payload")
     .eq("content_type", "faq")
     .eq("source_status", "published")
     .order("external_id");
   if (error) throw new Error("Published FAQs could not be loaded.");
-  return (data ?? [])
+  const rows = (data ?? []) as StagedFaqRow[];
+  return rows
     .map((row) => {
-      const payload = (row.payload ?? {}) as { question?: unknown; answer?: unknown };
+      const payload = row.payload ?? {};
       const question = typeof payload.question === "string" ? payload.question.trim() : "";
       const answer = typeof payload.answer === "string" ? payload.answer.replace(/\s+/g, " ").trim() : "";
       return question && answer ? { id: row.external_id, question, answer } : null;
