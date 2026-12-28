@@ -149,6 +149,7 @@ export type StagedRow = {
 export const directTypes = new Set(["volunteers", "projects", "blog", "events", "event", "faq"]);
 export const stagedTypes = new Set([
   "team",
+  "faq",
   "testimonial",
   "missionAndVisionStatements",
   "aimsAndObjectives",
@@ -286,19 +287,29 @@ export function buildPlan(data: ContentfulExport): ImportPlan {
     } else if (type === "faq") {
       const question = text(firstField(entry, ["question", "title", "faqQuestion"]));
       const answer = text(firstField(entry, ["answer", "response", "faqAnswer", "body"]));
-      if (!question || !answer) {
-        plan.ignored.push({ type, id, reason: "missing question or answer" });
-        continue;
+      if (question && answer) {
+        plan.faqs.push({
+          external_id: entryExternalId(type, id),
+          question: question.slice(0, 300),
+          answer,
+          sort_order: faqOrder++,
+          published,
+        });
       }
-      plan.faqs.push({
+      const payload = Object.fromEntries(
+        Object.entries(entry.fields).map(([name, localised]) => [name, localised?.[LOCALE] ?? null])
+      );
+      plan.staged.push({
         external_id: entryExternalId(type, id),
-        question: question.slice(0, 300),
-        answer,
-        sort_order: faqOrder++,
-        published,
+        content_type: type,
+        source_status: published ? "published" : "draft",
+        payload,
+        asset_ids: assetIds,
       });
     } else if (stagedTypes.has(type)) {
-      const payload = Object.fromEntries(Object.entries(entry.fields).map(([name, localised]) => [name, localised?.[LOCALE] ?? null]));
+      const payload = Object.fromEntries(
+        Object.entries(entry.fields).map(([name, localised]) => [name, localised?.[LOCALE] ?? null])
+      );
       plan.staged.push({
         external_id: entryExternalId(type, id),
         content_type: type,
