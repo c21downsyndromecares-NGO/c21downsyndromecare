@@ -7,7 +7,7 @@ export const contactInfo = {
     { label: "+234 803 9518 058", href: "tel:+2348039518058" },
     { label: "+234 703 3691 388", href: "tel:+2347033691388" },
   ],
-  emails: [siteConfig.emails.general, siteConfig.emails.projects, "c21downsyndromecares@gmail.com"],
+  emails: [siteConfig.emails.general],
   hours: ["Monday – Friday: 9am – 6pm", "Weekends: 10:30am – 6pm"],
 } as const;
 
