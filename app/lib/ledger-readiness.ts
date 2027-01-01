@@ -1,9 +1,15 @@
 // Pure helpers (no server-only imports) so the donation ledger guard can be unit tested.
+import type { DonationChannel } from "./donation-config";
+
 export const requiredDonationMigration = "202612230005_c21_donate_multicurrency.sql";
 // Fixes the service-role check inside prepare_donation_intent (current PostgREST only sets request.jwt.claims).
 export const requiredRpcMigration = "202612240001_fix_prepare_donation_intent_rpc.sql";
 
-export type LedgerFailureKind = "env" | "schema" | "permission" | "auth" | "transient" | "unknown";
+export type LedgerFailureKind = "env" | "schema" | "permission" | "auth" | "transient" | "rejected" | "unknown";
+
+// The app calls the non-card option "other"; prepare_donation_intent accepts it as "bank" (202612240002).
+// This is only the pending value: confirm_donation overwrites it with the channel Paystack verifies.
+export const ledgerChannel = (channel: DonationChannel): Exclude<DonationChannel, "other"> => channel === "other" ? "bank" : channel;
 export type LedgerFailure = { kind: LedgerFailureKind; code: string; target: string | null; hint: string };
 type ErrorLike = { code?: unknown; message?: unknown; status?: unknown };
 
@@ -14,6 +20,7 @@ export const ledgerDonorMessages: Record<LedgerFailureKind, string> = {
   auth: "The Chromosome 21 Down Syndrome Care Foundation donation ledger is not ready. No payment was started.",
   unknown: "The Chromosome 21 Down Syndrome Care Foundation donation ledger is not ready. No payment was started.",
   transient: "The donation ledger is temporarily unavailable. No payment was started. Please try again in a moment.",
+  rejected: "We could not record this donation, so no payment was started. Please check your details or choose another payment method.",
 };
 
 const identifier = /['"]?([A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)?)['"]?/;
@@ -35,13 +42,19 @@ export function classifyLedgerError(error: unknown): LedgerFailure {
   if (/service role required/i.test(message)) {
     return { kind: "schema", code: code || "P0001", target: "prepare_donation_intent", hint: `The RPC rejected the service role (legacy request.jwt.claim.role check). Apply ${requiredRpcMigration}.` };
   }
+  if (/invalid pending donation/i.test(message)) {
+    return { kind: "rejected", code: code || "P0001", target: "prepare_donation_intent", hint: "The RPC refused the values sent. Check 202612240002_allow_bank_donation_channel.sql is applied and the email/channel pass its checks." };
+  }
+  if (code === "23514" || code === "23502") {
+    return { kind: "schema", code, target: targetFrom(message, /constraint\s+('[^']+'|"[^"]+")/i), hint: `A donation table constraint is out of date (for example NGN-only checks). Apply ${requiredDonationMigration}.` };
+  }
   if (code === "42501" || /permission denied/i.test(message)) {
     return { kind: "permission", code: code || "permission-denied", target: targetFrom(message, /(?:table|relation|function)\s+('[^']+'|"[^"]+"|[\w.]+)/i), hint: "The service role lacks GRANT/RLS access to a donation object. Re-run the migration grants." };
   }
   if (code === "PGRST301" || code === "PGRST302" || status === 401 || /invalid api key|jwt/i.test(message)) {
     return { kind: "auth", code: code || "401", target: null, hint: "SUPABASE_SERVICE_ROLE_KEY was rejected. Check it belongs to the same project as NEXT_PUBLIC_SUPABASE_URL." };
   }
-  if (/^08|^57|^53/.test(code) || /^PGRST00[0-3]$/.test(code) || (typeof status === "number" && status >= 500) || /fetch failed|timeout|ECONN|ENOTFOUND|network/i.test(message)) {
+  if (/^08|^57|^53|^40/.test(code) || /^PGRST00[0-3]$/.test(code) || (typeof status === "number" && status >= 500) || /fetch failed|timeout|ECONN|ENOTFOUND|network/i.test(message)) {
     return { kind: "transient", code: code || "network", target: null, hint: "Supabase was unreachable or overloaded. Retry; check project status if it persists." };
   }
   return { kind: "unknown", code: code || "unknown", target: null, hint: "Unexpected ledger error; check the Supabase logs for prepare_donation_intent." };

@@ -135,6 +135,7 @@ function DonationFormFields({ tiers, currencies, channels, draft }: { tiers: Don
     <div className={donate.summary} data-testid="donation-summary"><span>Your contribution</span><strong aria-live="polite">{typed ? `${formatMoney(Math.round(amount * 100), currency)}${monthly ? " / month" : ""}` : "Enter an amount above"}</strong><small>Payments are processed securely by Paystack. A payment is confirmed only after server-side verification.</small></div>
     <button type="submit" className={buttonClass("gold", { extra: `w-full disabled:border-(--line) disabled:bg-(--surface-soft) disabled:text-(--muted) disabled:opacity-100! ${busy ? "disabled:cursor-wait" : "disabled:cursor-not-allowed"}` })} disabled={busy || !turnstileToken || !validAmount}>{busy ? "Connecting to Paystack…" : "Continue to secure payment"}</button>
     <FormStatus status={notice} />
+    {notice.failed && <p className={formIntro}>Need help? <Link className="inline-flex min-h-11 items-center" href="/contact">Contact the foundation</Link></p>}
     {monthly && <p className={formIntro}>Monthly gifts renew automatically until you cancel. You will get a link to update your card or cancel on your receipt page. <Link href="/donate/verify">Verify a donation</Link>.</p>}
   </form>;
 }
