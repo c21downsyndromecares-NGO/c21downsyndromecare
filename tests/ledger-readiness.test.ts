@@ -137,7 +137,7 @@ test("env status groups by importance, never expose secret values, and report mi
   assert.deepEqual(none.map((group) => group.id), ["required", "flow", "optional"]);
   assert.deepEqual(requiredEnvMissing(none), ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "PAYSTACK_SECRET_KEY", "NEXT_PUBLIC_TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"]);
   assert.deepEqual(none[1].items.map((item) => item.name), ["NEXT_PUBLIC_SITE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "RESEND_API_KEY", "C21_RECEIPT_FROM"]);
-  assert.equal(none[2].items.find((item) => item.name === "PAYSTACK_SUPPORTED_CURRENCIES")?.value, "NGN (default)");
+  assert.equal(none[2].items.find((item) => item.name === "PAYSTACK_SUPPORTED_CURRENCIES")?.value, "NGN,USD (default)");
   const env = {
     NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service-secret", PAYSTACK_SECRET_KEY: "sk_live_secret",
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: "0xSITE", TURNSTILE_SECRET_KEY: "turnstile-secret", RESEND_API_KEY: "re_secret", PAYSTACK_ENABLED_CHANNELS: " card,ussd ",

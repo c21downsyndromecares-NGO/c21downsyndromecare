@@ -36,7 +36,7 @@ Donors can give once or monthly, from any country, in every currency listed in `
 | --- | --- |
 | `PAYSTACK_SECRET_KEY` | Server-only. Initialises, verifies and reconciles payments, creates plans and verifies webhook signatures. |
 | `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` | Public key. When set, checkout opens in the `@paystack/inline-js` popup and falls back to the hosted `authorization_url` if the popup cannot load. |
-| `PAYSTACK_SUPPORTED_CURRENCIES` | Comma-separated currencies enabled on the Paystack account (`NGN` default; `USD`, `GHS`, `KES`, `ZAR`, `XOF`). Only enable currencies Paystack has activated for your business. |
+| `PAYSTACK_SUPPORTED_CURRENCIES` | Comma-separated currencies enabled on the Paystack account (`NGN`, `USD`, `GHS`, `KES`, `ZAR`, `XOF`; `NGN,USD` when unset). A value without `USD` hides the $ USD button. Only enable currencies Paystack has activated for your business. |
 
 **Paystack Dashboard setup**
 
