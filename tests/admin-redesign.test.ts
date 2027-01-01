@@ -44,3 +44,24 @@ test("structured editors never render raw JSON", () => {
   assert.doesNotMatch(html, /\[\{|\{&quot;|\(JSON\)|"label":/);
   for (const text of ["Label", "Destination page or web address", "Move up", "Remove", "+ Add link", "Question", "Answer", "+ Add question", "Column heading", "+ Add column"]) assert.ok(html.includes(text), text);
 });
+
+test("admin dashboard banner renders nothing without alerts and only offers incident action when incidents exist", async () => {
+  const { AdminAlertBanner } = await import("../app/admin/AdminLive");
+  assert.equal(renderToStaticMarkup(createElement(AdminAlertBanner, { incidentCount: 0 })), "");
+  const html = renderToStaticMarkup(createElement(AdminAlertBanner, { incidentCount: 2 }));
+  assert.match(html, /2 unresolved codebase incidents/);
+  assert.match(html, /View Incidents/);
+  assert.doesNotMatch(html, /Inspect Health/);
+});
+
+test("admin dashboard groups tools into cards and moves heavy tools to their own pages", async () => {
+  const { AdminDashboard } = await import("../app/admin/AdminDashboard");
+  const analytics = { configured: true, hostname: "x", range: "7d" as const, totals: { pageviews: 326, visits: 194, avgVisitDurationSeconds: 0, bounceRate: 0 }, series: [], topPages: [], referrers: [], devices: [], topCountries: [], vitals: { lcpMs: null, inpMs: null, cls: null } };
+  const areas = buildAdminNav("owner").filter((group) => group.id !== "system");
+  const html = renderToStaticMarkup(createElement(AdminDashboard, { areas, newsletterActive: 142, analytics, incidentCount: 0 }));
+  for (const text of ["What would you like to do?", "142 active subscribers", "326 pageviews · 194 visits · 7d", "0 unresolved", "Security / 2FA", "Pages &amp; Content"]) assert.ok(html.includes(text), text);
+  for (const href of ["/admin/newsletter", "/admin/health", "/admin/analytics", "/admin/incidents", "/admin/security"]) assert.ok(html.includes(`href="${href}"`), href);
+  assert.doesNotMatch(html, /Export Excel|role="alert"|Auto-refresh/);
+  const editor = renderToStaticMarkup(createElement(AdminDashboard, { areas, newsletterActive: null, analytics, incidentCount: 0 }));
+  assert.doesNotMatch(editor, /\/admin\/newsletter/);
+});

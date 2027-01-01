@@ -18,7 +18,7 @@ const publicRoutes = [
 
 // Unauthenticated runs cover the sign-in view and guarded redirects; set E2E_ADMIN_STORAGE_STATE to cover the signed-in shell.
 const adminRoutes = [
-  "/admin", "/admin/media", "/admin/email-templates", "/admin/sections",
+  "/admin", "/admin/newsletter", "/admin/health", "/admin/analytics", "/admin/incidents", "/admin/media", "/admin/email-templates", "/admin/sections",
   ...(process.env.E2E_ADMIN_STORAGE_STATE ? ["/admin/sections?route=%2Fabout", "/admin/sections?route=*", "/admin/pages", "/admin/programs", "/admin/consent", "/admin/audit"] : []),
 ];
 // Static fixture of the signed-in shell (sidebar/drawer, section card, live and history panels); served only when the server runs with E2E_ADMIN_FIXTURE=1.

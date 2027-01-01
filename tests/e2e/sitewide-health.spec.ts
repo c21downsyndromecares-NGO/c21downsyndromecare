@@ -27,7 +27,7 @@ for (const viewport of viewports) {
       await expect(banner).toHaveAttribute("data-status", state);
       await expect(panel).toContainText("Auto-refresh: 60s");
       await expect(panel).toContainText(/Last checked/);
-      if (state === "healthy") await expect(panel.getByTestId("status-healthy")).toHaveCount(6);
+      if (state === "healthy") await expect(panel.getByTestId("status-healthy")).toHaveCount(7);
       else {
         await expect(banner).toContainText(state === "critical" ? "Critical" : "Degraded");
         await expect(panel.getByTestId(`status-${state === "critical" ? "critical" : "degraded"}`).first()).toContainText(state === "critical" ? "Action Required" : "Degraded");
