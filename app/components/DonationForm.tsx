@@ -76,7 +76,7 @@ function DonationFormFields({ tiers, currencies, channels, draft }: { tiers: Don
   const typed = customAmount !== "" && Number.isFinite(amount) && amount > 0;
   const activeChannel = effectiveChannel(frequency, channel, channels, currency);
   const limits = currencyLimits[currency];
-  const amountMessage = !typed || validAmount ? "" : amount < limits.min ? `The minimum gift is ${formatMoney(limits.min * 100, currency)}.` : amount > limits.max ? `The maximum gift is ${formatMoney(limits.max * 100, currency)}.` : "Enter a whole amount without decimals.";
+  const amountMessage = customAmount === "" || validAmount ? "" : amount < limits.min ? `The minimum gift is ${formatMoney(limits.min * 100, currency)}.` : amount > limits.max ? `The maximum gift is ${formatMoney(limits.max * 100, currency)}.` : "Enter a whole amount without decimals.";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,13 +110,14 @@ function DonationFormFields({ tiers, currencies, channels, draft }: { tiers: Don
     }
   }
 
-  return <form className={donate.form} onSubmit={submit}>
+  return <form className={`${donate.form} max-[1279px]:pr-12`} onSubmit={submit}>
     <fieldset><legend>How often would you like to give?</legend><div className={donate.grid}><button type="button" className={donate.choice} aria-pressed={!monthly} onClick={() => setFrequency("one-time")}>One-time</button><button type="button" className={donate.choice} aria-pressed={monthly} onClick={() => { setFrequency("monthly"); setChannel("card"); }}>Monthly</button></div></fieldset>
     <fieldset><legend>Currency</legend><div className="grid grid-cols-2 gap-2.5">{currencies.map((item) => <button type="button" className={donate.choice} key={item} aria-pressed={currency === item} data-currency={item} onClick={() => { if (item !== currency) { setCurrency(item); setCustomAmount(""); } }}><span>{currencySymbol(item)}</span> {currencyNames[item]}</button>)}</div>
       {currencies.includes("USD") && <p className={formIntro} id="donation-any-country">{anyCountryCopy}</p>}
     </fieldset>
     {currencyTiers.length > 0 && <fieldset><legend>Choose an amount</legend><div className={donate.grid}>{currencyTiers.map((tier) => <button type="button" className={donate.choice} aria-pressed={customAmount === String(tier.amount_kobo / 100)} key={tier.id} onClick={() => setCustomAmount(String(tier.amount_kobo / 100))}>{tier.label} · {formatMoney(tier.amount_kobo, tier.currency)}</button>)}</div></fieldset>}
-    <label htmlFor="custom-amount">Amount ({currencySymbol(currency)}{monthly ? " per month" : ""})</label><input id="custom-amount" type="number" min={limits.min} max={limits.max} step="1" inputMode="numeric" value={customAmount} onChange={(event) => setCustomAmount(event.target.value)} placeholder="Enter an amount" />
+    <label htmlFor="custom-amount">Amount ({currencySymbol(currency)}{monthly ? " per month" : ""})</label><input id="custom-amount" type="number" min={limits.min} max={limits.max} step="1" inputMode="numeric" value={customAmount} onChange={(event) => setCustomAmount(event.target.value)} placeholder="Enter an amount" aria-invalid={Boolean(amountMessage)} aria-describedby={amountMessage ? "donation-amount-error" : undefined} />
+    {amountMessage && <p className="mt-1 mb-0 text-[.9rem] font-semibold text-red-700 [[data-theme=dark]_&]:text-red-300" id="donation-amount-error" aria-live="polite">{amountMessage}</p>}
     <fieldset className="mt-5!"><legend>Payment method</legend><div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">{channelOptions.map((option) => {
       const disabled = monthly && option.id !== "card";
       return <button type="button" className={donate.choice} key={option.id} aria-pressed={activeChannel === option.id} disabled={disabled} onClick={() => setChannel(option.id)} data-channel={option.id}><span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1"><span className="font-semibold">{option.label}</span><span className="flex items-center gap-1" aria-hidden="true">{option.icons}</span></span></button>;
@@ -129,10 +130,10 @@ function DonationFormFields({ tiers, currencies, channels, draft }: { tiers: Don
     </fieldset>
     <label htmlFor="donor-name">Name (optional)</label><input id="donor-name" name="name" type="text" autoComplete="name" maxLength={120} value={fullName} onChange={(event) => setFullName(event.target.value)} />
     <label htmlFor="donor-email">Email for your receipt</label><input id="donor-email" name="email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} />
-    <label className={checkboxRow}><input type="checkbox" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} /> Keep my name anonymous in public acknowledgements</label>
+    <label className={`${checkboxRow} min-h-11 flex-nowrap!`}><input type="checkbox" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} /><span className="min-w-0 flex-1">Keep my name anonymous in public acknowledgements</span></label>
     <TurnstileField onToken={setTurnstileToken} action="donate" resetSignal={turnstileReset} />
-    <div className={donate.summary}><span>{monthly ? "Monthly contribution" : "Your contribution"}</span><strong aria-live="polite">{typed ? formatMoney(Math.round(amount * 100), currency) : "Select an amount"}</strong>{amountMessage && <small className="font-semibold text-red-700 [[data-theme=dark]_&]:text-red-300" id="donation-amount-error">{amountMessage}</small>}<small>Payments are processed securely by Paystack. A payment is confirmed only after server-side verification.</small></div>
-    <button type="submit" className={buttonClass("gold", { extra: "w-full" })} disabled={busy || !turnstileToken || !validAmount}>{busy ? "Connecting to Paystack…" : "Continue to secure payment"}</button>
+    <div className={`${donate.summary} grid-cols-[minmax(0,1fr)_minmax(0,auto)] [&_strong]:wrap-anywhere`}><span>Your contribution</span><strong aria-live="polite">{typed ? `${formatMoney(Math.round(amount * 100), currency)}${monthly ? " / month" : ""}` : "Enter an amount above"}</strong><small>Payments are processed securely by Paystack. A payment is confirmed only after server-side verification.</small></div>
+    <button type="submit" className={buttonClass("gold", { extra: `w-full ${busy ? "disabled:cursor-wait" : "disabled:cursor-not-allowed"}` })} disabled={busy || !turnstileToken || !validAmount}>{busy ? "Connecting to Paystack…" : "Continue to secure payment"}</button>
     <FormStatus status={notice} />
     {monthly && <p className={formIntro}>Monthly gifts renew automatically until you cancel. You will get a link to update your card or cancel on your receipt page. <Link href="/donate/verify">Verify a donation</Link>.</p>}
   </form>;

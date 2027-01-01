@@ -84,6 +84,6 @@ export function TurnstileField({ onToken, action, resetSignal = 0 }: { onToken: 
     window.turnstile?.reset(widget.current);
   }, [resetSignal, onToken]);
 
-  if (!siteKey) return <p className={formIntro}>Spam protection is not configured. Submissions are unavailable until NEXT_PUBLIC_TURNSTILE_SITE_KEY is set.</p>;
+  if (!siteKey) return <p className={formIntro}>Spam protection is currently unavailable. Please try again later.</p>;
   return <div className="mt-4 min-h-[65px] max-w-full overflow-hidden"><div id={id} aria-label="Spam protection challenge" />{!ready && <span className={formIntro}>Loading spam protection…</span>}</div>;
 }
