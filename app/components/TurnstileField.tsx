@@ -28,7 +28,7 @@ const currentTheme = () => (document.documentElement.dataset.theme === "dark" ? 
 
 // Explicit rendering survives App Router client navigation: the script loads once, each mount renders and removes its own widget.
 // Tokens are single-use, so bump `resetSignal` after every submission attempt to get a fresh challenge.
-export function TurnstileField({ onToken, action, resetSignal = 0 }: { onToken: (token: string) => void; action?: string; resetSignal?: number }) {
+export function TurnstileField({ onToken, action, resetSignal = 0, containerId, highlighted = false }: { onToken: (token: string) => void; action?: string; resetSignal?: number; containerId?: string; highlighted?: boolean }) {
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const id = useId();
   const widget = useRef<string | undefined>(undefined);
@@ -84,6 +84,6 @@ export function TurnstileField({ onToken, action, resetSignal = 0 }: { onToken: 
     window.turnstile?.reset(widget.current);
   }, [resetSignal, onToken]);
 
-  if (!siteKey) return <p className={formIntro}>Spam protection is currently unavailable. Please try again later.</p>;
-  return <div className="mt-4 min-h-[65px] max-w-full overflow-hidden"><div id={id} aria-label="Spam protection challenge" />{!ready && <span className={formIntro}>Loading spam protection…</span>}</div>;
+  if (!siteKey) return <p id={containerId} tabIndex={containerId ? -1 : undefined} className={formIntro}>Spam protection is currently unavailable. Please try again later.</p>;
+  return <div id={containerId} tabIndex={containerId ? -1 : undefined} className={`mt-4 min-h-[65px] max-w-full overflow-hidden rounded-md outline-none ${highlighted ? "ring-2 ring-red-700/60 ring-offset-4" : ""}`}><div id={id} aria-label="Spam protection challenge" />{!ready && <span className={formIntro}>Loading spam protection…</span>}</div>;
 }

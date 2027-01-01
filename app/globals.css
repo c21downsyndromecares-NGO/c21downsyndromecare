@@ -3,6 +3,10 @@
 @theme {
   --animate-shimmer: shimmer 1.4s linear infinite;
   @keyframes shimmer { to { background-position: -200% 0; } }
+  --animate-banner-in: banner-in 280ms ease-out;
+  @keyframes banner-in { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  --animate-countdown: countdown 8s linear forwards;
+  @keyframes countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 }
 
 :root {
