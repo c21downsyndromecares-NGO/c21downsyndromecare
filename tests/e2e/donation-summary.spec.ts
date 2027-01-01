@@ -48,6 +48,32 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
   });
 }
 
+for (const width of [360, 390, 1440]) {
+  test(`currency buttons and summary rows do not collide at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/donate");
+    const form = page.locator("form").first();
+    for (const name of ["₦ Naira", "$ USD"]) {
+      const box = await form.getByRole("button", { name, exact: true }).boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+    }
+    const summary = form.getByTestId("donation-summary");
+    const expectStacked = async () => {
+      const label = (await summary.locator("span").boundingBox())!;
+      const value = (await summary.locator("strong").boundingBox())!;
+      expect(value.y).toBeGreaterThanOrEqual(label.y + label.height);
+      expect(await summary.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    };
+    await expectStacked();
+    await form.getByRole("button", { name: "Monthly", exact: true }).click();
+    await form.locator("#custom-amount").fill("1500000");
+    await expect(summary.locator("strong")).toHaveText("₦1,500,000 / month");
+    await expectStacked();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
+
 test("mobile donation form and footer remain clear of the floating dock", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/donate");
