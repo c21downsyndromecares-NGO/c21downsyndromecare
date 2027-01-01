@@ -10,7 +10,7 @@ import { getSiteConfig } from "@/lib/public-site-config.server";
 
 const columns = "[&>div:not(:first-child)]:flex [&>div:not(:first-child)]:flex-col [&>div:not(:first-child)]:items-start [&>div:not(:first-child)]:gap-2";
 const heading = "mt-[5px] mb-2.5 text-base tracking-normal text-white";
-const linkClass = "inline-flex min-h-11 items-center text-[.92rem] text-white";
+const linkClass = "inline-flex min-h-11 items-center text-[.92rem] text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus)";
 const about = "text-[#e0e5ea]";
 const contactLine = "m-0 text-[.92rem] text-[#e0e5ea]";
 
