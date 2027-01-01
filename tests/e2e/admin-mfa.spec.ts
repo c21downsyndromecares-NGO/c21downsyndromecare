@@ -87,6 +87,7 @@ test("login offers a primary passkey option above the password form", async ({ p
 test("WebAuthn MFA switched off shows a calm note, hides the passkey button and no alert", async ({ page }) => {
   await open(page, "enroll-off");
   await expect(page.getByTestId("webauthn-unavailable")).toHaveText("Authenticator app is active for two-step verification.");
+  await expect(page.getByText("Authenticator app is active for two-step verification.")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /fingerprint \/ passkey instead/ })).toHaveCount(0);
   await expect(page.locator("[role=alert][aria-atomic]")).not.toContainText(/./);
 });

@@ -94,7 +94,7 @@ export function AdminMfaEnroll({ mode, preview, webauthnUnavailable = false }: {
     const { error } = await supabase.auth.mfa.webauthn.register({ friendlyName: `Passkey ${new Date().toISOString().slice(0, 10)} ${crypto.randomUUID().slice(0, 4)}` });
     setBusy(null);
     // WebAuthn as a second factor may be switched off in Supabase; that is a calm state, not an error.
-    if (error && isWebauthnMfaUnavailable(error)) { setPasskeyOff(true); setStatus(WEBAUTHN_UNAVAILABLE_NOTE); return; }
+    if (error && isWebauthnMfaUnavailable(error)) { setPasskeyOff(true); setStatus(""); return; }
     if (error) return void report("passkey", error);
     setStatus("Passkey added. Opening administration…");
     router.refresh();
