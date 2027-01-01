@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSearchIndex, onlyPublished, searchIndex, type SearchEntry } from "../app/lib/search";
+import { buildSearchIndex, matchesSearchFilter, onlyPublished, searchIndex, type SearchEntry } from "../app/lib/search";
 
 test("donate and its support keywords lead directly to the donation page", () => {
   const index = buildSearchIndex();
@@ -20,6 +20,24 @@ test("core routes and excerpts remain searchable without CMS content", () => {
 test("FAQ synonyms link directly to the FAQ page", () => {
   for (const query of ["faq", "faqs", "questions", "help", "answers"]) {
     assert.ok(searchIndex(buildSearchIndex(), query).some((item) => item.href === "/faq"), query);
+  }
+});
+
+test("core routes appear in Pages as well as their specific categories", () => {
+  const index = buildSearchIndex([{ title: "Individual answer", description: "faq", href: "/faq", category: "FAQ" }]);
+  for (const [query, href] of [["faq", "/faq"], ["faqs", "/faq"], ["questions", "/faq"], ["donate", "/donate"], ["volunteer", "/volunteer"], ["projects", "/programs"], ["articles", "/stories"], ["contact", "/contact"], ["about", "/about"]]) {
+    const result = searchIndex(index, query).find((item) => item.href === href && item.isCorePage);
+    assert.ok(result && matchesSearchFilter(result, "all") && matchesSearchFilter(result, "pages"), query);
+  }
+  const faq = searchIndex(index, "faq");
+  assert.equal(faq.filter((item) => matchesSearchFilter(item, "pages")).length, 1);
+  assert.equal(faq.filter((item) => matchesSearchFilter(item, "faqs")).length, 2);
+});
+
+test("search matches published route paths as well as headings and body", () => {
+  const index = buildSearchIndex([{ title: "A resource", heading: "Heading needle", description: "Summary text", href: "/resources/unique-slug", category: "Page" }]);
+  for (const query of ["unique-slug", "heading needle", "summary text"]) {
+    assert.ok(searchIndex(index, query).some((item) => item.href === "/resources/unique-slug"), query);
   }
 });
 
