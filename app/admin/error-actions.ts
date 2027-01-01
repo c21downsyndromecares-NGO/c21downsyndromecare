@@ -16,4 +16,5 @@ export async function dismissCodebaseError(formData: FormData): Promise<void> {
     resolved_by: session.user.id,
   }).eq("id", id);
   revalidatePath("/admin");
+  revalidatePath("/admin/incidents");
 }

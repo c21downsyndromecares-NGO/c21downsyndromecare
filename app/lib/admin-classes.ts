@@ -14,9 +14,9 @@ export const adminUser = "text-[.85rem] text-(--muted) [overflow-wrap:anywhere]"
 
 const tileBase = "rounded-lg border border-(--line) bg-(--surface) font-semibold text-(--ink) no-underline hover:border-(--c21-blue)";
 export const adminTile = `${tileBase} px-4 py-3.5`;
-export const adminAreaTile = `${tileBase} flex flex-col gap-1.5 p-[18px] [&_span]:font-normal [&_span]:text-(--muted)`;
 export const adminGrid = "grid grid-cols-1 gap-3.5 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3 [&_p]:mb-0 [&_p]:text-(--muted)";
-export const adminAreas = "grid grid-cols-1 gap-3.5 min-[701px]:grid-cols-2 [&_p]:mb-0 [&_p]:text-(--muted)";
+export const adminCardGrid = "mt-5 grid list-none grid-cols-1 gap-3.5 p-0 min-[700px]:grid-cols-2 min-[1100px]:grid-cols-3";
+export const adminCard = "group flex h-full w-full min-h-11 flex-col gap-2 rounded-xl border border-(--line) bg-(--surface) p-4 text-(--ink) no-underline transition-colors hover:border-(--c21-blue) focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus) motion-reduce:transition-none min-[700px]:p-5";
 export const adminStatus = "my-[30px] max-w-[760px] rounded-[10px] border border-(--line) bg-(--surface-soft) p-5";
 export const adminHeading = "mt-[18px] mb-6 flex flex-col items-start justify-between gap-5 min-[768px]:flex-row min-[768px]:items-center [&_p]:text-(--muted)";
 export const adminRecordForm = "my-6 [&_h2]:mb-2";

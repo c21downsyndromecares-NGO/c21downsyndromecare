@@ -1,9 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import type { HealthCheckResult, HealthReport, HealthStatus } from "@/lib/sitewide-health";
-
-const POLL_MS = 60_000;
+import { ago, HEALTH_POLL_MS, useHealthReport } from "./useHealthReport";
 
 const badge: Record<HealthStatus, { text: string; bannerText: string; classes: string; icon: string }> = {
   healthy: { text: "Healthy", bannerText: "Healthy", classes: "bg-green-700 text-white", icon: "M5 13l4 4L19 7" },
@@ -18,13 +16,6 @@ function Icon({ path, className = "size-4" }: { path: string; className?: string
 function StatusBadge({ status }: { status: HealthStatus }) {
   const view = badge[status];
   return <span data-testid={`status-${status}`} className={`inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold whitespace-nowrap ${view.classes}`}><Icon path={view.icon} className="size-3.5" />{view.text}</span>;
-}
-
-function ago(from: number, now: number): string {
-  const seconds = Math.max(0, Math.round((now - from) / 1000));
-  if (seconds < 5) return "just now";
-  if (seconds < 60) return `${seconds}s ago`;
-  return `${Math.floor(seconds / 60)}m ago`;
 }
 
 const severity: Record<HealthStatus, number> = { critical: 0, degraded: 1, healthy: 2 };
@@ -47,47 +38,8 @@ function Banner({ report, attention }: { report: HealthReport | null; attention:
   </div>;
 }
 
-export function SitewideHealth({ endpoint = "/api/admin/health", intervalMs = POLL_MS }: { endpoint?: string; intervalMs?: number }) {
-  const [report, setReport] = useState<HealthReport | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const controller = useRef<AbortController | null>(null);
-
-  const refresh = useCallback(async () => {
-    controller.current?.abort();
-    const current = new AbortController();
-    controller.current = current;
-    setLoading(true);
-    try {
-      const response = await fetch(endpoint, { cache: "no-store", signal: current.signal });
-      if (response.status === 401) { setProblem("Your admin session has expired. Reload the page to sign in again."); return; }
-      if (!response.ok) throw new Error("bad status");
-      setReport(await response.json() as HealthReport);
-      setProblem(null);
-    } catch {
-      if (!current.signal.aborted) setProblem("Couldn't refresh health checks. Showing the last result.");
-    } finally {
-      if (controller.current === current) { setLoading(false); setNow(Date.now()); }
-    }
-  }, [endpoint]);
-
-  useEffect(() => {
-    let poll: ReturnType<typeof setInterval> | undefined;
-    const stop = () => { if (poll) clearInterval(poll); poll = undefined; };
-    const start = () => { stop(); poll = setInterval(() => { void refresh(); }, intervalMs); };
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") { void refresh(); start(); } else stop();
-    };
-    const first = setTimeout(onVisibility, 0);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => { clearTimeout(first); stop(); document.removeEventListener("visibilitychange", onVisibility); controller.current?.abort(); };
-  }, [refresh, intervalMs]);
-
-  useEffect(() => {
-    const tick = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(tick);
-  }, []);
+export function SitewideHealth({ endpoint = "/api/admin/health", intervalMs = HEALTH_POLL_MS }: { endpoint?: string; intervalMs?: number }) {
+  const { report, loading, problem, now, refresh } = useHealthReport(endpoint, intervalMs);
 
   const checks = [...(report?.checks ?? [])].sort((a, b) => severity[a.status] - severity[b.status]);
   const attention = checks.filter((check) => check.status !== "healthy");
