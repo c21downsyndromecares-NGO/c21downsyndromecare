@@ -2,14 +2,13 @@ import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { buildAdminNav } from "@/lib/admin-nav";
 import { getAdminSession } from "@/lib/admin-auth";
-import { getSiteHealth } from "@/lib/site-health";
 import { AdminShell } from "./AdminShell";
 import { AdminLoginForm } from "./AdminLoginForm";
 import { eyebrow } from "@/lib/ui-classes";
 import { adminAreaTile, adminAreas, adminLogin } from "@/lib/admin-classes";
 import { getCloudflareWebAnalytics } from "@/lib/cloudflare-analytics";
 import { CloudflareAnalyticsPanel } from "@/components/admin/CloudflareAnalyticsPanel";
-import { HealthBanner } from "@/components/admin/HealthBanner";
+import { SitewideHealth } from "./SitewideHealth";
 import type { WebAnalyticsSummary } from "@/lib/cloudflare-analytics-types";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { dismissCodebaseError } from "./error-actions";
@@ -26,7 +25,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     return <main className={adminLogin}><Brand /><h1>Administration</h1>{expired && <p role="status">You were signed out after a period of inactivity. Sign in again to continue where you left off.</p>}<p>{configured ? "Sign in with an authorised Chromosome 21 Down Syndrome Care Foundation administrator account to continue." : "Configure the Chromosome 21 Down Syndrome Care Foundation Supabase URL and anonymous key to enable administrator sign-in. No admin access is granted until the service is configured."}</p>{configured && <AdminLoginForm />}<Link href="/">Return to Chromosome 21 Down Syndrome Care Foundation</Link></main>;
   }
   
-  const health = await getSiteHealth();
   const areas = buildAdminNav(session.role).filter((group) => group.id !== "system");
   const analytics7d = await getCloudflareWebAnalytics("7d");
   const incidentsService = createSupabaseAdminClient();
@@ -51,7 +49,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   };
 
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
-    <HealthBanner health={health} />
+    <SitewideHealth />
     <section className="mt-6">
       <p className={eyebrow}>Codebase incidents</p>
       <h2 className="mt-1 text-xl font-semibold">Unresolved errors</h2>
