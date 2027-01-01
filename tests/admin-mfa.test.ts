@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { createHealthHandler, type HealthReport } from "../app/lib/sitewide-health";
+import { decideAdminAccess, describeMfaError, isLastFactor, isValidTotpCode, nextMfaView, normaliseTotpCode, resolveAdminAccess, toAdminFactors, type AdminAccessDeps, type AdminFactor } from "../app/lib/admin-mfa";
+
+const totp: AdminFactor = { id: "a", type: "totp", name: "App", createdAt: "2027-01-01T00:00:00Z" };
+const passkey: AdminFactor = { id: "b", type: "webauthn", name: "Key", createdAt: "2027-01-01T00:00:00Z" };
+
+const deps = (overrides: Partial<AdminAccessDeps<{ role: string }>> = {}): AdminAccessDeps<{ role: string }> => ({
+  activityFresh: true,
+  getUser: async () => ({ id: "u1", email: "admin@example.org" }),
+  getRole: async () => "owner",
+  getLevels: async () => ({ currentLevel: "aal2", nextLevel: "aal2" }),
+  listFactors: async () => [totp],
+  buildSession: (_user, role) => ({ role }),
+  ...overrides,
+});
+
+test("guard decisions: only aal2 is allowed; aal1 challenges or enrols", () => {
+  assert.equal(decideAdminAccess({ currentLevel: "aal2", nextLevel: "aal2" }), "allow");
+  assert.equal(decideAdminAccess({ currentLevel: "aal1", nextLevel: "aal2" }), "challenge");
+  assert.equal(decideAdminAccess({ currentLevel: "aal1", nextLevel: "aal1" }), "enroll");
+  for (const levels of [null, undefined, {}, { currentLevel: null, nextLevel: "aal2" }, { currentLevel: "aal3", nextLevel: "aal3" }, { currentLevel: "aal1", nextLevel: null }]) {
+    assert.equal(decideAdminAccess(levels), "deny");
+  }
+});
+
+test("resolveAdminAccess grants a session only at aal2", async () => {
+  assert.deepEqual(await resolveAdminAccess(deps()), { status: "ok", session: { role: "owner" } });
+  const challenge = await resolveAdminAccess(deps({ getLevels: async () => ({ currentLevel: "aal1", nextLevel: "aal2" }), listFactors: async () => [totp, passkey] }));
+  assert.deepEqual(challenge, { status: "challenge", email: "admin@example.org", factors: [totp, passkey] });
+  assert.deepEqual(await resolveAdminAccess(deps({ getLevels: async () => ({ currentLevel: "aal1", nextLevel: "aal1" }) })), { status: "enroll", email: "admin@example.org" });
+});
+
+test("resolveAdminAccess rejects unauthenticated, non-admin, idle and failing sessions", async () => {
+  const signedOut = { status: "signed-out" };
+  assert.deepEqual(await resolveAdminAccess(deps({ getUser: async () => null })), signedOut);
+  assert.deepEqual(await resolveAdminAccess(deps({ getRole: async () => null, getLevels: async () => ({ currentLevel: "aal1", nextLevel: "aal1" }) })), signedOut);
+  assert.deepEqual(await resolveAdminAccess(deps({ activityFresh: false })), signedOut);
+  assert.deepEqual(await resolveAdminAccess(deps({ getLevels: async () => null })), signedOut);
+  assert.deepEqual(await resolveAdminAccess(deps({ getLevels: async () => { throw new Error("boom"); } })), signedOut);
+});
+
+test("an aal1 admin never reaches /api/admin handlers", async () => {
+  let ran = false;
+  const GET = createHealthHandler({
+    getSession: async () => { const state = await resolveAdminAccess(deps({ getLevels: async () => ({ currentLevel: "aal1", nextLevel: "aal2" }) })); return state.status === "ok" ? state.session : null; },
+    run: async () => { ran = true; return {} as HealthReport; },
+  });
+  assert.equal((await GET(new Request("https://site.test/api/admin/health"))).status, 401);
+  assert.equal(ran, false);
+});
+
+test("every admin route, page and Server Action authorises through the aal2 getAdminSession guard", () => {
+  const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+  const guard = read("app/lib/admin-auth.ts");
+  assert.match(guard, /status === "ok" \? state\.session : null/);
+  assert.match(guard, /mfa\.getAuthenticatorAssuranceLevel\(\)/);
+  for (const name of readdirSync(join(process.cwd(), "app/api/admin"))) {
+    assert.match(read(`app/api/admin/${name}/route.ts`), /getAdminSession/, `api/admin/${name}`);
+  }
+  for (const file of ["actions", "media-actions", "section-actions", "template-actions", "error-actions"]) {
+    assert.match(read(`app/admin/${file}.ts`), /getAdminSession/, file);
+  }
+  // Admin cancellation shares a donor-facing path, so it must check aal2 itself.
+  assert.match(read("app/lib/subscription-cancellation.server.ts"), /decideAdminAccess\(levels\) !== "allow"\) return null/);
+  // The fixture route must stay behind the explicit fixture flag.
+  assert.match(read("app/admin/layout-check/mfa/page.tsx"), /E2E_ADMIN_FIXTURE !== "1"\) notFound\(\)/);
+  assert.ok(!/E2E_ADMIN_FIXTURE/.test(guard));
+});
+
+test("MFA view transitions and last-factor protection", () => {
+  assert.equal(nextMfaView("challenge", { type: "verified" }), "verified");
+  assert.equal(nextMfaView("verified", { type: "factor-removed", remaining: 1 }), "verified");
+  assert.equal(nextMfaView("verified", { type: "factor-removed", remaining: 0 }), "enroll");
+  assert.equal(nextMfaView("verified", { type: "signed-out" }), "signed-out");
+  assert.equal(isLastFactor([totp], "a"), true);
+  assert.equal(isLastFactor([totp, passkey], "a"), false);
+});
+
+test("factors are limited to verified totp/webauthn and codes are normalised", () => {
+  const raw = [
+    { id: "1", factor_type: "totp", status: "verified", friendly_name: "  ", created_at: "x" },
+    { id: "2", factor_type: "totp", status: "unverified", created_at: "x" },
+    { id: "3", factor_type: "phone", status: "verified", created_at: "x" },
+    { id: "4", factor_type: "webauthn", status: "verified", friendly_name: "YubiKey", created_at: "x" },
+  ];
+  assert.deepEqual(toAdminFactors(raw).map((f) => [f.id, f.name]), [["1", "Authenticator app"], ["4", "YubiKey"]]);
+  assert.equal(normaliseTotpCode("12 34-56789"), "123456");
+  assert.equal(isValidTotpCode("123456"), true);
+  assert.equal(isValidTotpCode("12345"), false);
+});
+
+test("MFA errors are polite, actionable and never leak provider text", () => {
+  const cancelled = describeMfaError({ name: "NotAllowedError", message: "The operation either timed out or was not allowed" }, "passkey");
+  assert.match(cancelled.title, /cancelled/i);
+  assert.match(cancelled.actionHint, /authenticator/i);
+  assert.match(describeMfaError({ code: "mfa_webauthn_enroll_not_enabled" }, "enroll").title, /not available/i);
+  const invalid = describeMfaError({ code: "mfa_verification_failed", message: "SECRET-internal" }, "totp");
+  assert.match(invalid.message, /invalid or has expired/);
+  assert.ok(!JSON.stringify(invalid).includes("SECRET"));
+  assert.match(describeMfaError(new Error("x"), "remove").title, /not removed/i);
+});

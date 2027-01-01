@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { buildAdminNav } from "@/lib/admin-nav";
-import { getAdminSession } from "@/lib/admin-auth";
+import { getAdminAccessState } from "@/lib/admin-auth";
 import { AdminShell } from "./AdminShell";
 import { AdminLoginForm } from "./AdminLoginForm";
+import { AdminMfaChallenge } from "./mfa/AdminMfaChallenge";
+import { AdminMfaEnroll } from "./mfa/AdminMfaEnroll";
 import { eyebrow } from "@/lib/ui-classes";
 import { adminAreaTile, adminAreas, adminLogin } from "@/lib/admin-classes";
 import { getCloudflareWebAnalytics } from "@/lib/cloudflare-analytics";
@@ -19,12 +21,18 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
   const { expired } = await searchParams;
-  const session = await getAdminSession();
-  if (!session) {
+  const access = await getAdminAccessState();
+  if (access.status === "challenge" || access.status === "enroll") {
+    const challenge = access.status === "challenge";
+    return <main className={adminLogin}><Brand /><h1>{challenge ? "Two-step verification" : "Admin security setup"}</h1>
+      {challenge ? <AdminMfaChallenge email={access.email} factors={access.factors} /> : <AdminMfaEnroll mode="setup" />}
+    </main>;
+  }
+  if (access.status !== "ok") {
     const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
     return <main className={adminLogin}><Brand /><h1>Administration</h1>{expired && <p role="status">You were signed out after a period of inactivity. Sign in again to continue where you left off.</p>}<p>{configured ? "Sign in with an authorised Chromosome 21 Down Syndrome Care Foundation administrator account to continue." : "Configure the Chromosome 21 Down Syndrome Care Foundation Supabase URL and anonymous key to enable administrator sign-in. No admin access is granted until the service is configured."}</p>{configured && <AdminLoginForm />}<Link href="/">Return to Chromosome 21 Down Syndrome Care Foundation</Link></main>;
   }
-  
+  const session = access.session;
   const areas = buildAdminNav(session.role).filter((group) => group.id !== "system");
   const analytics7d = await getCloudflareWebAnalytics("7d");
   const incidentsService = createSupabaseAdminClient();

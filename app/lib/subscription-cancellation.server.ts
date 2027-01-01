@@ -1,5 +1,6 @@
 import "server-only";
 import { createSupabaseAdminClient, createSupabaseAdminConsoleClient } from "@/lib/supabase/server";
+import { decideAdminAccess } from "@/lib/admin-mfa";
 import { sendSubscriptionCancellation } from "@/lib/email";
 import {
   cancelAdminRoles, cancelSubscription, createPaystackSubscriptionClient,
@@ -12,7 +13,12 @@ export async function resolveCancelActor(): Promise<CancelActor | null> {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return null;
   const { data: adminRole } = await supabase.from("admin_roles").select("role").eq("user_id", user.id).maybeSingle();
-  if (adminRole && (cancelAdminRoles as readonly string[]).includes(adminRole.role)) return { kind: "admin", userId: user.id, role: adminRole.role };
+  if (adminRole && (cancelAdminRoles as readonly string[]).includes(adminRole.role)) {
+    // Admin privileges need aal2; an aal1 admin gets no access at all, not even donor-level fallback.
+    const { data: levels, error: levelError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (levelError || decideAdminAccess(levels) !== "allow") return null;
+    return { kind: "admin", userId: user.id, role: adminRole.role };
+  }
   return { kind: "donor", userId: user.id, email: user.email ?? null, emailVerified: Boolean(user.email_confirmed_at) };
 }
 
