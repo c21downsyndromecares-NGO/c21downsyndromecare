@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useCallback, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
+import { slugify } from "@/lib/admin-ux";
 import { FormErrorBanner } from "../components/FormErrorBanner";
 import { networkMessage } from "../lib/action-result";
 import { localSaveProblem } from "../lib/admin-form-checks";
@@ -32,6 +33,35 @@ function localLagosDate(value: unknown): string {
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
 
+const optionLabels: Record<string, string> = {
+  draft: "Draft — not on the website", review: "Ready for review", published: "Published — live on the website", archived: "Archived — hidden",
+};
+
+// The web address is made from the title automatically; editors only see it if they choose "Edit web link".
+function SlugField({ id, label, initial, moduleId }: { id: string; label: string; initial: string; moduleId: string }) {
+  const [slug, setSlug] = useState(initial);
+  const [editing, setEditing] = useState(false);
+  const touched = useRef(initial !== "");
+  const base = `/${moduleId === "pages" ? "" : `${moduleId}/`}`;
+  useEffect(() => {
+    const title = document.getElementById(`${moduleId}-title`);
+    if (!title) return;
+    const sync = () => { if (!touched.current) setSlug(slugify((title as HTMLInputElement).value)); };
+    sync();
+    title.addEventListener("input", sync);
+    return () => title.removeEventListener("input", sync);
+  }, [moduleId]);
+  return <div className={adminField}>
+    <input type="hidden" name="slug" value={slug} />
+    {editing
+      ? <><label htmlFor={id}>{label}</label>
+        <input id={id} value={slug} maxLength={80} onChange={(event) => { touched.current = true; setSlug(slugify(event.target.value)); }} aria-describedby={`${id}-help`} />
+        <small id={`${id}-help`}>Lowercase letters, numbers and hyphens only. Changing the link of something already published breaks old links people may have saved.</small></>
+      : <p className="m-0 text-[.95rem]"><strong>Web link:</strong> <span className="[overflow-wrap:anywhere]">{slug ? `${base}${slug}` : "made automatically from the title"}</span>{" "}
+        <button type="button" className={buttonClass("outline", { small: true })} onClick={() => setEditing(true)}>Edit web link</button></p>}
+  </div>;
+}
+
 function Field({ field, value, moduleId, onHandle }: { field: AdminField; value: unknown; moduleId: string; onHandle?: (handle: UploadHandle) => void }) {
   const id = `${moduleId}-${field.name}`;
   const isCheckbox = field.type === "checkbox";
@@ -45,6 +75,7 @@ function Field({ field, value, moduleId, onHandle }: { field: AdminField; value:
   if (value == null && field.name === "availability") initial = "enquiries_open";
   if (value == null && field.name === "enabled") initial = "true";
   if (value == null && field.name === "consent_required") initial = "true";
+  if (field.name === "slug") return <SlugField id={id} label={field.label} initial={initial} moduleId={moduleId} />;
   return <div className={adminField}>
     {isCheckbox
       ? <label className={checkboxRow}><input type="checkbox" name={field.name} defaultChecked={value == null ? initial === "true" : Boolean(value)} />{field.label}</label>
@@ -56,7 +87,7 @@ function Field({ field, value, moduleId, onHandle }: { field: AdminField; value:
           : field.type === "textarea"
           ? <textarea id={id} name={field.name} defaultValue={initial} rows={5} required={field.required} maxLength={20000} />
           : field.type === "select"
-            ? <select id={id} name={field.name} defaultValue={initial} required={field.required}>{field.options?.map((option) => <option key={option} value={option}>{option.replaceAll("_", " ")}</option>)}</select>
+            ? <select id={id} name={field.name} defaultValue={initial} required={field.required}>{field.options?.map((option) => <option key={option} value={option}>{optionLabels[option] ?? option.replaceAll("_", " ")}</option>)}</select>
             : <input id={id} name={field.name} type={field.type ?? "text"} defaultValue={initial} required={field.required} min={field.type === "number" ? 0 : undefined} step={field.type === "number" ? 1 : undefined} maxLength={field.type === "number" ? undefined : 500} />}
         {field.help && <small>{field.help}</small>}</>}
   </div>;
@@ -146,7 +177,7 @@ export function AdminEmailRetryButton({ id, status, attempts, maxAttempts }: { i
 
 export function AdminDeleteButton({ module, id }: { module: AdminModule; id: string }) {
   const [state, action, pending] = useActionState(deleteAdminRecord, initialState);
-  return <form action={action} onSubmit={(event) => { if (!window.confirm("Delete this record permanently?")) event.preventDefault(); }}>
+  return <form action={action} onSubmit={(event) => { if (!window.confirm("Delete this entry for good? This cannot be undone.")) event.preventDefault(); }}>
     <input type="hidden" name="_module" value={module.id} />
     <input type="hidden" name="_id" value={id} />
     <button type="submit" className={buttonClass("outline")} disabled={pending}>{pending ? "Deleting…" : "Delete"}</button>
@@ -168,7 +199,8 @@ export function AdminMoveButtons({ module, id, name }: { module: AdminModule; id
 
 function MediaField({ id, name, initial, kind, onHandle, altFallback }: { id: string; name: string; initial: string; kind: CompressionKind; onHandle?: (handle: UploadHandle) => void; altFallback?: () => string }) {
   const [value, setValue] = useState(initial);
-  return <><input id={id} name={name} value={value} onChange={(event) => setValue(event.target.value)} placeholder="Media asset ID (filled in after upload)" />
+  return <><input type="hidden" id={id} name={name} value={value} />
+    <p className="m-0 text-[.95rem]" role="status">{value ? "✓ A photo is already chosen. Upload a new one below to replace it." : "No photo chosen yet."}</p>
     <InlineMediaUpload idPrefix={id} kind={kind} onHandle={onHandle} altFallback={altFallback} onUploaded={(assetId) => setValue(assetId)} /></>;
 }
 

@@ -11,7 +11,7 @@ const variants = {
 export type ButtonVariant = keyof typeof variants;
 
 export function buttonClass(variant: ButtonVariant = "plain", options: { small?: boolean; extra?: string } = {}) {
-  return [base, variants[variant], options.small ? "min-h-10! px-4! py-2!" : "", options.extra ?? ""].filter(Boolean).join(" ");
+  return [base, variants[variant], options.small ? "min-h-11! px-4! py-2!" : "", options.extra ?? ""].filter(Boolean).join(" ");
 }
 
 export const buttonRowClass = "mt-[26px] flex flex-wrap gap-3 max-[381px]:*:w-full";

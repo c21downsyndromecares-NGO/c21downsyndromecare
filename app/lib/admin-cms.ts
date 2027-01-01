@@ -36,8 +36,8 @@ const safeguardingRoles: readonly AdminRole[] = ["owner", "admin", "safeguarding
 
 export const adminModules: readonly AdminModule[] = [
   { id: "pages", title: "Pages", table: "cms_pages", columns: ["id", "slug", "title", "description", "status"], displayColumns: ["title", "slug", "status"], readRoles: contentRoles, writeRoles: contentRoles, canArchive: true, searchColumn: "title", fields: [
-    { name: "slug", label: "URL slug", required: true }, { name: "title", label: "Page title", required: true },
-    { name: "description", label: "Description", type: "textarea" }, { name: "status", label: "Workflow status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
+    { name: "slug", label: "Web link (URL)", required: true }, { name: "title", label: "Page title", required: true },
+    { name: "description", label: "Description", type: "textarea" }, { name: "status", label: "Status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
   ] },
   { id: "page-sections", title: "Page sections", table: "cms_sections", columns: ["id", "page_id", "position", "section_type", "heading", "body", "media_asset_id"], displayColumns: ["page_id", "position", "section_type", "heading"], readRoles: contentRoles, writeRoles: contentRoles, searchColumn: "heading", fields: [
     { name: "page_id", label: "Page record ID", required: true }, { name: "position", label: "Position", type: "number", required: true },
@@ -45,35 +45,35 @@ export const adminModules: readonly AdminModule[] = [
     { name: "body", label: "Section text", type: "textarea", required: true }, { name: "media_asset_id", label: "Optional media asset ID" },
   ] },
   { id: "programs", title: "Programmes", table: "programs", columns: ["id", "slug", "title", "summary", "description", "category", "availability", "featured", "status"], displayColumns: ["title", "category", "availability", "featured", "status"], readRoles: contentRoles, writeRoles: contentRoles, canArchive: true, searchColumn: "title", fields: [
-    { name: "slug", label: "URL slug", required: true }, { name: "title", label: "Programme title", required: true },
+    { name: "slug", label: "Web link (URL)", required: true }, { name: "title", label: "Programme title", required: true },
     { name: "summary", label: "Summary", type: "textarea", required: true }, { name: "description", label: "Description", type: "textarea" },
     { name: "category", label: "Category", required: true }, { name: "availability", label: "Availability", type: "select", options: ["open", "limited", "closed", "enquiries_open"], required: true },
     { name: "featured", label: "Feature on homepage", type: "checkbox" },
-    { name: "status", label: "Workflow status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
+    { name: "status", label: "Status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
   ] },
   { id: "stories", title: "Stories", table: "stories", columns: ["id", "slug", "title", "summary", "body", "consent_record_id", "featured", "status"], displayColumns: ["title", "status", "featured"], readRoles: ["owner", "admin", "editor", "safeguarding"], writeRoles: ["owner", "admin", "editor", "safeguarding"], canArchive: true, searchColumn: "title", fields: [
-    { name: "slug", label: "URL slug", required: true }, { name: "title", label: "Story title", required: true },
+    { name: "slug", label: "Web link (URL)", required: true }, { name: "title", label: "Story title", required: true },
     { name: "summary", label: "Summary", type: "textarea" }, { name: "body", label: "Story body", type: "textarea", required: true },
     { name: "consent_record_id", label: "Publication consent record ID", help: "Required before publishing identifiable or consent-controlled stories." },
     { name: "featured", label: "Feature on homepage", type: "checkbox" },
-    { name: "status", label: "Workflow status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
+    { name: "status", label: "Status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
   ] },
   { id: "events", title: "Events", table: "events", columns: ["id", "slug", "title", "description", "starts_at", "ends_at", "capacity", "featured", "status"], displayColumns: ["title", "starts_at", "featured", "status"], readRoles: contentRoles, writeRoles: contentRoles, canArchive: true, searchColumn: "title", fields: [
-    { name: "slug", label: "URL slug", required: true }, { name: "title", label: "Event title", required: true },
+    { name: "slug", label: "Web link (URL)", required: true }, { name: "title", label: "Event title", required: true },
     { name: "description", label: "Description", type: "textarea" }, { name: "starts_at", label: "Start time (Africa/Lagos)", type: "datetime-local", required: true },
     { name: "ends_at", label: "End time (Africa/Lagos)", type: "datetime-local" }, { name: "capacity", label: "Capacity", type: "number", help: "Leave blank for no published capacity limit." },
-    { name: "featured", label: "Feature on homepage", type: "checkbox" }, { name: "status", label: "Workflow status", type: "select", options: ["draft", "review", "published", "cancelled", "archived"], required: true },
+    { name: "featured", label: "Feature on homepage", type: "checkbox" }, { name: "status", label: "Status", type: "select", options: ["draft", "review", "published", "cancelled", "archived"], required: true },
   ] },
   { id: "resources", title: "Resources", table: "resources", columns: ["id", "slug", "title", "summary", "body", "featured", "status"], displayColumns: ["title", "slug", "featured", "status"], readRoles: contentRoles, writeRoles: contentRoles, canArchive: true, searchColumn: "title", fields: [
-    { name: "slug", label: "URL slug", required: true }, { name: "title", label: "Resource title", required: true },
+    { name: "slug", label: "Web link (URL)", required: true }, { name: "title", label: "Resource title", required: true },
     { name: "summary", label: "Summary", type: "textarea" }, { name: "body", label: "Resource content", type: "textarea", required: true },
     { name: "featured", label: "Feature on homepage", type: "checkbox" },
-    { name: "status", label: "Workflow status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
+    { name: "status", label: "Status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
   ] },
   { id: "site-settings", title: "Site settings", table: "site_settings", columns: ["id", "setting_key", "value", "status"], displayColumns: ["setting_key", "status"], readRoles: contentRoles, writeRoles: contentRoles, canArchive: true, searchColumn: "setting_key", fields: [
     { name: "setting_key", label: "Setting key", required: true, help: "Use keys such as homepage; only reviewed content is shown publicly." },
     { name: "value", label: "Setting values", type: "json", required: true },
-    { name: "status", label: "Workflow status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
+    { name: "status", label: "Status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
   ] },
   { id: "media", title: "Media library", table: "media_assets", columns: ["id", "storage_path", "alt_text", "caption", "mime_type", "decorative", "published", "consent_record_id", "archived_at", "created_at"], displayColumns: ["storage_path", "alt_text", "mime_type", "published"], readRoles: contentRoles, writeRoles: contentRoles },
   { id: "donation-tiers", title: "Donation tiers", table: "donation_tiers", columns: ["id", "label", "amount_kobo", "currency", "position", "enabled"], displayColumns: ["label", "amount_kobo", "currency", "enabled"], readRoles: financeRoles, writeRoles: financeRoles, canArchive: true, searchColumn: "label", fields: [

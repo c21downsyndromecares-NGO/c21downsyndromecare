@@ -71,7 +71,7 @@ export function FooterColumnRows({ idPrefix, columns, onChange, canEdit, max }: 
 
 export function GalleryRows({ idPrefix, items, assets, onChange, canEdit, max, consentAction }: { idPrefix: string; items: GalleryItem[]; assets: RepeaterAsset[]; onChange: (items: GalleryItem[]) => void; canEdit: boolean; max: number; consentAction?: (mediaId: string) => React.ReactNode }) {
   return <fieldset className={repeater}><legend>Gallery images</legend>
-    {items.length === 0 && <p className="help">No images yet. Upload images in Media &amp; Consent, then add them here.</p>}
+    {items.length === 0 && <p className="help">No images yet. Upload photos in Photos &amp; Media, then add them here.</p>}
     <ol>{items.map((item, index) => {
       const asset = assets.find((candidate) => candidate.id === item.mediaAssetId);
       return <Row key={index} label="image" index={index} count={items.length} canEdit={canEdit} onMove={(delta) => onChange(moveItem(items, index, delta))} onRemove={() => onChange(removeItem(items, index))}>

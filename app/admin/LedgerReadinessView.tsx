@@ -51,11 +51,11 @@ export function LedgerReadinessView({ readiness, groups, ready, blocked, channel
           <li data-testid="paystack-channels" className="border-t border-(--line) py-3 text-sm">
             <strong>Paystack channels sent:</strong> {["card", "apple_pay", "google_pay"].map((id) => `${id} ${channels.includes(id) ? "enabled" : "off"}`).join(", ")}. Bank options ({bank.length > 0 ? bank.join(", ") : "none"}) are grouped under one button. Wallets and bank options stay off until <code className={code}>PAYSTACK_ENABLED_CHANNELS</code> lists them (one-time gifts only).
           </li>
-          <li className="border-t border-(--line) pt-3 text-sm"><strong>Webhook URL:</strong> it cannot be detected from the server. Set it in the Paystack Dashboard to <code className={code}>/api/webhooks/paystack</code> on your site URL.</li>
+          <li className="border-t border-(--line) pt-3 text-sm"><strong>Payment confirmation address:</strong> we cannot check this automatically. In the Paystack dashboard, set the notification address to <code className={code}>/api/webhooks/paystack</code> on your site URL.</li>
         </ul>
       </section>
     </div>
-    {problems.length > 0 && <section className={card}><h3 className={heading}>Schema problems</h3><ul className={list}>{problems.map((problem) => <Row key={problem.table} state="bad" detail={`${problem.kind === "schema" ? "schema object missing" : problem.kind === "permission" ? "permission denied (check GRANT/RLS)" : problem.kind === "auth" ? "service key rejected" : "temporarily unreachable or unexpected error"} (${problem.code}${problem.target ? `, ${problem.target}` : ""})`}><code className={code}>{problem.table}</code></Row>)}</ul></section>}
+    {problems.length > 0 && <section className={card}><h3 className={heading}>Database setup problems</h3><ul className={list}>{problems.map((problem) => <Row key={problem.table} state="bad" detail={`${problem.kind === "schema" ? "schema object missing" : problem.kind === "permission" ? "permission denied (check GRANT/RLS)" : problem.kind === "auth" ? "service key rejected" : "temporarily unreachable or unexpected error"} (${problem.code}${problem.target ? `, ${problem.target}` : ""})`}><code className={code}>{problem.table}</code></Row>)}</ul></section>}
     {readiness.pendingMigrations.length > 0 && <section className="rounded-lg border border-(--line) bg-(--gold-tint) p-4 text-sm">
       <h3 className={heading}>Pending migration{readiness.pendingMigrations.length === 1 ? "" : "s"}</h3>
       <ul className={list}>{readiness.pendingMigrations.map((name) => <li key={name} className="py-1"><code className={code}>supabase/migrations/{name}</code></li>)}</ul>

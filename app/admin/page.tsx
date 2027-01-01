@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
-import { buildAdminNav } from "@/lib/admin-nav";
+import { buildAdminNav, buildQuickTasks } from "@/lib/admin-nav";
 import { getAdminAccessState } from "@/lib/admin-auth";
 import { AdminShell } from "./AdminShell";
 import { AdminDashboard } from "./AdminDashboard";
@@ -39,6 +39,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     ? await incidentsService.from("codebase_error_incidents").select("id", { count: "exact", head: true }).is("resolved_at", null)
     : { count: null };
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
-    <AdminDashboard areas={areas} newsletterActive={newsletter?.counts.active ?? null} analytics={analytics7d} incidentCount={incidentCount ?? 0} />
+    <AdminDashboard areas={areas} tasks={buildQuickTasks(session.role)} newsletterActive={newsletter?.counts.active ?? null} analytics={analytics7d} incidentCount={incidentCount ?? 0} />
   </AdminShell>;
 }

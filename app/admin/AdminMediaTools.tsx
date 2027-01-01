@@ -35,17 +35,17 @@ export function AdminMediaUpload() {
     try { await rawAction(data); } catch { setLocalError(networkMessage); }
   };
   return <form action={action} className={`${formCard} ${adminRecordForm}`}>
-    <h2>Upload an image</h2>
-    <p>JPEG, PNG or WebP; large photos are shrunk to under 5 MB automatically. Uploads are private until consent is checked and an authorised editor publishes them.</p>
-    <label htmlFor="media-file">Image file</label><input id="media-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
-    <label htmlFor="media-alt">Alternative text</label><input id="media-alt" name="alt_text" maxLength={300} />
-    <label htmlFor="media-caption">Caption</label><input id="media-caption" name="caption" maxLength={500} />
-    <label className={checkboxRow}><input type="checkbox" name="decorative" /> Decorative image (no informative alt text)</label>
-    <fieldset className="my-3 rounded-lg border border-(--line) p-3"><legend>Optional: consent &amp; publish now</legend>
-      <label className={checkboxRow}><input type="checkbox" name="consent_confirmed" /> Documented consent is on file for this image</label>
-      <label htmlFor="media-subject">Who is pictured (or group name)</label><input id="media-subject" name="subject_name" maxLength={120} />
-      <label htmlFor="media-consent-note">Consent note</label><input id="media-consent-note" name="consent_note" maxLength={300} />
-      <label className={checkboxRow}><input type="checkbox" name="publish_now" /> Publish immediately</label>
+    <h2>Upload a photo</h2>
+    <p>JPEG, PNG or WebP photos only. Large photos are made smaller automatically (up to 5 MB). Photos stay private until permission to show them is confirmed and an editor publishes them.</p>
+    <label htmlFor="media-file">Choose a photo</label><input id="media-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
+    <label htmlFor="media-alt">Describe this photo for visitors who use screen readers</label><input id="media-alt" name="alt_text" maxLength={300} />
+    <label htmlFor="media-caption">Caption (optional, shown under the photo)</label><input id="media-caption" name="caption" maxLength={500} />
+    <label className={checkboxRow}><input type="checkbox" name="decorative" /> This photo is only decoration (no description needed)</label>
+    <fieldset className="my-3 rounded-lg border border-(--line) p-3"><legend>Optional: confirm permission and show it on the website now</legend>
+      <label className={checkboxRow}><input type="checkbox" name="consent_confirmed" /> We have written permission to show this photo</label>
+      <label htmlFor="media-subject">Who is in the photo (or the group name)</label><input id="media-subject" name="subject_name" maxLength={120} />
+      <label htmlFor="media-consent-note">Where is the permission kept? (optional note)</label><input id="media-consent-note" name="consent_note" maxLength={300} />
+      <label className={checkboxRow}><input type="checkbox" name="publish_now" /> Show on the website straight away</label>
     </fieldset>
     <button className={buttonClass("primary", { extra: "mt-4" })} type="submit" disabled={pending}>{pending ? "Uploading…" : "Upload"}</button>
     {status?.error ? <FormErrorBanner error={status.text} /> : <CompressionPill status={status} />}
@@ -83,8 +83,8 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
     <p>{String(record.mime_type)} · {archived ? "Archived" : published ? "Published" : "Private"}</p>
     <form action={metadataAction} className={adminRecordForm}>
       <input type="hidden" name="id" value={id} />
-      <label htmlFor={`alt-${id}`}>Alternative text</label><input id={`alt-${id}`} name="alt_text" defaultValue={String(record.alt_text ?? "")} maxLength={300} />
-      <label htmlFor={`caption-${id}`}>Caption</label><input id={`caption-${id}`} name="caption" defaultValue={String(record.caption ?? "")} maxLength={500} />
+      <label htmlFor={`alt-${id}`}>Describe this photo for visitors who use screen readers</label><input id={`alt-${id}`} name="alt_text" defaultValue={String(record.alt_text ?? "")} maxLength={300} />
+      <label htmlFor={`caption-${id}`}>Caption (optional, shown under the photo)</label><input id={`caption-${id}`} name="caption" defaultValue={String(record.caption ?? "")} maxLength={500} />
       <input type="hidden" name="consent_record_id" value={String(record.consent_record_id ?? "")} />
       <label className={checkboxRow}><input type="checkbox" name="decorative" defaultChecked={Boolean(record.decorative)} /> Decorative image</label>
       <button type="submit" className={buttonClass("outline")} disabled={metadataPending}>{metadataPending ? "Saving…" : "Save metadata"}</button>

@@ -16,11 +16,11 @@ export const pageLabels: Record<string, string> = {
 export const pageHref = (route: string) => `/admin/sections?route=${encodeURIComponent(route)}`;
 
 const areaDefinitions: { id: AdminAreaId; title: string; description: string; pages?: boolean; modules: readonly AdminModuleId[]; extra?: AdminNavItem[] }[] = [
-  { id: "content", title: "Pages & Content", description: "Edit the words and pictures on every page, plus programmes, stories, events and resources.", pages: true, modules: ["programs", "stories", "events", "resources"] },
-  { id: "media", title: "Media & Consent", description: "Upload images, add descriptions for screen readers and record publication consent.", modules: ["media", "consent"] },
-  { id: "people", title: "People & Enquiries", description: "Volunteer carousel, applications, enrolments, event registrations and enquiries.", modules: ["volunteer-profiles", "volunteers", "enrollments", "registrations", "inquiries"] },
-  { id: "giving", title: "Donations & Settings", description: "Donations, donors, giving plans, site settings and email templates.", modules: ["donations", "donors", "donation-plans", "donation-tiers", "subscriptions", "site-settings"], extra: [{ href: "/admin/email-templates", label: "Email templates" }] },
-  { id: "system", title: "System / Diagnostics", description: "Technical information for administrators. Editors do not need this.", modules: ["email-jobs", "audit"] },
+  { id: "content", title: "Edit Website Pages & Stories", description: "Change the words and pictures on every page, and add events, programmes, stories and resources.", pages: true, modules: ["programs", "stories", "events", "resources"] },
+  { id: "media", title: "Photos & Media", description: "Upload photos, describe them for visitors who use screen readers and record permission to show them.", modules: ["media", "consent"] },
+  { id: "people", title: "Volunteers & Enquiries", description: "Volunteer photos, applications, sign-ups, event registrations and messages from visitors.", modules: ["volunteer-profiles", "volunteers", "enrollments", "registrations", "inquiries"] },
+  { id: "giving", title: "Donations & Charity Settings", description: "Donations, donors, giving options, contact details and the emails people receive.", modules: ["donations", "donors", "donation-plans", "donation-tiers", "subscriptions", "site-settings"], extra: [{ href: "/admin/email-templates", label: "Email templates" }] },
+  { id: "system", title: "Site Health & Security", description: "Email delivery, activity history and account security. Most editors will not need this.", modules: ["email-jobs", "audit"] },
 ];
 
 const sectionRoles: readonly AdminRole[] = ["owner", "admin", "editor", "reviewer"];
@@ -41,6 +41,22 @@ export function buildAdminNav(role: string): AdminNavGroup[] {
     if (pages.length || records.length) groups.push({ id: area.id, title: area.title, description: area.description, href: `/admin/area/${area.id}`, items: pages, records });
   }
   return groups;
+}
+
+export type AdminQuickTask = { href: string; label: string; hint: string };
+
+// Everyday jobs shown at the top of the dashboard. Only tasks the role can open are returned.
+export function buildQuickTasks(role: string): AdminQuickTask[] {
+  const allowed = new Set(buildAdminNav(role).flatMap((group) => [...group.items, ...group.records].map((item) => item.href)));
+  const tasks: AdminQuickTask[] = [
+    { href: pageHref("/"), label: "Edit the Home page", hint: "Headline, welcome text and buttons" },
+    { href: "/admin/events?create=1", label: "Add an event", hint: "Date, place and description" },
+    { href: "/admin/media", label: "Upload a photo", hint: "Add a picture to the photo library" },
+    { href: "/admin/donation-tiers", label: "Change donation options", hint: "Suggested gift amounts" },
+    { href: pageHref("/contact"), label: "Update contact details", hint: "Phone, email and address text" },
+    { href: "/admin/stories?create=1", label: "Add a story", hint: "Share news once consent is recorded" },
+  ];
+  return tasks.filter((task) => allowed.has(task.href.split("?create")[0]));
 }
 
 // Which area a path belongs to, for highlighting the active tab.

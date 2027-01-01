@@ -3,6 +3,8 @@
 import { ConsentPublish } from "./ConsentPublish";
 import { InlineMediaUpload } from "./InlineMediaUpload";
 import { ButtonFields, DestinationList, FaqRows, FooterColumnRows, GalleryRows, LinkRows, type FaqItem, type FooterColumn, type GalleryItem, type LinkItem } from "./RepeaterFields";
+import Image from "next/image";
+import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { SectionView, type SectionMedia } from "@/components/SectionView";
 import type { LiveContent } from "@/lib/live-content";
@@ -13,7 +15,8 @@ import {
 import { buttonClass } from "@/lib/button-classes";
 import { sectionEditor } from "@/lib/layout-classes";
 import { formStatus, formStatusError } from "@/lib/ui-classes";
-import { badge, badgeDraft, badgeLive } from "@/lib/page-classes";
+import { badge } from "@/lib/page-classes";
+import { formatUpdated, publicPathForRoute, sectionMessages, sectionStatus, type SectionStatus } from "@/lib/admin-ux";
 import { adminMediaCard, historyList, liveFields, panel } from "@/lib/admin-classes";
 
 export type AssetOption = { id: string; label: string; publishable: boolean; media: SectionMedia | null };
@@ -28,24 +31,38 @@ const fieldTitles: Record<string, string> = {
   buttonLabel: "Button text", buttonHref: "Button destination", youtubeUrl: "YouTube link", caption: "Caption",
 };
 const fieldTitle = (name: string) => fieldTitles[name] ?? name.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
-const badgeClass: Record<string, string> = { Live: badgeLive, "Draft changes": badgeDraft, "Built-in default": badge };
+const pillBase = "inline-flex min-h-8 items-center rounded-full px-3 py-1 text-[.85rem] font-bold";
+const pillClass: Record<SectionStatus, string> = {
+  live: `${pillBase} bg-[#dcfce7] text-[#14532d]`,
+  "unpublished-changes": `${pillBase} bg-[#fef3c7] text-[#78350f]`,
+  "draft-only": `${pillBase} bg-[#fef3c7] text-[#78350f]`,
+  original: `${pillBase} bg-(--blue-soft) text-(--c21-blue)`,
+};
+const helpText = "mt-1 block text-[.9rem] text-(--muted)";
+const fieldHelp: Record<string, string> = {
+  body: "Write normally — leave a blank line between paragraphs.",
+  description: "One or two short sentences work best.",
+  tagline: "A short line visitors read first.",
+  youtubeUrl: "Paste the link from your browser’s address bar while watching the video.",
+};
 
-function Status({ state }: { state: SectionActionState }) {
+function Status({ state, success }: { state: SectionActionState; success?: string }) {
   return <>
     {state.error && <p role="alert" className={formStatusError}>{state.error}</p>}
-    {state.success && <p role="status" className={formStatus}>{state.success}</p>}
+    {state.success && <p role="status" className={formStatus}>{success ?? state.success}</p>}
     {state.warning && <p role="alert" className={formStatusError}>{state.warning}</p>}
   </>;
 }
 
-export function SectionEditor({ slot, sectionId, draft, published, live, history, historyNote, assets, canEdit, moveUp, moveDown }: {
+export function SectionEditor({ slot, sectionId, draft, published, live, history, historyNote, assets, canEdit, moveUp, moveDown, updatedAt = null }: {
   slot: SectionSlot; sectionId: string | null; draft: unknown; published: unknown | null; live: LiveContent; history: HistoryEntry[]; historyNote: string | null;
-  assets: AssetOption[]; canEdit: boolean; moveUp: string | null; moveDown: string | null;
+  assets: AssetOption[]; canEdit: boolean; moveUp: string | null; moveDown: string | null; updatedAt?: string | null;
 }) {
   const initialContent = useMemo(() => (draft == null ? getSlotSeed(slot) : parseSectionContent(slot.type, draft).content) as Record<string, unknown>, [slot, draft]);
   const [content, setContent] = useState<Record<string, unknown>>(initialContent);
   const [showPreview, setShowPreview] = useState(false);
   const [width, setWidth] = useState<number>(375);
+  const [notice, setNotice] = useState<string | null>(null);
   const [heroButtonsOpen, setHeroButtonsOpen] = useState<boolean>(slot.type === "hero" && Boolean(
     (typeof content.primaryCta === "object" && content.primaryCta !== null && ((content.primaryCta as LinkItem).label || (content.primaryCta as LinkItem).href))
     || (typeof content.secondaryCta === "object" && content.secondaryCta !== null && ((content.secondaryCta as LinkItem).label || (content.secondaryCta as LinkItem).href))
@@ -57,9 +74,19 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
 
   const validation = sectionSchemas[slot.type].safeParse(content);
   const hasErrors = !validation.success;
-  const state = published != null
-    ? (JSON.stringify(published) === JSON.stringify(content) ? "Live" : "Draft changes")
-    : sectionId ? "Draft changes" : live.source === "built-in" ? "Built-in default" : "Not published yet";
+  const status = sectionStatus({ published, saved: sectionId ? draft : null, editing: draft });
+  const dirty = JSON.stringify(content) !== JSON.stringify(initialContent);
+  const differsFromLive = published != null && JSON.stringify(parseSectionContent(slot.type, published).content) !== JSON.stringify(content);
+  const updated = formatUpdated(updatedAt);
+  const discard = () => {
+    if (!window.confirm("Discard the changes you have not saved? This puts the text back to how it was when you opened this page.")) return;
+    setContent(initialContent); setNotice(sectionMessages.discarded);
+  };
+  const revertToLive = () => {
+    if (!window.confirm("Replace what you see here with the version that is live on the website? Nothing changes for visitors until you save and publish.")) return;
+    setContent(parseSectionContent(slot.type, published).content as Record<string, unknown>);
+    setNotice("Showing the live version. Press Save draft to keep this, or Discard unsaved changes to go back.");
+  };
   const saveFormId = `save-${slot.route}-${slot.key}`.replace(/[^a-z0-9-]/gi, "_");
   const publishFormId = `publish-${slot.route}-${slot.key}`.replace(/[^a-z0-9-]/gi, "_");
   const mediaMap = Object.fromEntries(assets.filter((asset) => asset.media).map((asset) => [asset.id, asset.media as SectionMedia]));
@@ -69,10 +96,18 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
 
   const setField = (name: string, value: unknown) => setContent((current) => ({ ...current, [name]: value }));
   return <article className={`${adminMediaCard} ${sectionEditor.card}`} id={`section-${slot.key}`}>
-    <h3>{slot.label}</h3>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <h3 className="m-0">{slot.label}</h3>
+      <Link className="inline-flex min-h-11 items-center font-semibold" href={publicPathForRoute(slot.route)} target="_blank" rel="noopener">View live page ↗</Link>
+    </div>
+    <p className="mt-2 mb-0 flex flex-wrap items-center gap-2 text-[.9rem] text-(--muted)" data-testid="section-status">
+      <span className={pillClass[status.status]}>{status.label}</span>
+      {dirty && <span className={`${pillBase} bg-[#fee2e2] text-[#7f1d1d]`}>Not saved yet</span>}
+      <span>{status.hint}{updated ? ` Last saved ${updated}.` : ""}</span>
+    </p>
     <details className={panel} open={published != null || live.source === "built-in"}>
-      <summary>{live.heading}</summary>
-      {live.fields.length > 0 ? <dl className={liveFields}>{live.fields.map((field, index) => <div key={`${field.label}-${index}`}><dt>{field.label}</dt><dd>{field.value.length > 300 ? `${field.value.slice(0, 300)}…` : field.value}</dd></div>)}</dl> : <p className="help">Visitors see nothing for this slot today.</p>}
+      <summary>What visitors see now: {live.heading}</summary>
+      {live.fields.length > 0 ? <dl className={liveFields}>{live.fields.map((field, index) => <div key={`${field.label}-${index}`}><dt>{field.label}</dt><dd>{field.value.length > 300 ? `${field.value.slice(0, 300)}…` : field.value}</dd></div>)}</dl> : <p className="help">Visitors don’t see anything in this part of the page yet.</p>}
       {live.gap && <p className="help">{live.gap}</p>}
     </details>
     <form id={saveFormId} action={saveAction}>
@@ -83,18 +118,23 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
       {Object.entries(content).map(([name, value]) => {
         const id = `${slot.route}-${slot.key}-${name}`.replace(/[^a-z0-9-]/gi, "_");
         if (name === "mediaAssetId") {
-          return <div key={name}><label htmlFor={id}>Picture (16:9)</label>
+          return <div key={name}><label htmlFor={id}>Photo</label>
+            <small className={helpText}>Choose a photo you have already uploaded, or upload a new one below. Wide photos look best.</small>
             <select id={id} value={String(value ?? "")} disabled={!canEdit} onChange={(event) => setField(name, event.target.value)}>
               <option value="">No image</option>
-              {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.label}{asset.publishable ? "" : " — consent required"}</option>)}
+              {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.label}{asset.publishable ? "" : " — permission needed"}</option>)}
             </select>
+            {selected?.media && <div className="relative my-2 aspect-video w-full max-w-64 overflow-hidden rounded-lg border border-(--line) bg-(--surface-soft)" data-testid="photo-preview">
+              <Image src={selected.media.url} alt={selected.media.decorative ? "" : selected.media.alt} fill sizes="256px" className="object-cover" />
+            </div>}
             {canEdit && <InlineMediaUpload idPrefix={id} onUploaded={(assetId) => setField(name, assetId)} />}
-            {selected && !selected.publishable && <p role="alert" className={formStatusError}>This image cannot be published until verified consent is recorded.</p>}
+            {selected && !selected.publishable && <p role="alert" className={formStatusError}>This photo cannot go live until permission to show it has been recorded.</p>}
             {selected && !selected.publishable && canEdit && <ConsentPublish mediaId={selected.id} />}</div>;
         }
         if (typeof value === "string") {
           const long = name === "body" || name === "description" || name === "tagline";
           return <div key={name}><label htmlFor={id}>{fieldTitle(name)}</label>
+            {fieldHelp[name] && <small className={helpText}>{fieldHelp[name]}</small>}
             {long ? <textarea id={id} rows={4} value={value} disabled={!canEdit} onChange={(event) => setField(name, event.target.value)} />
               : <input id={id} value={value} disabled={!canEdit} onChange={(event) => setField(name, event.target.value)} />}</div>;
         }
@@ -109,8 +149,8 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
         if (value && typeof value === "object" && !Array.isArray(value) && "label" in value && "href" in value) return <ButtonFields key={name} idPrefix={id} title={fieldTitle(name)} value={value as LinkItem} canEdit={canEdit} onChange={(next) => setField(name, next)} />;
         return null;
       })}
-      {!validation.success && <p role="alert" className={formStatusError}>{validation.error.issues[0].path.join(".") || "content"}: {validation.error.issues[0].message}</p>}
-            <Status state={saveState} />
+      {!validation.success && <p role="alert" className={formStatusError}>Please check “{fieldTitle(String(validation.error.issues[0].path[0] ?? "content"))}”: {validation.error.issues[0].message}</p>}
+            <Status state={saveState} success={sectionMessages.saved} />
     </form>
 
     {showPreview && <div className={sectionEditor.preview} id={`${saveFormId}-preview`} aria-label="Preview of your changes">
@@ -118,30 +158,36 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
         {widths.map((option) => <button type="button" key={option.value} className={buttonClass("outline", { small: true })} aria-pressed={width === option.value} onClick={() => setWidth(option.value)}>{option.label}</button>)}
       </div>
       <div className={sectionEditor.previewFrame}><div className={sectionEditor.previewPage} style={{ width: Math.min(width, 1280), maxWidth: "100%" }}>
-        {validation.success ? <SectionView type={slot.type} content={content as SectionContent} media={mediaMap} /> : <p className="empty-state">Fix the highlighted fields to preview.</p>}
+        {validation.success ? <SectionView type={slot.type} content={content as SectionContent} media={mediaMap} /> : <p className="empty-state">Fix the field marked above to see a preview.</p>}
       </div></div>
     </div>}
     {canEdit && sectionId && <form id={publishFormId} action={publishAction}><input type="hidden" name="id" value={sectionId} /></form>}
     <div className={sectionEditor.actionBar} role="group" aria-label={`${slot.label} actions`}>
-      <span className={badgeClass[state] ?? badge}>{state}</span>
-      <button type="button" className={buttonClass("outline", { small: true })} aria-expanded={showPreview} aria-controls={`${saveFormId}-preview`} onClick={() => setShowPreview(!showPreview)}>{showPreview ? "Hide preview" : "Preview"}</button>
+      <span className={pillClass[status.status]}>{status.label}</span>
+      <button type="button" className={buttonClass("outline", { small: true })} aria-expanded={showPreview} aria-controls={`${saveFormId}-preview`} onClick={() => setShowPreview(!showPreview)}>{showPreview ? "Hide preview" : "Preview here"}</button>
       {canEdit && <button className={buttonClass("primary", { small: true })} type="submit" form={saveFormId} disabled={savePending || hasErrors}>{savePending ? "Saving…" : "Save draft"}</button>}
-      {canEdit && sectionId && <button className={buttonClass("gold", { small: true })} type="submit" form={publishFormId} name="publish" value="true" disabled={publishPending || blockedAssets.length > 0 || hasErrors}>{publishPending ? "Publishing…" : "Publish"}</button>}
+      {canEdit && sectionId && <button className={buttonClass("gold", { small: true })} type="submit" form={publishFormId} name="publish" value="true" disabled={publishPending || blockedAssets.length > 0 || hasErrors || dirty}>{publishPending ? "Publishing…" : "Publish"}</button>}
     </div>
-    {blockedAssets.length > 0 && <p role="alert" className={formStatusError}>Publishing is paused: a picture here still needs consent recorded in Media &amp; Consent.</p>}
-    <Status state={publishState} />
-    {canEdit && sectionId && published != null && <form action={publishAction}><input type="hidden" name="id" value={sectionId} />
-      <button className={buttonClass("outline", { small: true })} name="publish" value="false" disabled={publishPending}>Take offline (unpublish)</button></form>}
+    {canEdit && dirty && <p className="help" role="status">You have changes that are not saved. Press <strong>Save draft</strong> first, then <strong>Publish</strong>.</p>}
+    {notice && <p role="status" className={formStatus}>{notice}</p>}
+    {canEdit && (dirty || differsFromLive) && <div className="mt-2 flex flex-wrap gap-2">
+      {dirty && <button type="button" className={buttonClass("outline", { small: true })} onClick={discard}>Discard unsaved changes</button>}
+      {differsFromLive && <button type="button" className={buttonClass("outline", { small: true })} onClick={revertToLive}>Go back to the live version</button>}
+    </div>}
+    {blockedAssets.length > 0 && <p role="alert" className={formStatusError}>Publishing is paused: a photo here still needs permission recorded in Photos &amp; Media.</p>}
+    <Status state={publishState} success={sectionMessages.published} />
+    {canEdit && sectionId && published != null && <form action={publishAction} onSubmit={(event) => { if (!window.confirm("Take this part of the page off the website? Visitors will see the original text instead. You can publish it again later.")) event.preventDefault(); }}><input type="hidden" name="id" value={sectionId} />
+      <button className={buttonClass("outline", { small: true })} name="publish" value="false" disabled={publishPending}>Take this off the website</button></form>}
     {canEdit && sectionId && <form action={orderAction}><input type="hidden" name="route" value={slot.route} />
       <button className={buttonClass("outline", { small: true })} name="order" value={moveUp ?? ""} disabled={!moveUp || orderPending} aria-label={`Move ${slot.label} up`}>↑ Move section up</button>
       <button className={buttonClass("outline", { small: true })} name="order" value={moveDown ?? ""} disabled={!moveDown || orderPending} aria-label={`Move ${slot.label} down`}>↓ Move section down</button>
       <Status state={orderState} /></form>}
     {sectionId && <details className={panel}>
-      <summary>Earlier versions ({history.length})</summary>
+      <summary>Earlier versions you can bring back ({history.length})</summary>
       {historyNote && <p className="help">{historyNote}</p>}
-      {history.length === 0 ? <p className="help">No published revisions yet. A snapshot is stored each time this section is published.</p> : <ol className={historyList}>
+      {history.length === 0 ? <p className="help">No earlier versions yet. A copy is kept every time you publish, so you can always go back.</p> : <ol className={historyList}>
         {history.map((entry) => <li key={entry.id}>
-          <p><strong><time dateTime={entry.created_at}>{new Date(entry.created_at).toISOString().slice(0, 16).replace("T", " ")} UTC</time></strong> · {entry.actor ?? "Unknown actor"}{entry.isLive && <> · <span className={badge}>Live</span></>}</p>
+          <p><strong><time dateTime={entry.created_at}>{new Date(entry.created_at).toISOString().slice(0, 16).replace("T", " ")} UTC</time></strong> · {entry.actor ?? "Someone on the team"}{entry.isLive && <> · <span className={badge}>Live</span></>}</p>
           {entry.summary && <p className="help">{entry.summary}</p>}
           {canEdit && <form action={restoreAction}><input type="hidden" name="snapshot_id" value={entry.id} />
             <button className={buttonClass("outline", { small: true })} name="publish" value="false" disabled={restorePending}>Bring back as draft</button>
@@ -149,8 +195,8 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
         </li>)}
       </ol>}
       <Status state={restoreState} />
-      <p className="help">Restoring to draft changes nothing public. Bring back and publish re-checks image consent and is refused if consent is missing or withdrawn. Every restore is recorded in the audit log.</p>
+      <p className="help">“Bring back as draft” changes nothing for visitors. “Bring back and publish” checks photo permission first and stops if permission is missing. Every change is recorded.</p>
     </details>}
-    {canEdit && !sectionId && <p className="help">Save a draft first — then you can publish, see earlier versions and reorder.</p>}
+    {canEdit && !sectionId && <p className="help">Press Save draft first — then you can publish, see earlier versions and change the order.</p>}
   </article>;
 }
