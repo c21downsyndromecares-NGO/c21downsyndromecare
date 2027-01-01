@@ -7,7 +7,17 @@ export type MediaAsset = {
   published: boolean;
   consent_record_id: string | null;
   archived_at: string | null;
+  derivatives?: MediaDerivative[];
 };
+
+export type MediaDerivative = { path: string; width: number; height: number; byte_size: number };
+
+export function parseMediaDerivatives(value: unknown): MediaDerivative[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is MediaDerivative => item !== null && typeof item === "object"
+    && typeof item.path === "string" && Number.isInteger(item.width) && item.width > 0
+    && Number.isInteger(item.height) && item.height > 0 && Number.isInteger(item.byte_size) && item.byte_size > 0);
+}
 
 export type ConsentSummary = {
   id: string;
@@ -50,6 +60,41 @@ export type MediaDeps = {
   audit(action: string, id: string, details: Record<string, unknown>): Promise<boolean>;
 };
 
+export type PreparedMedia = {
+  path: string;
+  bytes: ArrayBuffer;
+  width: number;
+  height: number;
+  originalBytes: number;
+  derivatives: (MediaDerivative & { bytes: ArrayBuffer })[];
+};
+
+export async function uploadPreparedMedia(
+  deps: Pick<MediaDeps, "uploadObject" | "removeObject" | "audit"> & { insertAsset(data: Record<string, unknown>): Promise<string | null> },
+  file: PreparedMedia,
+  metadata: { alt_text: string; caption: string; decorative: boolean; uploaded_by: string },
+): Promise<{ ok: true; id: string; warning?: string } | { ok: false; error: string }> {
+  const uploaded: string[] = [];
+  for (const object of [{ path: file.path, bytes: file.bytes }, ...file.derivatives]) {
+    if (!(await deps.uploadObject(object.path, object.bytes, "image/webp"))) {
+      const cleaned = (await Promise.all(uploaded.map((path) => deps.removeObject(path)))).every(Boolean);
+      return { ok: false, error: cleaned ? "The image could not be uploaded. Check storage configuration and your content role." : "The image upload failed and uploaded files need administrator cleanup." };
+    }
+    uploaded.push(object.path);
+  }
+  const id = await deps.insertAsset({
+    ...metadata, storage_path: file.path, mime_type: "image/webp", published: false,
+    width: file.width, height: file.height, byte_size: file.originalBytes, optimized_byte_size: file.bytes.byteLength,
+    derivatives: file.derivatives.map(({ path, width, height, byte_size }) => ({ path, width, height, byte_size })),
+  });
+  if (!id) {
+    const cleaned = (await Promise.all(uploaded.map((path) => deps.removeObject(path)))).every(Boolean);
+    return { ok: false, error: cleaned ? "Media metadata could not be saved; the uploaded files were removed." : "Media metadata could not be saved and uploaded files need administrator cleanup." };
+  }
+  const audited = await deps.audit("media.upload", id, { storage_path: file.path, mime_type: "image/webp" });
+  return { ok: true, id, warning: audited ? undefined : "The audit entry could not be written." };
+}
+
 const orphanWarning = "The previous Storage object could not be removed and needs administrator cleanup; the failure was logged.";
 
 export async function setMediaPublication(deps: MediaDeps, id: string, published: boolean): Promise<MediaResult> {
@@ -89,19 +134,32 @@ export async function saveMediaMetadata(
 export async function replaceMedia(
   deps: MediaDeps,
   id: string,
-  file: { bytes: ArrayBuffer; type: string; newPath: string },
+  file: { bytes: ArrayBuffer; type: string; newPath: string; derivatives?: (MediaDerivative & { bytes: ArrayBuffer })[]; width?: number; height?: number; byteSize?: number },
 ): Promise<MediaResult> {
   const asset = await deps.getAsset(id);
   if (!asset) return { ok: false, error: "The media item was not found." };
   if (!(await deps.uploadObject(file.newPath, file.bytes, file.type))) return { ok: false, error: "The replacement image could not be uploaded." };
+  const uploaded = [file.newPath];
+  for (const derivative of file.derivatives ?? []) {
+    if (!(await deps.uploadObject(derivative.path, derivative.bytes, file.type))) {
+      const cleanup = await Promise.all(uploaded.map((path) => deps.removeObject(path)));
+      return { ok: false, error: cleanup.every(Boolean) ? "The replacement image could not be uploaded; uploaded files were removed." : "The replacement image failed and uploaded files need administrator cleanup." };
+    }
+    uploaded.push(derivative.path);
+  }
   // Consent applies to the original image, so replacements return to private until re-verified.
-  const updated = await deps.updateAsset(id, { storage_path: file.newPath, mime_type: file.type, published: false });
+  const updated = await deps.updateAsset(id, {
+    storage_path: file.newPath, mime_type: file.type, published: false,
+    width: file.width ?? null, height: file.height ?? null, byte_size: file.byteSize ?? null,
+    optimized_byte_size: file.bytes.byteLength,
+    derivatives: (file.derivatives ?? []).map(({ path, width, height, byte_size }) => ({ path, width, height, byte_size })),
+  });
   if (!updated) {
-    const cleaned = await deps.removeObject(file.newPath);
+    const cleaned = (await Promise.all(uploaded.map((path) => deps.removeObject(path)))).every(Boolean);
     await deps.audit("media.replace_failed", id, { new_path: file.newPath, cleaned });
     return { ok: false, error: cleaned ? "The record could not be updated; the new upload was removed." : "The record could not be updated and the new upload needs administrator cleanup." };
   }
-  const removed = await deps.removeObject(asset.storage_path);
+  const removed = (await Promise.all([asset.storage_path, ...(asset.derivatives ?? []).map((item) => item.path)].map((path) => deps.removeObject(path)))).every(Boolean);
   const audited = await deps.audit("media.replace", id, {
     old_path: asset.storage_path, new_path: file.newPath, old_object_removed: removed, was_published: asset.published,
   });
@@ -127,7 +185,7 @@ export async function deleteMedia(deps: MediaDeps, id: string): Promise<MediaRes
   const references = await deps.countReferences(asset);
   if (references > 0) return { ok: false, error: "This media is still used by page content or settings. Remove those references first." };
   if (!(await deps.deleteAsset(id))) return { ok: false, error: "The media record could not be deleted." };
-  const removed = await deps.removeObject(asset.storage_path);
+  const removed = (await Promise.all([asset.storage_path, ...(asset.derivatives ?? []).map((item) => item.path)].map((path) => deps.removeObject(path)))).every(Boolean);
   const audited = await deps.audit("media.delete", id, { storage_path: asset.storage_path, object_removed: removed });
   const warnings = [removed ? "" : orphanWarning, audited ? "" : "The audit entry could not be written."].filter(Boolean).join(" ");
   return { ok: true, message: "Media permanently deleted.", warning: warnings || undefined };

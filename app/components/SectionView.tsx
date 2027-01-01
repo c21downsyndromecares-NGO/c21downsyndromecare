@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ResponsiveMediaImage, type ResponsiveMedia } from "./ResponsiveMediaImage";
 import Link from "next/link";
 import { VideoEmbed } from "./VideoEmbed";
 import { parseYouTubeId } from "@/lib/youtube";
@@ -8,7 +9,7 @@ import { cms } from "@/lib/layout-classes";
 import { eyebrow, lead } from "@/lib/ui-classes";
 import { donateBanner, faqList, videoCaption } from "@/lib/page-classes";
 
-export type SectionMedia = { url: string; alt: string; decorative: boolean; caption: string };
+export type SectionMedia = { url: string; alt: string; decorative: boolean; caption: string; responsive?: ResponsiveMedia };
 
 const gallerySizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px";
 const heroSizes = "(max-width: 768px) 100vw, 560px";
@@ -22,7 +23,9 @@ function Cta({ label, href, variant = "primary" }: { label: string; href: string
 function Figure({ media, sizes, ratio }: { media: SectionMedia | undefined; sizes: string; ratio: string }) {
   if (!media) return null;
   return <figure className={cms.figure} style={{ aspectRatio: ratio }}>
-    <Image src={media.url} alt={media.decorative ? "" : media.alt} fill sizes={sizes} style={{ objectFit: "cover" }} unoptimized={false} />
+    {media.responsive
+      ? <ResponsiveMediaImage media={media.responsive} alt={media.decorative ? "" : media.alt} fill sizes={sizes} style={{ objectFit: "cover" }} />
+      : <Image src={media.url} alt={media.decorative ? "" : media.alt} fill sizes={sizes} style={{ objectFit: "cover" }} unoptimized={media.url.startsWith("/api/media/")} />}
     {media.caption && <figcaption className={cms.figcaption}>{media.caption}</figcaption>}
   </figure>;
 }

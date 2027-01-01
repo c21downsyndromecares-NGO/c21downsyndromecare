@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { VolunteerCarousel } from "../app/components/VolunteerCarousel";
 
 const read = (path: string) => readFileSync(path, "utf8");
 
@@ -41,4 +44,11 @@ test("volunteer carousel is accessible, keyboard/touch driven and respects reduc
   assert.match(source, /prefers-reduced-motion: reduce/);
   assert.match(source, /Our volunteers will be introduced here/);
   assert.match(read("supabase/migrations/202612230001_c21_volunteer_profiles.sql"), /not published or consent_confirmed/);
+});
+
+test("carousel slides keep figure and caption semantics inside a labelled group", () => {
+  const html = renderToStaticMarkup(createElement(VolunteerCarousel, {
+    volunteers: [{ id: "1", name: "Example", role: "Volunteer", image_url: "/c21-logo.png" }],
+  }));
+  assert.match(html, /<div role="group" aria-roledescription="slide" aria-label="1 of 1"><figure[^>]*>[\s\S]*<figcaption[^>]*>[\s\S]*<\/figcaption><\/figure><\/div>/);
 });

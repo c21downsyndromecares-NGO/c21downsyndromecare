@@ -44,6 +44,29 @@ test("resolveAdminAccess rejects unauthenticated, non-admin, idle and failing se
   assert.deepEqual(await resolveAdminAccess(deps({ getLevels: async () => { throw new Error("boom"); } })), signedOut);
 });
 
+test("guard overlaps role and assurance checks and only reads token methods when needed", async () => {
+  let releaseRole!: (role: string) => void;
+  let levelsStarted = false;
+  let amrReads = 0;
+  const result = resolveAdminAccess(deps({
+    getRole: () => new Promise((resolve) => { releaseRole = resolve; }),
+    getLevels: async () => { levelsStarted = true; return { currentLevel: "aal2" }; },
+    getAmr: async () => { amrReads++; return []; },
+  }));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(levelsStarted, true);
+  releaseRole("owner");
+  assert.equal((await result).status, "ok");
+  assert.equal(amrReads, 0);
+
+  const passkey = await resolveAdminAccess(deps({
+    getLevels: async () => ({ currentLevel: "aal1", nextLevel: "aal2" }),
+    getAmr: async () => { amrReads++; return [{ method: "passkey" }]; },
+  }));
+  assert.equal(passkey.status, "ok");
+  assert.equal(amrReads, 1);
+});
+
 test("an aal1 admin never reaches /api/admin handlers", async () => {
   let ran = false;
   const GET = createHealthHandler({

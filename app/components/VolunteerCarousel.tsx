@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type TouchEvent } from "react";
 import type { VolunteerProfile } from "@/lib/public-content";
 import { buttonClass } from "@/lib/button-classes";
+import { ResponsiveMediaImage } from "./ResponsiveMediaImage";
 
 function subscribeResize(callback: () => void) {
   window.addEventListener("resize", callback);
@@ -105,31 +106,24 @@ export function VolunteerCarousel({ volunteers }: { volunteers: VolunteerProfile
         aria-live={paused || reducedMotion ? "polite" : "off"}
       >
         {visibleVolunteers.map(({ volunteer, position }, slotIndex) => (
-          <figure
+          <div
             key={volunteer.id}
-            className="m-0 flex flex-col items-center"
             role="group"
             aria-roledescription="slide"
             aria-label={`${position + 1} of ${count}`}
           >
-            <div className="aspect-square w-[min(260px,70vw)] overflow-hidden rounded-full border-4 border-(--c21-blue) bg-[linear-gradient(110deg,color-mix(in_srgb,var(--c21-blue)_14%,var(--surface))_30%,color-mix(in_srgb,var(--c21-blue)_6%,var(--surface))_50%,color-mix(in_srgb,var(--c21-blue)_14%,var(--surface))_70%)] bg-size-[200%_100%] animate-shimmer motion-reduce:animate-none">
-              <Image
-                className="block size-full object-cover object-[50%_20%]"
-                src={volunteer.image_url}
-                alt={`Portrait of ${volunteer.name}`}
-                width={260}
-                height={260}
-                sizes="(max-width: 639px) 70vw, (max-width: 899px) 42vw, (max-width: 1199px) 28vw, 260px"
-                loading={slotIndex < visibleCount ? "eager" : "lazy"}
-                fetchPriority={slotIndex === 0 ? "high" : "auto"}
-                unoptimized
-              />
-            </div>
-            <figcaption className="mt-3 grid gap-0.5">
-              <strong>{volunteer.name}</strong>
-              <span className="text-(--muted)">{volunteer.role}</span>
-            </figcaption>
-          </figure>
+            <figure className="m-0 flex flex-col items-center">
+              <div className="aspect-square w-[min(260px,70vw)] overflow-hidden rounded-full border-4 border-(--c21-blue) bg-[linear-gradient(110deg,color-mix(in_srgb,var(--c21-blue)_14%,var(--surface))_30%,color-mix(in_srgb,var(--c21-blue)_6%,var(--surface))_50%,color-mix(in_srgb,var(--c21-blue)_14%,var(--surface))_70%)] bg-size-[200%_100%] animate-shimmer motion-reduce:animate-none">
+                {volunteer.responsive
+                  ? <ResponsiveMediaImage media={volunteer.responsive} className="block size-full object-cover object-[50%_20%]" alt={`Portrait of ${volunteer.name}`} width={260} height={260} sizes="(max-width: 371px) 70vw, 260px" loading={slotIndex < visibleCount ? "eager" : "lazy"} fetchPriority={slotIndex === 0 ? "high" : "auto"} />
+                  : <Image className="block size-full object-cover object-[50%_20%]" src={volunteer.image_url} alt={`Portrait of ${volunteer.name}`} width={260} height={260} sizes="(max-width: 371px) 70vw, 260px" loading={slotIndex < visibleCount ? "eager" : "lazy"} fetchPriority={slotIndex === 0 ? "high" : "auto"} unoptimized />}
+              </div>
+              <figcaption className="mt-3 grid gap-0.5">
+                <strong>{volunteer.name}</strong>
+                <span className="text-(--muted)">{volunteer.role}</span>
+              </figcaption>
+            </figure>
+          </div>
         ))}
       </div>
 

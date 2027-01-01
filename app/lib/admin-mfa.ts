@@ -69,9 +69,12 @@ export async function resolveAdminAccess<Session>(deps: AdminAccessDeps<Session>
     if (!deps.activityFresh) return { status: "signed-out" };
     const user = await deps.getUser();
     if (!user) return { status: "signed-out" };
-    const role = await deps.getRole(user.id);
+    const [role, levels] = await Promise.all([deps.getRole(user.id), deps.getLevels()]);
     if (!role) return { status: "signed-out" };
-    const decision = decideAdminAccess(await deps.getLevels(), deps.getAmr ? await deps.getAmr().catch(() => []) : []);
+    const tokenAmr = levels?.currentLevel === "aal1" && !hasStrongAdminAuth(levels) && deps.getAmr
+      ? await deps.getAmr().catch(() => [])
+      : [];
+    const decision = decideAdminAccess(levels, tokenAmr);
     const email = user.email ?? "Administrator";
     if (decision === "allow") return { status: "ok", session: deps.buildSession(user, role) };
     if (decision === "challenge") return { status: "challenge", email, factors: await deps.listFactors() };

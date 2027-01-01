@@ -7,16 +7,16 @@ import { mediaManageRoles, roleCanAccess } from "@/lib/admin-cms";
 import { isAllowedImage } from "@/lib/admin-media";
 import { getAdminSession } from "@/lib/admin-auth";
 import { applyMediaConsent } from "@/lib/media-consent.server";
+import { MAX_MEDIA_INPUT_BYTES, optimizeMedia } from "@/lib/optimize-media.server";
 import {
-  deleteMedia, replaceMedia, saveMediaMetadata, setMediaArchived, setMediaPublication,
+  deleteMedia, replaceMedia, saveMediaMetadata, setMediaArchived, setMediaPublication, uploadPreparedMedia,
   type MediaAsset, type MediaDeps, type MediaResult,
 } from "@/lib/media-service";
 
 export type MediaActionState = { error?: string; success?: string; warning?: string; id?: string; label?: string };
 
 const bucket = "c21-media";
-const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-const assetColumns = "id,storage_path,mime_type,alt_text,decorative,published,consent_record_id,archived_at";
+const assetColumns = "id,storage_path,mime_type,alt_text,decorative,published,consent_record_id,archived_at,derivatives";
 
 type Session = NonNullable<Awaited<ReturnType<typeof getAdminSession>>>;
 
@@ -57,7 +57,7 @@ function createDeps(session: Session): MediaDeps {
       return !error && (data?.length ?? 0) === 1;
     },
     async uploadObject(path, bytes, contentType) {
-      const { error } = await supabase.storage.from(bucket).upload(path, bytes, { contentType, upsert: false });
+      const { error } = await supabase.storage.from(bucket).upload(path, bytes, { contentType, cacheControl: "60", upsert: false });
       return !error;
     },
     async removeObject(path) {
@@ -81,6 +81,34 @@ function toState(result: MediaResult): MediaActionState {
 
 const denied: MediaActionState = { error: "Your role cannot manage media." };
 
+async function prepareImage(file: File, userId: string) {
+  const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (!isAllowedImage(file.type, file.size, signature, MAX_MEDIA_INPUT_BYTES)) throw new Error("Use a JPEG, PNG or WebP image no larger than 20 MB with a valid file signature.");
+  let images;
+  try {
+    images = await optimizeMedia(Buffer.from(await file.arrayBuffer()), file.type);
+  } catch (error) {
+    console.error("[media:optimize] Image processing failed:", error instanceof Error ? error.message : "unknown error");
+    throw new Error("This image could not be optimized. Try a smaller JPEG, PNG or WebP image.");
+  }
+  const main = images[images.length - 1];
+  const path = `${userId}/${randomUUID()}.webp`;
+  return {
+    main,
+    path,
+    derivatives: images.slice(0, -1).map((image) => ({
+      path: `${path}.${image.width}.webp`, width: image.width, height: image.height, byte_size: image.bytes.length,
+      bytes: new Uint8Array(image.bytes).buffer,
+    })),
+  };
+}
+
+function optimizationMessage(original: number, optimized: number, width: number, height: number) {
+  const size = (n: number) => `${(n / 1024 / 1024).toFixed(2)} MB`;
+  const change = optimized < original ? `saved ${Math.round((1 - optimized / original) * 100)}%` : "prioritized image clarity";
+  return `Optimized from ${size(original)} to ${size(optimized)} (${change}).${Math.min(width, height) < 480 ? " This image has low resolution and may look soft at larger sizes." : ""}`;
+}
+
 export async function uploadMedia(_previous: MediaActionState, formData: FormData): Promise<MediaActionState> {
   const session = await mediaSession();
   if (!session) return { error: "An authorised content editor must sign in to upload media." };
@@ -88,36 +116,37 @@ export async function uploadMedia(_previous: MediaActionState, formData: FormDat
   const altText = String(formData.get("alt_text") ?? "").trim();
   const caption = String(formData.get("caption") ?? "").trim();
   const decorative = formData.get("decorative") === "on";
-  if (!(file instanceof File)) return { error: "Choose an image no larger than 5 MB." };
-  const extension = extensions[file.type];
-  if (!extension) return { error: "Only JPEG, PNG and WebP images are accepted." };
-  const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-  if (!isAllowedImage(file.type, file.size, signature)) return { error: "The image type or file signature is not supported, or the file exceeds 5 MB." };
+  if (!(file instanceof File)) return { error: "Choose an image no larger than 20 MB." };
   if (!decorative && altText.length < 1) return { error: "Add meaningful alt text or mark the image decorative." };
   if (altText.length > 300 || caption.length > 500) return { error: "Alt text or caption is too long." };
-  const storagePath = `${session.user.id}/${randomUUID()}.${extension}`;
+  let prepared;
+  try { prepared = await prepareImage(file, session.user.id); }
+  catch (error) { return { error: error instanceof Error ? error.message : "The image could not be prepared." }; }
+  const storagePath = prepared.path;
   const deps = createDeps(session);
-  if (!(await deps.uploadObject(storagePath, await file.arrayBuffer(), file.type))) return { error: "The image could not be uploaded. Check storage configuration and your content role." };
-  const { data, error: metadataError } = await session.supabase.from("media_assets").insert({
-    storage_path: storagePath, mime_type: file.type, alt_text: decorative ? "" : altText, caption, decorative,
-    uploaded_by: session.user.id, published: false,
-  }).select("id").single();
-  if (metadataError || !data) {
-    const cleaned = await deps.removeObject(storagePath);
-    return { error: cleaned ? "Media metadata could not be saved; the uploaded file was removed." : "Media metadata could not be saved and the uploaded file needs administrator cleanup." };
-  }
-  await deps.audit("media.upload", data.id, { storage_path: storagePath, mime_type: file.type });
+  const uploaded = await uploadPreparedMedia({
+    ...deps,
+    async insertAsset(metadata) {
+      const { data, error } = await session.supabase.from("media_assets").insert(metadata).select("id").single();
+      return error || !data ? null : data.id;
+    },
+  }, {
+    path: storagePath, bytes: new Uint8Array(prepared.main.bytes).buffer, width: prepared.main.width,
+    height: prepared.main.height, originalBytes: file.size, derivatives: prepared.derivatives,
+  }, { alt_text: decorative ? "" : altText, caption, decorative, uploaded_by: session.user.id });
+  if (!uploaded.ok) return { error: uploaded.error };
   revalidatePath("/admin/media");
   const label = decorative ? caption || file.name : altText;
-  if (formData.get("consent_confirmed") !== "on") return { success: "Image uploaded privately. Add consent metadata before publication.", id: data.id, label };
+  const summary = optimizationMessage(file.size, prepared.main.bytes.length, prepared.main.width, prepared.main.height);
+  if (formData.get("consent_confirmed") !== "on") return { success: `Image uploaded privately. Add consent metadata before publication. ${summary}`, warning: uploaded.warning, id: uploaded.id, label };
   // Optional one-step path: record consent (and publish) right after the upload.
   const publish = formData.get("publish_now") === "on";
   const consent = await applyMediaConsent(session, {
-    mediaId: data.id, subjectName: String(formData.get("subject_name") ?? ""), purpose: String(formData.get("consent_note") ?? ""), publish,
+    mediaId: uploaded.id, subjectName: String(formData.get("subject_name") ?? ""), purpose: String(formData.get("consent_note") ?? ""), publish,
   });
   revalidateMediaPaths();
-  if (!consent.ok) return { success: "Image uploaded privately.", warning: `${consent.error} The image stays private.`, id: data.id, label };
-  return { success: publish ? "Image uploaded, consent recorded and published." : "Image uploaded and consent recorded; it stays private until you publish it.", id: data.id, label };
+  if (!consent.ok) return { success: `Image uploaded privately. ${summary}`, warning: [uploaded.warning, `${consent.error} The image stays private.`].filter(Boolean).join(" "), id: uploaded.id, label };
+  return { success: `${publish ? "Image uploaded, consent recorded and published." : "Image uploaded and consent recorded; it stays private until you publish it."} ${summary}`, warning: uploaded.warning, id: uploaded.id, label };
 }
 
 function revalidateMediaPaths() {
@@ -179,13 +208,16 @@ export async function replaceMediaFile(_previous: MediaActionState, formData: Fo
   const id = String(formData.get("id") ?? "");
   const file = formData.get("file");
   if (!session) return denied;
-  if (!z.uuid().safeParse(id).success || !(file instanceof File)) return { error: "Choose a replacement image no larger than 5 MB." };
-  const extension = extensions[file.type];
-  const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-  if (!extension || !isAllowedImage(file.type, file.size, signature)) return { error: "Use a JPEG, PNG or WebP image no larger than 5 MB with a valid file signature." };
-  return toState(await replaceMedia(createDeps(session), id, {
-    bytes: await file.arrayBuffer(), type: file.type, newPath: `${session.user.id}/${randomUUID()}.${extension}`,
-  }));
+  if (!z.uuid().safeParse(id).success || !(file instanceof File)) return { error: "Choose a replacement image no larger than 20 MB." };
+  let prepared;
+  try { prepared = await prepareImage(file, session.user.id); }
+  catch (error) { return { error: error instanceof Error ? error.message : "The image could not be prepared." }; }
+  const result = await replaceMedia(createDeps(session), id, {
+    bytes: new Uint8Array(prepared.main.bytes).buffer, type: "image/webp", newPath: prepared.path,
+    derivatives: prepared.derivatives, width: prepared.main.width, height: prepared.main.height, byteSize: file.size,
+  });
+  if (!result.ok) return toState(result);
+  return toState({ ...result, message: `${result.message} ${optimizationMessage(file.size, prepared.main.bytes.length, prepared.main.width, prepared.main.height)}` });
 }
 
 export async function setMediaArchivedState(_previous: MediaActionState, formData: FormData): Promise<MediaActionState> {

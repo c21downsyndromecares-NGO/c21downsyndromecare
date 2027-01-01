@@ -1,12 +1,14 @@
+import { cache } from "react";
 import type { SectionMedia } from "@/components/SectionView";
 import { extractMediaIds, parseSectionContent, sectionTypes, type SectionContent, type SectionType } from "@/lib/cms-sections";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { parseMediaDerivatives } from "@/lib/media-service";
 
 export type ProgramRecord = { slug: string; title: string; summary: string; description: string; category: string; availability: string; featured: boolean };
 export type StoryRecord = { slug: string; title: string; summary: string; body: string; category: string; featured: boolean };
 export type EventRecord = { slug: string; title: string; description: string; starts_at: string | null; ends_at: string | null; timezone: string; category: string; featured: boolean };
 export type ResourceRecord = { slug: string; title: string; summary: string; body: string };
-export type VolunteerProfile = { id: string; name: string; role: string; image_url: string };
+export type VolunteerProfile = { id: string; name: string; role: string; image_url: string; responsive?: { id: string; widths: number[] } };
 export type FaqRecord = { id: string; question: string; answer: string };
 export type DonationTier = { id: string; label: string; amount_kobo: number; currency: string; position: number };
 export type DonationPlan = { id: string; name: string; amount_kobo: number; currency: string; interval: "monthly" | "annually" };
@@ -16,6 +18,19 @@ export type PublishedPage = {
   description: string;
   sections: { heading: string | null; body: string; section_type: string; media: { url: string; alt: string; decorative: boolean; caption: string } | null }[];
 };
+
+async function resolvePublishedMedia(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
+  ids: string[],
+): Promise<Map<string, SectionMedia>> {
+  const { data: assets, error } = await supabase.rpc("get_published_media_variants", { p_media_ids: ids });
+  if (error) throw new Error("Published media could not be loaded. Check the media derivatives migration.");
+  const entries = (assets ?? []).map((asset): [string, SectionMedia] => {
+    const responsive = asset.width ? { id: asset.id, widths: [...parseMediaDerivatives(asset.derivatives).map((item) => item.width), asset.width] } : undefined;
+    return [asset.id, { url: `/api/media/${asset.id}?width=${asset.width ?? 0}`, alt: asset.alt_text, decorative: asset.decorative, caption: asset.caption, responsive }];
+  });
+  return new Map(entries);
+}
 
 export async function listPrograms(): Promise<ProgramRecord[]> {
   const supabase = await createSupabaseServerClient();
@@ -48,18 +63,12 @@ export async function listVolunteerProfiles(): Promise<VolunteerProfile[]> {
     .eq("published", true).eq("consent_confirmed", true).order("sort_order").order("created_at");
   if (error || !data) return [];
   const assetIds = [...new Set(data.map((row) => row.media_asset_id).filter((id): id is string => Boolean(id)))];
-  const signed = new Map<string, string>();
-  if (assetIds.length) {
-    const { data: assets } = await supabase.rpc("get_published_media", { p_media_ids: assetIds });
-    for (const asset of assets ?? []) {
-      const { data: url } = await supabase.storage.from("c21-media").createSignedUrl(asset.storage_path, 86400);
-      if (url?.signedUrl) signed.set(asset.id, url.signedUrl);
-    }
-  }
+  const media = assetIds.length ? await resolvePublishedMedia(supabase, assetIds) : new Map<string, SectionMedia>();
   // An uploaded photo appears only once its media asset is published with consent; otherwise an explicit photo URL is used, if any.
   return data.flatMap((row) => {
-    const image = (row.media_asset_id && signed.get(row.media_asset_id)) || row.image_url;
-    return image ? [{ id: row.id, name: row.name, role: row.role, image_url: image }] : [];
+    const asset = row.media_asset_id ? media.get(row.media_asset_id) : undefined;
+    const image = asset?.url || row.image_url;
+    return image ? [{ id: row.id, name: row.name, role: row.role, image_url: image, responsive: asset?.responsive }] : [];
   });
 }
 
@@ -83,16 +92,7 @@ export async function getPublishedPage(slug: string): Promise<PublishedPage | nu
     .select("heading,body,section_type,position,media_asset_id").eq("page_id", data.id).order("position");
   if (sectionError) throw new Error("Published page sections could not be loaded.");
   const mediaIds = [...new Set((sections ?? []).map((section) => section.media_asset_id).filter((id): id is string => Boolean(id)))];
-  const media = new Map<string, { url: string; alt: string; decorative: boolean; caption: string }>();
-  if (mediaIds.length) {
-    const { data: assets, error: mediaError } = await supabase.rpc("get_published_media", { p_media_ids: mediaIds });
-    if (mediaError) throw new Error("Published page media could not be loaded.");
-    for (const asset of assets ?? []) {
-      const { data: signed, error: signedError } = await supabase.storage.from("c21-media").createSignedUrl(asset.storage_path, 86400);
-      if (signedError || !signed?.signedUrl) throw new Error("A published page image could not be served.");
-      media.set(asset.id, { url: signed.signedUrl, alt: asset.alt_text, decorative: asset.decorative, caption: asset.caption });
-    }
-  }
+  const media = mediaIds.length ? await resolvePublishedMedia(supabase, mediaIds) : new Map<string, SectionMedia>();
   return {
     slug: data.slug,
     title: data.title,
@@ -180,7 +180,7 @@ export type PublishedSection = { key: string; type: SectionType; content: Sectio
 
 // Returns validated published sections for a route plus the global header/footer. Invalid or unavailable content
 // is skipped so built-in defaults render instead; unconsented images never resolve through get_published_media.
-export async function getPublishedSections(route: string): Promise<PublishedSection[]> {
+export const getPublishedSections = cache(async (route: string): Promise<PublishedSection[]> => {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return [];
   const { data, error } = await supabase.from("cms_published_sections")
@@ -196,18 +196,13 @@ export async function getPublishedSections(route: string): Promise<PublishedSect
   }
   const ids = [...new Set(sections.flatMap((section) => extractMediaIds(section.content)))];
   if (ids.length) {
-    const { data: assets } = await supabase.rpc("get_published_media", { p_media_ids: ids });
-    const resolved = new Map<string, SectionMedia>();
-    for (const asset of assets ?? []) {
-      const { data: signed } = await supabase.storage.from("c21-media").createSignedUrl(asset.storage_path, 86400);
-      if (signed?.signedUrl) resolved.set(asset.id, { url: signed.signedUrl, alt: asset.alt_text, decorative: asset.decorative, caption: asset.caption });
-    }
+    const resolved = await resolvePublishedMedia(supabase, ids);
     for (const section of sections) {
       for (const id of extractMediaIds(section.content)) { const media = resolved.get(id); if (media) section.media[id] = media; }
     }
   }
   return sections;
-}
+});
 
 // Published hero overrides for page templates; empty fields keep the built-in copy.
 export async function getHeroOverride(route: string): Promise<{ title: string; description: string }> {
