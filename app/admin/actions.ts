@@ -13,6 +13,7 @@ import { applyMediaConsent } from "@/lib/media-consent.server";
 import { createSupabaseAdminClient, createSupabaseAdminConsoleClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendApplicationConfirmation, sendDonationReceipt } from "@/lib/email";
 import { deliverCancellationJob } from "@/lib/subscription-cancellation.server";
+import { adminPasswordSignInError } from "@/lib/admin-sign-in";
 
 export type AdminAuthState = { ok?: boolean; error?: string; success?: string; fields?: Record<string, string>; attempt?: number };
 const credentialsSchema = z.object({ email: z.email().max(254), password: z.string().min(1).max(256) });
@@ -26,7 +27,7 @@ export async function signInAdmin(_previous: AdminAuthState, formData: FormData)
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { error: "Supabase authentication is not configured." };
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { error: "Sign-in failed. Check your credentials or contact the Chromosome 21 Down Syndrome Care Foundation administrator." };
+  if (error) return { error: adminPasswordSignInError(error) };
   const resume = resumePath((await readAdminCookies()).resume);
   await markAdminActivity(resume);
   redirect(resume ?? "/admin");

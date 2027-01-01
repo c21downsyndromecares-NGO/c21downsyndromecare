@@ -27,15 +27,15 @@ export function AdminPasskeySignIn({ preview = false }: { preview?: boolean }) {
     if (error) {
       setBusy(false);
       if (isPasskeySignInUnavailable(error)) { setUnavailable(true); setStatus("Passkey sign-in is not switched on yet. Use your email and password."); return; }
-      const friendly = describeMfaError(error, "passkey");
-      setStatus(`${friendly.title}. ${friendly.message}`);
+      const friendly = describeMfaError(error, "passkey-sign-in");
+      setStatus("");
       showSiteError({ ...friendly, key: "admin-passkey-signin" });
       return;
     }
     const result = await completePasskeySignIn();
     if (result.error || !result.redirectTo) {
       setBusy(false);
-      setStatus(result.error ?? "Sign-in could not be completed.");
+      setStatus("");
       showSiteError({ title: "Passkey sign-in failed", message: result.error ?? "Sign-in could not be completed.", actionHint: "Use your email and password instead.", key: "admin-passkey-signin" });
       return;
     }

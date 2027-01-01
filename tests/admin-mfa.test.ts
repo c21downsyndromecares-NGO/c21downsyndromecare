@@ -3,7 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { createHealthHandler, type HealthReport } from "../app/lib/sitewide-health";
-import { isPasskeySignInUnavailable, isWebauthnMfaUnavailable, decideAdminAccess, describeMfaError, hasStrongAdminAuth, readAmrFromAccessToken, PASSKEY_ALREADY_REGISTERED_MESSAGE, PASSKEY_CANCELLED_MESSAGE, PASSKEY_DOMAIN_MISMATCH_MESSAGE, isLastFactor, isValidTotpCode, nextMfaView, normaliseTotpCode, resolveAdminAccess, toAdminFactors, type AdminAccessDeps, type AdminFactor } from "../app/lib/admin-mfa";
+import { isPasskeySignInUnavailable, isWebauthnMfaUnavailable, decideAdminAccess, describeMfaError, hasStrongAdminAuth, readAmrFromAccessToken, PASSKEY_ALREADY_REGISTERED_MESSAGE, PASSKEY_CANCELLED_MESSAGE, PASSKEY_SIGN_IN_CANCELLED_MESSAGE, PASSKEY_DOMAIN_MISMATCH_MESSAGE, isLastFactor, isValidTotpCode, nextMfaView, normaliseTotpCode, resolveAdminAccess, toAdminFactors, type AdminAccessDeps, type AdminFactor } from "../app/lib/admin-mfa";
+import { adminPasswordSignInError } from "../app/lib/admin-sign-in";
 
 const totp: AdminFactor = { id: "a", type: "totp", name: "App", createdAt: "2027-01-01T00:00:00Z" };
 const passkey: AdminFactor = { id: "b", type: "webauthn", name: "Key", createdAt: "2027-01-01T00:00:00Z" };
@@ -118,6 +119,16 @@ test("passkey sign-in unavailability is distinguished from user cancellation", (
   assert.equal(isPasskeySignInUnavailable({ message: "Passkeys are not enabled" }), true);
   assert.equal(isPasskeySignInUnavailable({ code: "passkey_not_enabled" }), true);
   assert.equal(isPasskeySignInUnavailable({ name: "NotAllowedError" }), false);
+});
+
+test("sign-in errors are actionable without revealing account existence", () => {
+  for (const error of [{ name: "NotAllowedError" }, { code: "ERROR_CEREMONY_ABORTED" }, { message: "timed out" }]) {
+    const result = describeMfaError(error, "passkey-sign-in");
+    assert.equal(result.message, PASSKEY_SIGN_IN_CANCELLED_MESSAGE);
+    assert.doesNotMatch(result.message, /register/i);
+  }
+  assert.equal(adminPasswordSignInError({ code: "invalid_credentials" }), "The email or password is incorrect. Please try again.");
+  assert.equal(adminPasswordSignInError({ code: "unexpected_failure" }), "Sign-in could not be completed. Please try again.");
 });
 
 test("passkey sign-in keeps aal2 enforcement and verifies the session server-side", () => {
