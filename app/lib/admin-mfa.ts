@@ -106,6 +106,7 @@ export function normaliseTotpCode(value: string): string {
 
 export const PASSKEY_DOMAIN_MISMATCH_MESSAGE = "Passkey domain mismatch — ensure both https://c21downsyndromecare.org and https://www.c21downsyndromecare.org are listed in Supabase Passkey Relying Party Origins.";
 export const PASSKEY_CANCELLED_MESSAGE = "Passkey prompt was cancelled or timed out — tap Register a passkey to try again.";
+export const PASSKEY_SIGN_IN_CANCELLED_MESSAGE = "Passkey sign-in was cancelled or timed out. Please try again, or sign in with your email and password.";
 export const PASSKEY_ALREADY_REGISTERED_MESSAGE = "This device already has a passkey registered for your account.";
 
 export type MfaFriendlyError = { title: string; message: string; actionHint: string };
@@ -116,15 +117,15 @@ export function sanitizeErrorText(value: unknown, max = 140): string {
   return String(value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\b(eyJ[\w-]{10,}|[A-Za-z0-9_-]{32,})\b/g, "…").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
-export function describeMfaError(error: unknown, context: "totp" | "passkey" | "enroll" | "remove"): MfaFriendlyError {
+export function describeMfaError(error: unknown, context: "totp" | "passkey" | "passkey-sign-in" | "enroll" | "remove"): MfaFriendlyError {
   const { code = "", name = "", message = "", cause } = (error ?? {}) as { code?: string; name?: string; message?: string; cause?: { name?: string } };
   const text = `${code} ${name} ${cause?.name ?? ""} ${message}`;
-  if (context === "passkey") {
+  if (context === "passkey" || context === "passkey-sign-in") {
     if (/SecurityError|ERROR_INVALID_RP_ID|ERROR_INVALID_DOMAIN|relying party|rp ?id|origin/i.test(text)) {
       return { title: "Passkey domain mismatch", message: PASSKEY_DOMAIN_MISMATCH_MESSAGE, actionHint: "" };
     }
     if (/NotAllowedError|ERROR_CEREMONY_ABORTED|AbortError|cancel|timed out/i.test(text)) {
-      return { title: "Passkey cancelled", message: PASSKEY_CANCELLED_MESSAGE, actionHint: "" };
+      return { title: "Passkey cancelled", message: context === "passkey-sign-in" ? PASSKEY_SIGN_IN_CANCELLED_MESSAGE : PASSKEY_CANCELLED_MESSAGE, actionHint: "" };
     }
     if (/InvalidStateError|ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED|already registered/i.test(text)) {
       return { title: "Passkey already added", message: PASSKEY_ALREADY_REGISTERED_MESSAGE, actionHint: "Use a different device, or an authenticator app as a backup." };
@@ -139,7 +140,7 @@ export function describeMfaError(error: unknown, context: "totp" | "passkey" | "
   if (context === "totp" && /invalid|expired|mfa_verification|challenge/i.test(text)) {
     return { title: "Code not accepted", message: "That code is invalid or has expired.", actionHint: "Enter the current 6-digit code from your authenticator app. Codes refresh every 30 seconds." };
   }
-  if (context === "passkey") {
+  if (context === "passkey" || context === "passkey-sign-in") {
     const detail = [sanitizeErrorText(code, 60), sanitizeErrorText(message)].filter(Boolean).join(": ");
     return { title: "Passkey could not be completed", message: detail ? `Supabase reported: ${detail}` : "The passkey request failed without a reason.", actionHint: "Try again, or use your password or authenticator app." };
   }
