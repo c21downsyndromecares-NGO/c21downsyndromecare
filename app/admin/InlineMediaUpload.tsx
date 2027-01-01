@@ -56,13 +56,14 @@ export function InlineMediaUpload({ onUploaded, idPrefix, kind = "editorial", on
   useEffect(() => { onHandle?.({ hasFile: () => fileRef.current !== null, upload: () => doUploadRef.current() }); }, [onHandle]);
   const upload = () => { void doUpload(); };
 
-  return <fieldset className={inlineUpload} data-pending={file ? "true" : "false"}><legend>Upload from this device</legend>
-    <label htmlFor={`${idPrefix}-file`}>Image file (JPEG, PNG or WebP — large photos are shrunk automatically)</label>
+  return <fieldset className={inlineUpload} data-pending={file ? "true" : "false"}><legend>Upload a new photo from this device</legend>
+    <label htmlFor={`${idPrefix}-file`}>Choose a photo (JPEG, PNG or WebP). Large photos are made smaller automatically.</label>
     <input id={`${idPrefix}-file`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const chosen = event.target.files?.[0] ?? null; setFile(chosen); setMessage(null); }} />
-    <label htmlFor={`${idPrefix}-alt`}>Alternative text</label>
-    <input id={`${idPrefix}-alt`} value={alt} maxLength={300} onChange={(event) => setAlt(event.target.value)} />
-    <label className={checkboxRow}><input type="checkbox" checked={decorative} onChange={(event) => setDecorative(event.target.checked)} /> Decorative image</label>
-    <button type="button" className={buttonClass("plain")} disabled={pending} onClick={upload}>{pending ? "Uploading…" : "Upload and select"}</button>
+    <label htmlFor={`${idPrefix}-alt`}>Describe this photo for visitors who use screen readers</label>
+    <input id={`${idPrefix}-alt`} value={alt} maxLength={300} aria-describedby={`${idPrefix}-alt-help`} onChange={(event) => setAlt(event.target.value)} />
+    <small id={`${idPrefix}-alt-help`} className="block text-(--muted)">For example: “Children laughing at our summer art class”.</small>
+    <label className={checkboxRow}><input type="checkbox" checked={decorative} onChange={(event) => setDecorative(event.target.checked)} /> This photo is only decoration (no description needed)</label>
+    <button type="button" className={buttonClass("plain")} disabled={pending} onClick={upload}>{pending ? "Uploading your photo…" : "Upload and use this photo"}</button>
     {status?.error ? <FormErrorBanner error={status.text} /> : <CompressionPill status={status} />}
     <FormErrorBanner error={message?.error ? message.text : null} />
     {message && !message.error && <p role="status" className={formStatus}>{message.text}</p>}

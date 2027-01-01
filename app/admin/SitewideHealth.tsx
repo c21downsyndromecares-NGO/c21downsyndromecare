@@ -49,7 +49,7 @@ export function SitewideHealth({ endpoint = "/api/admin/health", intervalMs = HE
   return <section aria-labelledby="sitewide-health-title" data-testid="sitewide-health" className="mb-6 rounded-xl border border-(--line) bg-(--surface-soft) p-4 min-[768px]:p-5">
     <div className="flex flex-col gap-3 min-[768px]:flex-row min-[768px]:items-start min-[768px]:justify-between">
       <div>
-        <h2 id="sitewide-health-title" className="m-0 text-xl font-bold">Sitewide Health</h2>
+        <h2 id="sitewide-health-title" className="m-0 text-xl font-bold">Website health check</h2>
         <p className="m-0 mt-1 min-h-6 text-sm text-(--muted)">
           {checkedAt ? `Last checked ${ago(checkedAt, now)}` : "Waiting for the first check…"}
         </p>
@@ -70,7 +70,7 @@ export function SitewideHealth({ endpoint = "/api/admin/health", intervalMs = HE
     {problem && <p role="status" data-testid="health-problem" className="mt-3 mb-0 rounded-md border border-amber-500 px-3 py-2 text-sm font-semibold">{problem}</p>}
 
     {report ? <>
-      {attention.length > 0 && <ul className="mt-4 mb-0 grid list-none gap-3 p-0 min-[1024px]:grid-cols-2">
+      {attention.length > 0 && <ul className="mt-4 mb-0 grid grid-cols-[minmax(0,1fr)] list-none gap-3 p-0 min-[1024px]:grid-cols-2">
         {attention.map((check) => <li key={check.id} data-testid={`check-${check.id}`} className={`rounded-lg border border-(--line) border-l-8 bg-(--surface) p-3 ${check.status === "critical" ? "border-l-red-700" : "border-l-amber-400"}`}>
           <div className="flex flex-wrap items-center justify-between gap-2"><strong>{check.label}</strong><StatusBadge status={check.status} /></div>
           <p className="m-0 mt-2 text-sm">{check.summary}</p>
@@ -78,7 +78,7 @@ export function SitewideHealth({ endpoint = "/api/admin/health", intervalMs = HE
           <p className="m-0 mt-1 text-xs text-(--muted)">Responded in {check.latencyMs} ms</p>
         </li>)}
       </ul>}
-      <ul className="mt-4 mb-0 grid list-none gap-2 p-0 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
+      <ul className="mt-4 mb-0 grid grid-cols-[minmax(0,1fr)] list-none gap-2 p-0 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
         {healthy.map((check) => <li key={check.id} data-testid={`check-${check.id}`} className="flex items-center justify-between gap-2 rounded-md border border-(--line) bg-(--surface) px-3 py-2">
           <span className="min-w-0"><span className="block truncate text-sm font-semibold">{check.label}</span><span className="text-xs text-(--muted)">{check.latencyMs} ms</span></span>
           <StatusBadge status="healthy" />

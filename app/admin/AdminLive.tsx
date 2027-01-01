@@ -50,7 +50,7 @@ export function HealthCard() {
   const badge = !report ? <span className={pillNeutral}>Checking systems…</span>
     : attention.length === 0 ? <span className={pillOk} data-testid="health-card-status">All {report.checks.length} systems healthy</span>
     : <span className={report.status === "critical" ? pillCritical : pillWarn} data-testid="health-card-status">{attention.length} issue{attention.length === 1 ? "" : "s"} need{attention.length === 1 ? "s" : ""} attention</span>;
-  return <AdminCard testId="admin-card-health" href="/admin/health" title="Sitewide Health" icon="health" badge={badge}
+  return <AdminCard testId="admin-card-health" href="/admin/health" title="Website Health" icon="health" badge={badge}
     description="Live status of the database, payments, email, spam protection and public pages."
     meta={checkedAt ? `Last checked ${ago(checkedAt, now)}` : "Waiting for the first check…"} />;
 }

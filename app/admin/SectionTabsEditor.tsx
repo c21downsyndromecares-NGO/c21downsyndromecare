@@ -6,7 +6,7 @@ import { buttonClass } from "@/lib/button-classes";
 export type SectionTab = {
   key: string;
   label: string;
-  status: "Built-in" | "Draft" | "Published";
+  status: "Original text" | "Unpublished changes" | "Live";
 };
 
 export function SectionTabsEditor({ tabs, cards }: { tabs: SectionTab[]; cards: Record<string, ReactNode> }) {
@@ -15,11 +15,11 @@ export function SectionTabsEditor({ tabs, cards }: { tabs: SectionTab[]; cards: 
   if (!tab) return null;
 
   return <>
-    <nav aria-label="Page sections" className="my-4 flex flex-wrap gap-2 overflow-x-auto border-b border-(--line) pb-3">
+    <nav aria-label="Parts of this page" className="my-4 flex flex-wrap gap-2 border-b border-(--line) pb-3">
       {tabs.map((item) => <button
         type="button"
         key={item.key}
-        className={buttonClass(item.key === tab.key ? "primary" : "outline", { small: true, extra: "inline-flex items-center gap-2 whitespace-nowrap" })}
+        className={buttonClass(item.key === tab.key ? "primary" : "outline", { small: true, extra: "inline-flex min-h-11 items-center gap-2" })}
         aria-pressed={item.key === tab.key}
         onClick={() => setSelected(item.key)}
       >

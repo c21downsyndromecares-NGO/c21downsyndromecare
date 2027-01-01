@@ -15,7 +15,8 @@ import { AdminMediaItem, AdminMediaUpload } from "../AdminMediaTools";
 import { AdminSubscriptionCancelButton } from "../AdminSubscriptionCancel";
 import type { ConsentSummary } from "@/lib/media-service";
 import { buttonClass } from "@/lib/button-classes";
-import { eyebrow } from "@/lib/ui-classes";
+import { AdminBreadcrumb } from "../AdminBreadcrumb";
+import { moduleEffects } from "@/lib/admin-ux";
 import { notice, textLink } from "@/lib/page-classes";
 import { adminHeading, adminMediaGrid, adminPagination, adminRowActions, adminTable, adminTableWrap } from "@/lib/admin-classes";
 
@@ -62,14 +63,14 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
   const areaTitle = buildAdminNav(session.role).find((group) => group.id === area)?.title ?? "Administration";
   const areaHref = area ? `/admin/area/${area}` : "/admin";
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
-    <p className={eyebrow}><Link href="/admin">Dashboard</Link> / <Link href={areaHref}>{areaTitle}</Link></p>
-    <div className={adminHeading}><div><h1>{cmsModule.title}</h1><p>{result.ok ? `${result.count} record${result.count === 1 ? "" : "s"}` : "Records unavailable"}</p></div>
-      {writeAllowed && cmsModule.fields && <Link href={`/admin/${cmsModule.id}?create=1`} className={buttonClass("primary")}>Create new</Link>}
+    <AdminBreadcrumb trail={[{ href: areaHref, label: areaTitle }]} />
+    <div className={adminHeading}><div><h1>{cmsModule.title}</h1><p>{moduleEffects[cmsModule.id] ?? ""}</p><p>{result.ok ? `${result.count} ${result.count === 1 ? "entry" : "entries"}` : "Entries unavailable"}</p></div>
+      {writeAllowed && cmsModule.fields && <Link href={`/admin/${cmsModule.id}?create=1`} className={buttonClass("primary")}>Add new</Link>}
     </div>
     {(cmsModule.id === "donations" || cmsModule.id === "subscriptions") && <LedgerReadinessBanner />}
     {!result.ok && <div className={notice} role="alert"><p><strong>We couldn’t load {cmsModule.title.toLowerCase()} right now.</strong> This is usually temporary, or this part of the system hasn’t been set up yet. Nothing has been lost.</p>
-      <p><Link className={buttonClass("outline", { small: true })} href={`/admin/${cmsModule.id}${query.q ? `?q=${encodeURIComponent(query.q)}` : ""}`}>Try again</Link> If it keeps happening, ask your administrator to check System / Diagnostics.</p></div>}
-    {hiddenVolunteers.length > 0 && <div className={notice} role="alert"><p><strong>{hiddenVolunteers.map((item) => item.name).join(", ")} {hiddenVolunteers.length === 1 ? "is" : "are"} not showing on the website yet.</strong> The portrait is still unpublished in <Link href="/admin/media">Media &amp; Consent</Link>, so it won’t show publicly yet. Confirm consent below to publish {hiddenVolunteers.length === 1 ? "it" : "each"} in one click.</p>{hiddenVolunteers.map((item) => <p key={item.id}><ConsentPublish mediaId={item.mediaAssetId} volunteerId={item.id} label={`Confirm consent & publish portrait${hiddenVolunteers.length > 1 ? ` — ${item.name}` : ""}`} /></p>)}</div>}
+      <p><Link className={buttonClass("outline", { small: true })} href={`/admin/${cmsModule.id}${query.q ? `?q=${encodeURIComponent(query.q)}` : ""}`}>Try again</Link> If it keeps happening, ask your administrator to check Site Health & Security.</p></div>}
+    {hiddenVolunteers.length > 0 && <div className={notice} role="alert"><p><strong>{hiddenVolunteers.map((item) => item.name).join(", ")} {hiddenVolunteers.length === 1 ? "is" : "are"} not showing on the website yet.</strong> The portrait is still unpublished in <Link href="/admin/media">Photos &amp; Media</Link>, so it won’t show publicly yet. Confirm consent below to publish {hiddenVolunteers.length === 1 ? "it" : "each"} in one click.</p>{hiddenVolunteers.map((item) => <p key={item.id}><ConsentPublish mediaId={item.mediaAssetId} volunteerId={item.id} label={`Confirm consent & publish portrait${hiddenVolunteers.length > 1 ? ` — ${item.name}` : ""}`} /></p>)}</div>}
     {result.ok && cmsModule.fields && (isCreate || query.edit) && <AdminRecordEditor module={cmsModule} record={result.current} />}
     {cmsModule.id === "media" && writeAllowed && <AdminMediaUpload />}
     <AdminSearch moduleId={cmsModule.id} title={cmsModule.title} query={query.q} />
@@ -89,7 +90,7 @@ export default async function AdminModulePage({ params, searchParams }: Props) {
               {cmsModule.canArchive && cmsModule.fields && writeAllowed && <AdminArchiveButton module={cmsModule} id={String(row.id)} />}
             </td>
           </tr>)}</tbody></table></div>
-      : result.ok && <p className="empty-state">{query.q ? "No records match this search." : `No ${cmsModule.title.toLowerCase()} are available yet.`}</p>}
+      : result.ok && <p className="empty-state">{query.q ? "Nothing matches that search. Try a shorter word, or clear the search box." : writeAllowed && cmsModule.fields ? `Nothing here yet. Press “Add new” to create your first entry.` : `Nothing here yet. New ${cmsModule.title.toLowerCase()} will appear here as they come in.`}</p>}
     {result.ok && pages > 1 && <nav className={adminPagination} aria-label="Record pages">
       {pageNumber > 1 && <Link className={buttonClass("outline")} href={`/admin/${cmsModule.id}?page=${pageNumber - 1}${query.q ? `&q=${encodeURIComponent(query.q)}` : ""}`}>Previous</Link>}
       <span>Page {pageNumber} of {pages}</span>
@@ -114,7 +115,7 @@ function formatCell(row: Record<string, unknown>, column: string): string {
   if (column === "status" && value === "verified" && "reference" in row) return "confirmed";
   if (value == null || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "object") return "[structured value]";
+  if (typeof value === "object") return "Detailed settings";
   const text = String(value);
   return text.length > 140 ? `${text.slice(0, 137)}…` : text;
 }

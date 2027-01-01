@@ -73,10 +73,10 @@ export function CloudflareAnalyticsPanel({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-              Cloudflare Web Analytics
+              Visitor statistics
             </p>
             <h2 className="mt-1 text-lg font-semibold text-white">
-              Traffic &amp; Core Web Vitals not yet connected
+              Visitor numbers &amp; page speed are not connected yet
             </h2>
           </div>
           <a
@@ -141,7 +141,7 @@ export function CloudflareAnalyticsPanel({
 
   const breakdowns = [
     { title: "Top Pages / Paths", items: data.topPages },
-    { title: "Referrers", items: data.referrers },
+    { title: "Where visitors came from", items: data.referrers },
     { title: "Devices", items: data.devices },
     { title: "Top Countries", items: data.topCountries },
   ];
@@ -194,7 +194,7 @@ export function CloudflareAnalyticsPanel({
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-          <p className="text-xs text-slate-400">Pageviews</p>
+          <p className="text-xs text-slate-400">Pages viewed</p>
           <p className="mt-1 text-2xl font-bold text-white">
             {data.totals.pageviews.toLocaleString()}
           </p>
@@ -212,7 +212,7 @@ export function CloudflareAnalyticsPanel({
           </p>
         </div>
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-          <p className="text-xs text-slate-400">Bounce Rate</p>
+          <p className="text-xs text-slate-400">Left after one page</p>
           <p className="mt-1 text-2xl font-bold text-white">{data.totals.bounceRate}%</p>
         </div>
       </div>
@@ -409,26 +409,26 @@ export function CloudflareAnalyticsPanel({
       {/* Core Web Vitals Bar */}
       <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
         <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-300">
-          Core Web Vitals (p75)
+          Page speed &amp; mobile experience
         </h4>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
           <div className="rounded-lg border border-slate-800 bg-slate-900 p-3">
             <div className="flex justify-between">
-              <span className="font-medium text-slate-300">LCP</span>
+              <span className="font-medium text-slate-300">How quickly pages appear</span>
               <span className="font-semibold text-emerald-400">{lcpSec}s</span>
             </div>
             <div className="mt-2 h-1.5 rounded-full bg-emerald-500/80" />
           </div>
           <div className="rounded-lg border border-slate-800 bg-slate-900 p-3">
             <div className="flex justify-between">
-              <span className="font-medium text-slate-300">INP</span>
+              <span className="font-medium text-slate-300">How fast taps and clicks respond</span>
               <span className="font-semibold text-emerald-400">{inpMs}ms</span>
             </div>
             <div className="mt-2 h-1.5 rounded-full bg-emerald-500/80" />
           </div>
           <div className="rounded-lg border border-slate-800 bg-slate-900 p-3">
             <div className="flex justify-between">
-              <span className="font-medium text-slate-300">CLS</span>
+              <span className="font-medium text-slate-300">Steadiness (nothing jumps around)</span>
               <span className="font-semibold text-emerald-400">{clsVal}</span>
             </div>
             <div className="mt-2 h-1.5 rounded-full bg-emerald-500/80" />

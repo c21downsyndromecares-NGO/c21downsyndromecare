@@ -9,7 +9,9 @@ import { AdminShell } from "../AdminShell";
 import { describeContent, describeLive } from "@/lib/live-content";
 import { SectionEditor, type AssetOption, type HistoryEntry } from "../SectionEditor";
 import { sectionEditor } from "@/lib/layout-classes";
-import { eyebrow } from "@/lib/ui-classes";
+import { AdminBreadcrumb } from "../AdminBreadcrumb";
+import { publicPathForRoute } from "@/lib/admin-ux";
+import { buttonClass } from "@/lib/button-classes";
 import { notice } from "@/lib/page-classes";
 import { adminMediaGrid } from "@/lib/admin-classes";
 import { SectionTabsEditor } from "../SectionTabsEditor";
@@ -29,7 +31,7 @@ export default async function SectionsPage({ searchParams }: Props) {
   const { supabase } = session;
 
   const [{ data: drafts }, { data: publishedRows }, { data: mediaRows }, { data: consents }] = await Promise.all([
-    supabase.from("cms_site_sections").select("id,route,section_key,section_type,position,content").in("route", [route, globalRoute]),
+    supabase.from("cms_site_sections").select("id,route,section_key,section_type,position,content,updated_at").in("route", [route, globalRoute]),
     supabase.from("cms_published_sections").select("section_id,content").in("route", [route, globalRoute]),
     supabase.from("media_assets").select("id,storage_path,alt_text,decorative,caption,published,consent_record_id,archived_at").is("archived_at", null).order("created_at", { ascending: false }).limit(60),
     supabase.from("consent_records").select("id,consent_type,subject_type,granted,guardian_confirmed,withdrawn_at").eq("consent_type", "publication"),
@@ -65,7 +67,7 @@ export default async function SectionsPage({ searchParams }: Props) {
     const { data: snapshots } = await supabase.from("cms_section_snapshots").select("id,created_at,reason,content").eq("section_id", row.id).order("created_at", { ascending: false }).limit(20);
     historyBySection.set(row.id, (snapshots ?? []).map((snapshot) => ({ id: snapshot.id, created_at: snapshot.created_at, reason: snapshot.reason, actor: null, isLive: false, summary: summarise(snapshot.content) })));
   }));
-  const historyNote = historyFallback.used ? "Earlier versions are shown without names, and bringing a version back isn’t available yet. Ask your administrator to check System / Diagnostics." : null;
+  const historyNote = historyFallback.used ? "Earlier versions are shown without names, and bringing a version back isn’t available yet. Ask your administrator to check Site Health & Security." : null;
   const swap = (key: string, delta: number) => {
     const index = savedKeys.indexOf(key);
     const target = index + delta;
@@ -76,27 +78,30 @@ export default async function SectionsPage({ searchParams }: Props) {
   };
 
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
-    <p className={eyebrow}><Link href="/admin">Dashboard</Link> / <Link href="/admin/area/content">Pages &amp; Content</Link></p>
-    <h1>{pageLabels[route] ?? route}</h1>
-    <p>Change the text and pictures below, check them with Preview, then press Publish. Saving only stores a draft — visitors see nothing new until you publish. Pictures need recorded consent before they can go live.</p>
-    <nav aria-label="Choose a page" className={sectionEditor.routeNav}>
+    <AdminBreadcrumb trail={[{ href: "/admin/area/content", label: "Edit Website Pages & Stories" }]} />
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div><h1>{pageLabels[route] ?? route}</h1>
+        <p>{route === globalRoute ? "Changes here appear in the menu at the top and the footer at the bottom of every page." : `Changes here update the ${pageLabels[route] ?? "selected"} page that visitors see.`} Pick a part of the page, change it, then press <strong>Publish</strong>. Saving only keeps a draft, so visitors see nothing new until you publish.</p></div>
+      <Link className={buttonClass("outline")} href={publicPathForRoute(route)} target="_blank" rel="noopener">View live page ↗</Link>
+    </div>
+    <nav aria-label="Choose a page to edit" className={sectionEditor.routeNav}>
       {[...publicRoutes, globalRoute].map((item) => <Link key={item} href={`/admin/sections?route=${encodeURIComponent(item)}`} aria-current={item === route ? "page" : undefined} className={item === route ? "badge" : "text-link"}>{pageLabels[item] ?? item}</Link>)}
     </nav>
-    {!canEdit && <p className={notice}>Your role can view sections but only owners, administrators and editors can change them.</p>}
+    {!canEdit && <p className={notice}>You can look at this page but not change it. Only owners, administrators and editors can make edits.</p>}
     <SectionTabsEditor
       tabs={slots.map((slot) => {
         const row = draftByKey.get(`${slot.route}|${slot.key}`);
         const publishedContent = row ? publishedById.get(row.id) ?? null : null;
         const status = publishedContent != null
-          ? JSON.stringify(publishedContent) === JSON.stringify(row?.content) ? "Published" : "Draft"
-          : row ? "Draft" : "Built-in";
+          ? JSON.stringify(publishedContent) === JSON.stringify(row?.content) ? "Live" : "Unpublished changes"
+          : row ? "Unpublished changes" : "Original text";
         return { key: `${slot.route}|${slot.key}`, label: slot.label, status };
       })}
       cards={Object.fromEntries(slots.map((slot) => {
         const row = draftByKey.get(`${slot.route}|${slot.key}`);
         const card = <SectionEditor key={`${slot.route}|${slot.key}`} slot={slot} sectionId={row?.id ?? null} draft={row?.content ?? null}
           published={row ? publishedById.get(row.id) ?? null : null} live={describeLive(slot, row ? publishedById.get(row.id) ?? null : null)} history={row ? historyBySection.get(row.id) ?? [] : []} historyNote={historyNote}
-          assets={assets} canEdit={canEdit} moveUp={slot.route === route ? swap(slot.key, -1) : null} moveDown={slot.route === route ? swap(slot.key, 1) : null} />;
+          assets={assets} canEdit={canEdit} updatedAt={row?.updated_at ?? null} moveUp={slot.route === route ? swap(slot.key, -1) : null} moveDown={slot.route === route ? swap(slot.key, 1) : null} />;
         return [`${slot.route}|${slot.key}`, card];
       }))}
     />

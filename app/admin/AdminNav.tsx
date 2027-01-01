@@ -43,7 +43,7 @@ export function AdminNav({ groups, email, role }: { groups: AdminNavGroup[]; ema
       </nav>
       <div className={adminNavFooter}>
         <Link href="/">← View website</Link>
-        {system && <Link href={system.href} onClick={() => setOpen(false)}>System / Diagnostics</Link>}
+        {system && <Link href={system.href} onClick={() => setOpen(false)}>Site Health &amp; Security</Link>}
         <Link href="/admin/security" aria-current={pathname === "/admin/security" ? "page" : undefined} onClick={() => setOpen(false)}>Account security</Link>
         <p className={adminUser}>{email}</p>
         <form action={signOutAdmin}><button type="submit" className={buttonClass("outline", { small: true })}>Sign out</button></form>

@@ -11,7 +11,7 @@ const noop = () => undefined;
 
 test("admin navigation has four editor areas plus a separate system area", () => {
   const groups = buildAdminNav("owner");
-  assert.deepEqual(groups.map((group) => group.title), ["Pages & Content", "Media & Consent", "People & Enquiries", "Donations & Settings", "System / Diagnostics"]);
+  assert.deepEqual(groups.map((group) => group.title), ["Edit Website Pages & Stories", "Photos & Media", "Volunteers & Enquiries", "Donations & Charity Settings", "Site Health & Security"]);
   const content = groups[0];
   for (const label of ["Home", "About", "Programmes", "Stories", "Events", "Resources", "Volunteer", "Contact", "FAQ", "Donate", "Privacy policy", "Global header & footer"]) {
     assert.ok(content.items.some((item) => item.label === label), label);
@@ -59,7 +59,7 @@ test("admin dashboard groups tools into cards and moves heavy tools to their own
   const analytics = { configured: true, hostname: "x", range: "7d" as const, totals: { pageviews: 326, visits: 194, avgVisitDurationSeconds: 0, bounceRate: 0 }, series: [], topPages: [], referrers: [], devices: [], topCountries: [], vitals: { lcpMs: null, inpMs: null, cls: null } };
   const areas = buildAdminNav("owner").filter((group) => group.id !== "system");
   const html = renderToStaticMarkup(createElement(AdminDashboard, { areas, newsletterActive: 142, analytics, incidentCount: 0 }));
-  for (const text of ["What would you like to do?", "142 active subscribers", "326 pageviews · 194 visits · 7d", "0 unresolved", "Security / 2FA", "Pages &amp; Content"]) assert.ok(html.includes(text), text);
+  for (const text of ["What would you like to do?", "142 active subscribers", "326 pageviews · 194 visits · 7d", "0 unresolved", "Two-step Security", "Edit Website Pages &amp; Stories"]) assert.ok(html.includes(text), text);
   for (const href of ["/admin/newsletter", "/admin/health", "/admin/analytics", "/admin/incidents", "/admin/security"]) assert.ok(html.includes(`href="${href}"`), href);
   assert.doesNotMatch(html, /Export Excel|role="alert"|Auto-refresh/);
   const editor = renderToStaticMarkup(createElement(AdminDashboard, { areas, newsletterActive: null, analytics, incidentCount: 0 }));

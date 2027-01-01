@@ -12,7 +12,7 @@ const constraintMessages: [string, string][] = [
   ["volunteer_profiles_role_check", "Role must be between 1 and 120 characters."],
   ["volunteer_profiles_sort_order_check", "Display order must be 0 or higher."],
   ["media_alt_required", "Add meaningful alt text or mark the image decorative."],
-  ["enforce_media_publication_consent", "This image cannot be published until a valid publication consent record is linked in Media & Consent."],
+  ["enforce_media_publication_consent", "This image cannot be published until a valid publication consent record is linked in Photos & Media."],
 ];
 
 // Translates Postgres/PostgREST errors into plain English; never exposes SQL or constraint names.

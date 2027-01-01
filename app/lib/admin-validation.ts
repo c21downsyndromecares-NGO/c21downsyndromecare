@@ -41,7 +41,7 @@ export function validateAdminRecord(cmsModule: AdminModule, formData: FormData):
   for (const field of cmsModule.fields) candidate[field.name] = readField(field, formData);
   if (cmsModule.fields.some((field) => field.name === "slug")
     && (typeof candidate.slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(candidate.slug))) {
-    return { ok: false, error: "Use a lowercase URL slug with letters, numbers and hyphens." };
+    return { ok: false, error: "Use only lowercase letters, numbers and hyphens in the web link, for example “summer-family-day”." };
   }
 
   const schemaShape: Record<string, z.ZodType> = {};
