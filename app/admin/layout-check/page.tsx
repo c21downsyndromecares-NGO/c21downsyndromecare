@@ -6,6 +6,8 @@ import { LedgerReadinessView } from "../LedgerReadinessView";
 import { envStatusGroups } from "@/lib/env-status";
 import { DonationAppreciation } from "@/components/DonationAppreciation";
 import { SitewideHealth } from "../SitewideHealth";
+import { NewsletterOutreach } from "../NewsletterOutreach";
+import { getSiteUrl } from "@/lib/site-url";
 import { AdminSearch } from "../AdminSearch";
 import { SectionEditor } from "../SectionEditor";
 import { eyebrow } from "@/lib/ui-classes";
@@ -22,6 +24,7 @@ export default async function AdminLayoutCheck({ searchParams }: { searchParams:
   const published = { heading: "A long published heading that should wrap inside the card without creating horizontal page overflow", body: "Paragraph one of the live copy.\n\nParagraph two of the live copy with a veryveryveryveryveryveryveryveryveryveryverylongunbrokenwordtocheckwrapping." };
   return <AdminShell email="fixture@example.invalid" role="owner" idleGuard={false}>
     <SitewideHealth endpoint={`/admin/layout-check/health?state=${health === "degraded" || health === "critical" ? health : "healthy"}`} />
+    <NewsletterOutreach siteUrl={getSiteUrl()} summary={{ available: true, emailConfigured: true, signature: "Warm regards,\nFrom the C21 Down Syndrome Care Foundation Team", counts: { active: 142, total: 168, unsubscribed: 26 }, campaigns: [{ id: "c1", subject: "Fixture campaign subject", recipient_count: 140, sent_count: 140, failed_count: 0, status: "sent", created_at: "2026-12-20T09:00:00Z" }] }} />
     <p className={eyebrow}>Fixture</p>
     <h1>Pages</h1>
     <div className={adminMediaGrid}>
