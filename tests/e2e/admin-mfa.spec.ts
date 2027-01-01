@@ -82,6 +82,13 @@ test("login offers a primary passkey option above the password form", async ({ p
   await expect(passkey).toBeVisible();
   const [a, b] = await Promise.all([passkey.boundingBox(), page.locator("#e").boundingBox()]);
   expect(a!.y).toBeLessThan(b!.y);
+  await expect(page.getByText("Sign in directly with your fingerprint, face or screen lock—no authenticator code needed.")).toBeVisible();
+});
+
+test("security page passkey card explains direct sign-in", async ({ page }) => {
+  await open(page, "manage");
+  await expect(page.getByText("Sign in directly with your fingerprint, face or screen lock without needing an authenticator code.")).toBeVisible();
+  await expect(page.getByText("Two-step verification still applies")).toHaveCount(0);
 });
 
 test("WebAuthn MFA switched off shows a calm note, hides the passkey button and no alert", async ({ page }) => {

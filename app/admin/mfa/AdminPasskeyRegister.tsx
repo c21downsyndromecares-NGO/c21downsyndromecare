@@ -30,7 +30,7 @@ export function AdminPasskeyRegister({ preview = false }: { preview?: boolean })
 
   return <section className={mfaCard} aria-labelledby="admin-passkey-title">
     <h2 id="admin-passkey-title" className="mt-0 mb-1 text-xl">Passkey for faster sign-in</h2>
-    <p className={`${mfaHint} mb-4`}>Save a fingerprint, face or screen-lock passkey on this device to sign in without typing your password. Two-step verification still applies.</p>
+    <p className={`${mfaHint} mb-4`}>Save a fingerprint, face or screen-lock passkey on this device to sign in without typing your password. Sign in directly with your fingerprint, face or screen lock without needing an authenticator code.</p>
     {(supported || preview) && !unavailable
       ? <button type="button" onClick={register} disabled={busy} className={buttonClass("outline", { extra: "w-full border-(--link-color)!" })}><span aria-hidden="true">☝</span>{busy ? "Waiting for your device…" : "Register a passkey"}</button>
       : <p className={mfaHint}>{unavailable ? "Passkey sign-in is not switched on for this project yet." : "This browser or connection does not support passkeys."}</p>}

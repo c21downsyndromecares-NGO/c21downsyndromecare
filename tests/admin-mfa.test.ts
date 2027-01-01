@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { createHealthHandler, type HealthReport } from "../app/lib/sitewide-health";
-import { isPasskeySignInUnavailable, isWebauthnMfaUnavailable, decideAdminAccess, describeMfaError, PASSKEY_ALREADY_REGISTERED_MESSAGE, PASSKEY_CANCELLED_MESSAGE, PASSKEY_DOMAIN_MISMATCH_MESSAGE, isLastFactor, isValidTotpCode, nextMfaView, normaliseTotpCode, resolveAdminAccess, toAdminFactors, type AdminAccessDeps, type AdminFactor } from "../app/lib/admin-mfa";
+import { isPasskeySignInUnavailable, isWebauthnMfaUnavailable, decideAdminAccess, describeMfaError, hasStrongAdminAuth, readAmrFromAccessToken, PASSKEY_ALREADY_REGISTERED_MESSAGE, PASSKEY_CANCELLED_MESSAGE, PASSKEY_DOMAIN_MISMATCH_MESSAGE, isLastFactor, isValidTotpCode, nextMfaView, normaliseTotpCode, resolveAdminAccess, toAdminFactors, type AdminAccessDeps, type AdminFactor } from "../app/lib/admin-mfa";
 
 const totp: AdminFactor = { id: "a", type: "totp", name: "App", createdAt: "2027-01-01T00:00:00Z" };
 const passkey: AdminFactor = { id: "b", type: "webauthn", name: "Key", createdAt: "2027-01-01T00:00:00Z" };
@@ -140,4 +140,48 @@ test("passkey errors map to specific, sanitised messages", () => {
   assert.match(other.message, /passkey_limit: Too many passkeys/);
   assert.ok(other.message.length < 260);
   assert.doesNotMatch(other.message, /\n|\u0000/);
+});
+
+const amr = (...methods: string[]) => methods.map((method) => ({ method }));
+const fakeToken = (claims: object) => `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.y`;
+const guard = (levels: AssuranceLevelsArg, role: string | null = "owner") => resolveAdminAccess({
+  activityFresh: true, getUser: async () => ({ id: "u1", email: "a@x.org" }), getRole: async () => role,
+  getLevels: async () => levels ?? null, listFactors: async () => [], buildSession: (user, r) => ({ user, r }),
+});
+type AssuranceLevelsArg = Parameters<typeof decideAdminAccess>[0];
+
+test("password-only aal1 is blocked and needs TOTP", async () => {
+  const levels = { currentLevel: "aal1", nextLevel: "aal2", currentAuthenticationMethods: amr("password") };
+  assert.equal(hasStrongAdminAuth(levels), false);
+  assert.equal((await guard(levels)).status, "challenge");
+  assert.equal((await guard({ ...levels, nextLevel: "aal1" })).status, "enroll");
+});
+
+test("password + TOTP at aal2 is granted", async () => {
+  const levels = { currentLevel: "aal2", nextLevel: "aal2", currentAuthenticationMethods: amr("password", "totp") };
+  assert.equal(hasStrongAdminAuth(levels), true);
+  assert.equal((await guard(levels)).status, "ok");
+});
+
+test("passkey sign-in at aal1 is granted without an OTP, via levels or token amr", async () => {
+  for (const method of ["passkey", "webauthn"]) {
+    const levels = { currentLevel: "aal1", nextLevel: "aal2", currentAuthenticationMethods: amr(method) };
+    assert.equal((await guard(levels)).status, "ok");
+  }
+  const bare = { currentLevel: "aal1", nextLevel: "aal2" };
+  assert.equal(decideAdminAccess(bare, readAmrFromAccessToken(fakeToken({ amr: amr("passkey") }))), "allow");
+  assert.equal(decideAdminAccess(bare, readAmrFromAccessToken(fakeToken({ amr: amr("password") }))), "challenge");
+  assert.deepEqual(readAmrFromAccessToken("garbage"), []);
+});
+
+test("unauthenticated, non-admin and unknown-level sessions are rejected even with a passkey", async () => {
+  const passkey = { currentLevel: "aal1", nextLevel: "aal1", currentAuthenticationMethods: amr("passkey") };
+  assert.equal((await guard(passkey, null)).status, "signed-out");
+  assert.equal((await guard(null)).status, "signed-out");
+  assert.equal(hasStrongAdminAuth({ currentAuthenticationMethods: amr("passkey") }), false);
+  const signedOut = await resolveAdminAccess({
+    activityFresh: true, getUser: async () => null, getRole: async () => "owner", getLevels: async () => passkey,
+    listFactors: async () => [], buildSession: () => ({}),
+  });
+  assert.equal(signedOut.status, "signed-out");
 });

@@ -33,7 +33,7 @@ export async function signInAdmin(_previous: AdminAuthState, formData: FormData)
 }
 
 // Called after the browser completes a passkey sign-in. The session cookie is verified server-side before the activity window starts;
-// aal2 is still enforced by getAdminSession on every admin request.
+// getAdminSession still runs on every admin request and accepts aal2 or a passkey-established session.
 export async function completePasskeySignIn(): Promise<{ error?: string; redirectTo?: string }> {
   const supabase = await createSupabaseAdminConsoleClient();
   if (!supabase) return { error: "Supabase authentication is not configured." };

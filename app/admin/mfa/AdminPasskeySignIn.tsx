@@ -47,8 +47,8 @@ export function AdminPasskeySignIn({ preview = false }: { preview?: boolean }) {
   return <div className="mt-5 w-full">
     {!unavailable && <>
       <button type="button" onClick={signIn} disabled={busy} className={buttonClass("primary", { extra: "w-full min-h-14!" })}><span aria-hidden="true">☝</span>{busy ? "Waiting for your device…" : "Sign in with Passkey / Fingerprint"}</button>
-      <p className={mfaHint}>Fastest on a device you trust. You will still confirm a second step afterwards.</p>
-      <div className={mfaDivider} role="separator">or use your password</div>
+      <p className={mfaHint}>Sign in directly with your fingerprint, face or screen lock—no authenticator code needed.</p>
+      <div className={mfaDivider} role="separator">or use your password and an authenticator code</div>
     </>}
     <p className="m-0 min-h-6 text-[.9rem] text-(--muted)" role="status" aria-live="polite">{status}</p>
   </div>;

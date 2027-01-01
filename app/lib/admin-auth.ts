@@ -2,7 +2,7 @@ import "server-only";
 import { createSupabaseAdminConsoleClient } from "@/lib/supabase/server";
 import { readAdminCookies } from "@/lib/admin-session-cookies.server";
 import { isActivityFresh } from "@/lib/admin-session-policy";
-import { resolveAdminAccess, toAdminFactors, type AdminAccessState } from "@/lib/admin-mfa";
+import { readAmrFromAccessToken, resolveAdminAccess, toAdminFactors, type AdminAccessState } from "@/lib/admin-mfa";
 import type { AdminRole } from "@/lib/admin-cms";
 
 type Client = NonNullable<Awaited<ReturnType<typeof createSupabaseAdminConsoleClient>>>;
@@ -22,12 +22,13 @@ export async function getAdminAccessState(): Promise<AdminAccessState<AdminSessi
       return error || !data ? null : String(data.role);
     },
     getLevels: async () => { const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel(); return error ? null : data; },
+    getAmr: async () => { const { data } = await supabase.auth.getSession(); return readAmrFromAccessToken(data.session?.access_token); },
     listFactors: async () => { const { data } = await supabase.auth.mfa.listFactors(); return toAdminFactors(data?.all); },
     buildSession: (user, role) => ({ supabase, user, role: role as AdminRole }),
   });
 }
 
-// Used by every admin page, Server Action and /api/admin route: returns a session only when the admin is verified at aal2.
+// Used by every admin page, Server Action and /api/admin route: returns a session only when the admin is at aal2 or signed in with a passkey.
 export async function getAdminSession(): Promise<AdminSession | null> {
   const state = await getAdminAccessState();
   return state.status === "ok" ? state.session : null;
