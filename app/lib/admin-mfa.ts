@@ -1,11 +1,36 @@
 // Pure admin multi-factor rules (no DOM, React or Supabase imports) so the server guard and UI state can be unit tested.
-export type AssuranceLevels = { currentLevel?: string | null; nextLevel?: string | null };
+export type AuthMethod = { method?: string | null };
+export type AssuranceLevels = { currentLevel?: string | null; nextLevel?: string | null; currentAuthenticationMethods?: readonly (AuthMethod | string)[] | null };
 export type AdminAccessDecision = "allow" | "challenge" | "enroll" | "deny";
 
-// aal2 is the only level that reaches admin data. aal1 with a verified factor must challenge; aal1 without one must enrol.
-export function decideAdminAccess(levels: AssuranceLevels | null | undefined): AdminAccessDecision {
+const PASSKEY_METHODS = ["passkey", "webauthn"];
+
+function hasPasskeyMethod(methods: readonly (AuthMethod | string)[] | null | undefined): boolean {
+  return (methods ?? []).some((entry) => PASSKEY_METHODS.includes(String(typeof entry === "string" ? entry : entry?.method ?? "").toLowerCase()));
+}
+
+// Reads the `amr` claim of a Supabase access token. Only call this with a token already validated by auth.getUser().
+export function readAmrFromAccessToken(accessToken: string | null | undefined): AuthMethod[] {
+  try {
+    const payload = JSON.parse(Buffer.from(String(accessToken).split(".")[1] ?? "", "base64url").toString("utf8")) as { amr?: unknown };
+    return Array.isArray(payload.amr) ? payload.amr.filter((entry): entry is AuthMethod => typeof entry === "object" && entry !== null) : [];
+  } catch {
+    return [];
+  }
+}
+
+// Strong auth = aal2 (password + verified TOTP/WebAuthn factor) OR a session established with a passkey. Password-only aal1 is never strong.
+export function hasStrongAdminAuth(levels: AssuranceLevels | null | undefined, tokenAmr?: readonly AuthMethod[] | null): boolean {
+  if (!levels) return false;
+  if (levels.currentLevel === "aal2") return true;
+  if (levels.currentLevel !== "aal1") return false;
+  return hasPasskeyMethod(levels.currentAuthenticationMethods) || hasPasskeyMethod(tokenAmr);
+}
+
+// Strong auth reaches admin data. Password-only aal1 with a verified factor must challenge; without one it must enrol.
+export function decideAdminAccess(levels: AssuranceLevels | null | undefined, tokenAmr?: readonly AuthMethod[] | null): AdminAccessDecision {
   if (!levels) return "deny";
-  if (levels.currentLevel === "aal2") return "allow";
+  if (hasStrongAdminAuth(levels, tokenAmr)) return "allow";
   if (levels.currentLevel !== "aal1") return "deny";
   if (levels.nextLevel === "aal2") return "challenge";
   if (levels.nextLevel === "aal1") return "enroll";
@@ -33,6 +58,7 @@ export type AdminAccessDeps<Session> = {
   getUser: () => Promise<{ id: string; email?: string | null } | null>;
   getRole: (userId: string) => Promise<string | null>;
   getLevels: () => Promise<AssuranceLevels | null>;
+  getAmr?: () => Promise<readonly AuthMethod[]>;
   listFactors: () => Promise<AdminFactor[]>;
   buildSession: (user: { id: string; email?: string | null }, role: string) => Session;
 };
@@ -45,7 +71,7 @@ export async function resolveAdminAccess<Session>(deps: AdminAccessDeps<Session>
     if (!user) return { status: "signed-out" };
     const role = await deps.getRole(user.id);
     if (!role) return { status: "signed-out" };
-    const decision = decideAdminAccess(await deps.getLevels());
+    const decision = decideAdminAccess(await deps.getLevels(), deps.getAmr ? await deps.getAmr().catch(() => []) : []);
     const email = user.email ?? "Administrator";
     if (decision === "allow") return { status: "ok", session: deps.buildSession(user, role) };
     if (decision === "challenge") return { status: "challenge", email, factors: await deps.listFactors() };
