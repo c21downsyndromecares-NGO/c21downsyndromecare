@@ -65,7 +65,7 @@ export function AdminMfaChallenge({ email, factors, preview = false }: { email: 
     setBusy("passkey"); setStatus("Waiting for your fingerprint or passkey…");
     const { error } = await supabase.auth.mfa.webauthn.authenticate({ factorId: passkeys[0].id });
     setBusy(null);
-    if (error && isWebauthnMfaUnavailable(error) && totp) { setPasskeyOff(true); setStatus(WEBAUTHN_UNAVAILABLE_NOTE); return; }
+    if (error && isWebauthnMfaUnavailable(error) && totp) { setPasskeyOff(true); setStatus(""); return; }
     if (error) return void fail("passkey", error);
     setStatus("Verified. Opening administration…");
     router.refresh();

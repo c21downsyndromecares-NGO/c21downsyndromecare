@@ -78,26 +78,44 @@ export function normaliseTotpCode(value: string): string {
   return value.replace(/\D/g, "").slice(0, 6);
 }
 
+export const PASSKEY_DOMAIN_MISMATCH_MESSAGE = "Passkey domain mismatch — ensure both https://c21downsyndromecare.org and https://www.c21downsyndromecare.org are listed in Supabase Passkey Relying Party Origins.";
+export const PASSKEY_CANCELLED_MESSAGE = "Passkey prompt was cancelled or timed out — tap Register a passkey to try again.";
+export const PASSKEY_ALREADY_REGISTERED_MESSAGE = "This device already has a passkey registered for your account.";
+
 export type MfaFriendlyError = { title: string; message: string; actionHint: string };
 
 // Turns Supabase/WebAuthn errors into polite, actionable copy. Never echoes raw provider messages.
+// Strips control characters and anything token-like, then truncates, so a provider message is safe to show.
+export function sanitizeErrorText(value: unknown, max = 140): string {
+  return String(value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\b(eyJ[\w-]{10,}|[A-Za-z0-9_-]{32,})\b/g, "…").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
 export function describeMfaError(error: unknown, context: "totp" | "passkey" | "enroll" | "remove"): MfaFriendlyError {
-  const { code = "", name = "", message = "" } = (error ?? {}) as { code?: string; name?: string; message?: string };
-  const text = `${code} ${name} ${message}`;
-  if (context === "passkey" && (/NotAllowedError|ERROR_CEREMONY_ABORTED|AbortError|cancel/i.test(text))) {
-    return { title: "Passkey cancelled", message: "The fingerprint or passkey prompt was cancelled or timed out.", actionHint: "Try again, or use your authenticator app code instead." };
+  const { code = "", name = "", message = "", cause } = (error ?? {}) as { code?: string; name?: string; message?: string; cause?: { name?: string } };
+  const text = `${code} ${name} ${cause?.name ?? ""} ${message}`;
+  if (context === "passkey") {
+    if (/SecurityError|ERROR_INVALID_RP_ID|ERROR_INVALID_DOMAIN|relying party|rp ?id|origin/i.test(text)) {
+      return { title: "Passkey domain mismatch", message: PASSKEY_DOMAIN_MISMATCH_MESSAGE, actionHint: "" };
+    }
+    if (/NotAllowedError|ERROR_CEREMONY_ABORTED|AbortError|cancel|timed out/i.test(text)) {
+      return { title: "Passkey cancelled", message: PASSKEY_CANCELLED_MESSAGE, actionHint: "" };
+    }
+    if (/InvalidStateError|ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED|already registered/i.test(text)) {
+      return { title: "Passkey already added", message: PASSKEY_ALREADY_REGISTERED_MESSAGE, actionHint: "Use a different device, or an authenticator app as a backup." };
+    }
   }
   if (/webauthn.*(not_enabled|disabled)|mfa_webauthn_(enroll|verify)_not_enabled|not enabled/i.test(text)) {
     return { title: "Passkeys are not available", message: "Fingerprint / passkey sign-in is not switched on for this project.", actionHint: "Use an authenticator app code instead." };
-  }
-  if (/ERROR_AUTHENTICATOR|InvalidStateError|already registered/i.test(text)) {
-    return { title: "Passkey already added", message: "This device already has a passkey registered for your account.", actionHint: "Use a different device or an authenticator app as a backup." };
   }
   if (/rate|too many|over_request/i.test(text)) {
     return { title: "Too many attempts", message: "Too many verification attempts were made in a short time.", actionHint: "Wait a minute, then try again." };
   }
   if (context === "totp" && /invalid|expired|mfa_verification|challenge/i.test(text)) {
     return { title: "Code not accepted", message: "That code is invalid or has expired.", actionHint: "Enter the current 6-digit code from your authenticator app. Codes refresh every 30 seconds." };
+  }
+  if (context === "passkey") {
+    const detail = [sanitizeErrorText(code, 60), sanitizeErrorText(message)].filter(Boolean).join(": ");
+    return { title: "Passkey could not be completed", message: detail ? `Supabase reported: ${detail}` : "The passkey request failed without a reason.", actionHint: "Try again, or use your password or authenticator app." };
   }
   if (context === "remove") return { title: "Device not removed", message: "The device could not be removed.", actionHint: "Check your connection and try again." };
   if (context === "enroll") return { title: "Setup failed", message: "The authenticator could not be set up.", actionHint: "Refresh the page and try again." };

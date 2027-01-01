@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { createHealthHandler, type HealthReport } from "../app/lib/sitewide-health";
-import { isPasskeySignInUnavailable, isWebauthnMfaUnavailable, decideAdminAccess, describeMfaError, isLastFactor, isValidTotpCode, nextMfaView, normaliseTotpCode, resolveAdminAccess, toAdminFactors, type AdminAccessDeps, type AdminFactor } from "../app/lib/admin-mfa";
+import { isPasskeySignInUnavailable, isWebauthnMfaUnavailable, decideAdminAccess, describeMfaError, PASSKEY_ALREADY_REGISTERED_MESSAGE, PASSKEY_CANCELLED_MESSAGE, PASSKEY_DOMAIN_MISMATCH_MESSAGE, isLastFactor, isValidTotpCode, nextMfaView, normaliseTotpCode, resolveAdminAccess, toAdminFactors, type AdminAccessDeps, type AdminFactor } from "../app/lib/admin-mfa";
 
 const totp: AdminFactor = { id: "a", type: "totp", name: "App", createdAt: "2027-01-01T00:00:00Z" };
 const passkey: AdminFactor = { id: "b", type: "webauthn", name: "Key", createdAt: "2027-01-01T00:00:00Z" };
@@ -96,7 +96,7 @@ test("factors are limited to verified totp/webauthn and codes are normalised", (
 test("MFA errors are polite, actionable and never leak provider text", () => {
   const cancelled = describeMfaError({ name: "NotAllowedError", message: "The operation either timed out or was not allowed" }, "passkey");
   assert.match(cancelled.title, /cancelled/i);
-  assert.match(cancelled.actionHint, /authenticator/i);
+  assert.equal(cancelled.message, PASSKEY_CANCELLED_MESSAGE);
   assert.match(describeMfaError({ code: "mfa_webauthn_enroll_not_enabled" }, "enroll").title, /not available/i);
   const invalid = describeMfaError({ code: "mfa_verification_failed", message: "SECRET-internal" }, "totp");
   assert.match(invalid.message, /invalid or has expired/);
@@ -129,4 +129,15 @@ test("passkey sign-in keeps aal2 enforcement and verifies the session server-sid
   assert.match(read("app/admin/security/page.tsx"), /getAdminSession[^]*AdminPasskeyRegister/);
   // The guard itself is unchanged: a passkey session at aal1 still needs the MFA step.
   assert.equal(decideAdminAccess({ currentLevel: "aal1", nextLevel: "aal2" }), "challenge");
+});
+
+test("passkey errors map to specific, sanitised messages", () => {
+  assert.equal(describeMfaError({ name: "SecurityError", message: "The relying party ID is not a registrable domain suffix" }, "passkey").message, PASSKEY_DOMAIN_MISMATCH_MESSAGE);
+  assert.equal(describeMfaError({ code: "ERROR_INVALID_RP_ID" }, "passkey").message, PASSKEY_DOMAIN_MISMATCH_MESSAGE);
+  assert.equal(describeMfaError({ name: "NotAllowedError" }, "passkey").message, PASSKEY_CANCELLED_MESSAGE);
+  assert.equal(describeMfaError({ name: "InvalidStateError" }, "passkey").message, PASSKEY_ALREADY_REGISTERED_MESSAGE);
+  const other = describeMfaError({ code: "passkey_limit", message: "Too\nmany\u0000 passkeys " + "x".repeat(400) }, "passkey");
+  assert.match(other.message, /passkey_limit: Too many passkeys/);
+  assert.ok(other.message.length < 260);
+  assert.doesNotMatch(other.message, /\n|\u0000/);
 });
