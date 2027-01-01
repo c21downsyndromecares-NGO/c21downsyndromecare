@@ -16,6 +16,8 @@ An unconfigured checkout, public form submission and CMS do not simulate success
 
 `/`, `/about`, `/programs`, `/programs/[slug]`, `/donate`, `/donate/success`, `/donate/verify`, `/stories`, `/stories/[slug]`, `/events`, `/events/[slug]`, `/resources`, `/get-involved`, `/volunteer`, `/partner`, `/contact`, `/faq`, `/privacy`, `/terms`, `/accessibility`, `/safeguarding`, `/admin`, `/search`.
 
+The header search button, `Ctrl`/`Cmd`+`K`, or `/` opens quick navigation and live results. Share a search using `/search?q=...`. Core routes remain searchable without CMS configuration; published pages, registered sections, programmes, stories, upcoming events, resources and published FAQ settings are included when available. Drafts and admin routes are excluded.
+
 ## Email routing
 
 The public contact address defaults to `contact@c21downsyndromecare.org`. Set server-only `CONTACT_TO_EMAIL` or publish a `site_config` site setting with a `contactEmail` value to change the public address and contact-form notification recipient. Contact messages are saved before Resend notification is attempted; delivery failures are recorded as admin incidents and do not discard the saved enquiry.

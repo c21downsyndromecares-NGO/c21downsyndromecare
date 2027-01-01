@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { z } from "zod";
 import { SiteFrame } from "@/components/SiteFrame";
 import { HeroSublines } from "@/components/HeroSublines";
 import { VolunteersSection } from "@/components/VolunteersSection";
@@ -10,19 +9,7 @@ import { buttonClass, buttonRowClass } from "@/lib/button-classes";
 import { hero, section, sectionEvents, sectionFaq, sectionHeading, sectionHeadingRow } from "@/lib/layout-classes";
 import { eyebrow, lead } from "@/lib/ui-classes";
 import { badge, cardGrid, cardIcon, contentCard, donateBanner, eventCard, eventDate, familyBand, faqList, focusCard, focusNumber, textLink } from "@/lib/page-classes";
-
-const homepageSettingsSchema = z.object({
-  heroTitle: z.string().max(160).optional(),
-  heroDescription: z.string().max(1000).optional(),
-  missionTitle: z.string().max(160).optional(),
-  missionDescription: z.string().max(1000).optional(),
-  focusAreas: z.array(z.object({ title: z.string().min(1).max(100), description: z.string().min(1).max(500) })).max(6).optional(),
-  familyTitle: z.string().max(160).optional(),
-  familyDescription: z.string().max(1000).optional(),
-  storiesTitle: z.string().max(160).optional(),
-  eventsTitle: z.string().max(160).optional(),
-  faqItems: z.array(z.object({ question: z.string().min(1).max(250), answer: z.string().min(1).max(1000) })).max(12).optional(),
-}).passthrough();
+import { homepageSettingsSchema } from "@/lib/homepage-settings";
 
 export const dynamic = "force-dynamic";
 
