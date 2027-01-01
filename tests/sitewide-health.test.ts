@@ -45,7 +45,7 @@ test("a fully configured site reports healthy with the documented shape", async 
   const report = await runHealthChecks(buildHealthChecks(goodDeps()), { now: () => new Date("2027-01-01T10:00:00Z") });
   assert.equal(report.status, "healthy");
   assert.equal(report.checkedAt, "2027-01-01T10:00:00.000Z");
-  assert.deepEqual(report.checks.map((check) => check.id), ["supabase", "ledger", "paystack", "turnstile", "resend", "routes"]);
+  assert.deepEqual(report.checks.map((check) => check.id), ["supabase", "ledger", "paystack", "turnstile", "resend", "newsletter", "routes"]);
   for (const check of report.checks) {
     assert.deepEqual(Object.keys(check).sort(), ["actionHint", "id", "label", "latencyMs", "status", "summary"]);
     assert.equal(typeof check.latencyMs, "number");
