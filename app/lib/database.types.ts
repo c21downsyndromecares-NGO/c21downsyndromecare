@@ -51,6 +51,8 @@ export type Database = {
       cms_section_snapshots: Table<IdRow & { section_id: string; content: Json; position: number; reason: string; created_by: string | null }>;
       email_templates: Table<IdRow & { template_key: string; subject: string; body: string; enabled: boolean; created_by: string | null; updated_by: string | null }>;
       site_settings: Table<IdRow & { setting_key: string; value: Json; status: string; created_by: string | null; updated_by: string | null }>;
+      newsletter_subscribers: Table<IdRow & { email: string; status: string; consent: boolean; consent_at: string | null; subscribed_at: string; unsubscribed_at: string | null; unsubscribe_token: string; source: string }>;
+      newsletter_campaigns: Table<IdRow & { subject: string; body: string; signature: string; recipient_mode: string; recipient_count: number; sent_count: number; failed_count: number; status: string; sent_by: string | null }>;
       codebase_error_incidents: Table<IdRow & { route: string; message: string; digest: string | null; source: string; stack: string | null; occurrence_count: number; first_seen_at: string; last_seen_at: string; resolved_at: string | null; resolved_by: string | null }>;
     };
     Views: Record<string, never>;

@@ -15,6 +15,9 @@ import { SitewideHealth } from "./SitewideHealth";
 import type { WebAnalyticsSummary } from "@/lib/cloudflare-analytics-types";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { dismissCodebaseError } from "./error-actions";
+import { NewsletterOutreach } from "./NewsletterOutreach";
+import { getOutreachSummary } from "@/lib/newsletter-service.server";
+import { getSiteUrl } from "@/lib/site-url";
 
 
 export const metadata = { title: "Administration" };
@@ -35,6 +38,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
   const session = access.session;
   const areas = buildAdminNav(session.role).filter((group) => group.id !== "system");
+  const newsletter = ["owner", "admin"].includes(session.role) ? await getOutreachSummary() : null;
   const analytics7d = await getCloudflareWebAnalytics("7d");
   const incidentsService = createSupabaseAdminClient();
   const { data: incidents } = incidentsService
@@ -59,6 +63,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return <AdminShell email={session.user.email ?? "Administrator"} role={session.role}>
     <SitewideHealth />
+    {newsletter && <NewsletterOutreach summary={newsletter} siteUrl={getSiteUrl()} />}
     <section className="mt-6">
       <p className={eyebrow}>Codebase incidents</p>
       <h2 className="mt-1 text-xl font-semibold">Unresolved errors</h2>

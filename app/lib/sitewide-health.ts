@@ -119,6 +119,24 @@ async function checkSupabase(deps: HealthDeps): Promise<CheckOutcome> {
   return { status: "healthy", summary: "Database and Auth respond; content tables are ready.", actionHint: none };
 }
 
+async function checkNewsletter(deps: HealthDeps): Promise<CheckOutcome> {
+  const serverReady = deps.probe && set(deps.env, "NEXT_PUBLIC_SUPABASE_URL") && set(deps.env, "SUPABASE_SERVICE_ROLE_KEY");
+  if (!serverReady) return { status: "critical", summary: "Newsletter signups cannot be stored: Supabase is not fully configured.", actionHint: "Set the Supabase URL and service role key. Visitors currently see a polite 'try again' message." };
+  const [subscribers, campaigns] = await Promise.all([
+    deps.probe!("newsletter_subscribers", "id,email,status,subscribed_at,unsubscribed_at,unsubscribe_token,consent"),
+    deps.probe!("newsletter_campaigns", "id,subject,status,recipient_count,sent_count"),
+  ]);
+  const failed = [subscribers, campaigns].find((result) => result.error)?.error;
+  if (failed) {
+    const schema = ["PGRST205", "42P01", "42703"].includes(failed.code ?? "");
+    return { status: "critical", summary: schema ? "Newsletter tables are missing, so signups are failing." : "The database could not serve a newsletter query.", actionHint: schema ? "Apply the newsletter_outreach migration (newsletter_subscribers and newsletter_campaigns) to the Supabase project." : "Check the Supabase project status and the service role key." };
+  }
+  const key = deps.env.RESEND_API_KEY?.trim();
+  const sender = set(deps.env, "RESEND_FROM_NEWSLETTER") || set(deps.env, "C21_RECEIPT_FROM") || set(deps.env, "RESEND_FROM_DONATIONS");
+  if (!key || !key.startsWith("re_") || !sender) return { status: "degraded", summary: "Signups are saved, but welcome emails and admin outreach cannot be sent: Resend key or sender address is missing.", actionHint: "Set RESEND_API_KEY and a verified sender (RESEND_FROM_NEWSLETTER or C21_RECEIPT_FROM)." };
+  return { status: "healthy", summary: "Subscriber tables are ready and Resend is configured for welcome emails and outreach.", actionHint: none };
+}
+
 export const criticalRoutes = ["/", "/donate", "/faq"] as const;
 
 async function checkRoutes(deps: HealthDeps): Promise<CheckOutcome> {
@@ -138,6 +156,7 @@ export function buildHealthChecks(deps: HealthDeps): CheckDefinition[] {
     { id: "paystack", label: "Paystack payments", run: async () => checkPaystackConfig(deps.env) },
     { id: "turnstile", label: "Spam protection (Turnstile)", run: async () => checkTurnstileConfig(deps.env) },
     { id: "resend", label: "Transactional email (Resend)", run: async () => checkResendConfig(deps.env) },
+    { id: "newsletter", label: "Newsletter & Subscriber System", run: () => checkNewsletter(deps) },
     { id: "routes", label: "Public pages", run: () => checkRoutes(deps) },
   ];
 }
