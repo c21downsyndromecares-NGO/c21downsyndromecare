@@ -80,6 +80,7 @@ export default async function ContentPage({ params }: Props) {
   const page = pageCopy[path];
   const cmsPage = await getPublishedPage(path);
   if (cmsPage) return <SiteFrame><main id="main-content" className={pageMain}><div className={pageHeading}><p className={eyebrow}>Chromosome 21 Down Syndrome Care Foundation</p><h1>{cmsPage.title}</h1><p>{cmsPage.description}</p></div>{cmsPage.sections.map((section, index) => <section className={cms.section} key={`${section.section_type}-${index}`}>{section.heading && <h2>{section.heading}</h2>}{section.body.split(/\n{2,}/).map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}{section.media && <figure><Image src={section.media.url} alt={section.media.decorative ? "" : section.media.alt} width={1000} height={650} unoptimized /><figcaption>{section.media.caption}</figcaption></figure>}</section>)}</main></SiteFrame>;
+  if (path === "articles") redirect("/stories");
   if (!page && !labels[path]) notFound();
   const title = hero.title || page?.title || labels[path];
   const copy = hero.description || page?.description || (path === "volunteer" ? fixedHeroCopy["/volunteer"].description : "Contact Chromosome 21 Down Syndrome Care Foundation to explore ways to work together.");

@@ -46,7 +46,11 @@ async function audit(page: Page, route: string) {
     const content = await response!.text();
     if (route === "/robots.txt") expect(content).toContain("Disallow: /admin");
     if (route === "/sitemap.xml") expect(content).toContain("<urlset");
-    if (route === "/llms.txt") expect(content).toContain("# Chromosome 21 Down Syndrome Care Foundation");
+    if (route === "/llms.txt") {
+      expect(response!.headers()["content-type"]).toMatch(/^text\/plain;\s*charset=utf-8/i);
+      expect(content).toMatch(/^# Chromosome 21 Down Syndrome Care Foundation\n/);
+      expect(content).toMatch(/^- \[[^\]]+\]\(https?:\/\/[^)]+\): .+$/m);
+    }
     expect(problems, `${route} console/page/network errors`).toEqual([]);
     return;
   }
