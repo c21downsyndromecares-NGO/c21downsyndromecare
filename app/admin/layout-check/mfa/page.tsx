@@ -5,6 +5,8 @@ import { adminLogin } from "@/lib/admin-classes";
 import { AdminMfaChallenge } from "../../mfa/AdminMfaChallenge";
 import { AdminMfaEnroll } from "../../mfa/AdminMfaEnroll";
 import { AdminFactorManager } from "../../mfa/AdminFactorManager";
+import { AdminPasskeySignIn } from "../../mfa/AdminPasskeySignIn";
+import { AdminPasskeyRegister } from "../../mfa/AdminPasskeyRegister";
 import { AdminShell } from "../../AdminShell";
 
 export const metadata = { title: "Admin MFA layout check", robots: { index: false, follow: false } };
@@ -25,11 +27,15 @@ export default async function AdminMfaLayoutCheck({ searchParams }: { searchPara
   if (view === "manage") {
     return <AdminShell email="fixture@example.invalid" role="owner" idleGuard={false}>
       <h1>Two-step verification</h1>
-      <div className="mt-6 grid max-w-[720px] gap-6"><AdminFactorManager factors={factors} preview /><AdminMfaEnroll mode="add" preview={{ qr, secret: "JBSW Y3DP EHPK 3PXP" }} /></div>
+      <div className="mt-6 grid max-w-[720px] gap-6"><AdminFactorManager factors={factors} preview /><AdminPasskeyRegister preview /><AdminMfaEnroll mode="add" preview={{ qr, secret: "JBSW Y3DP EHPK 3PXP" }} /></div>
     </AdminShell>;
   }
-  const challenge = view !== "enroll";
+  if (view === "login") {
+    return <main className={adminLogin}><Brand /><h1>Administration</h1><p>Sign in with an authorised administrator account to continue.</p><AdminPasskeySignIn preview />
+      <form className="w-full rounded-xl border border-(--line) p-6 [&_label]:mt-4 [&_label]:mb-1.5 [&_label]:block [&_label]:font-bold [&_input]:min-h-11 [&_input]:w-full [&_input]:rounded-md [&_input]:border [&_input]:border-(--line) [&_input]:px-3"><label htmlFor="e">Email address</label><input id="e" type="email" /><label htmlFor="p">Password</label><input id="p" type="password" /></form></main>;
+  }
+  const challenge = view !== "enroll" && view !== "enroll-off";
   return <main className={adminLogin}><Brand /><h1>{challenge ? "Two-step verification" : "Admin security setup"}</h1>
-    {challenge ? <AdminMfaChallenge email="fixture@example.invalid" factors={view === "totp" ? [factors[0]] : factors} preview /> : <AdminMfaEnroll mode="setup" preview={{ qr, secret: "JBSW Y3DP EHPK 3PXP" }} />}
+    {challenge ? <AdminMfaChallenge email="fixture@example.invalid" factors={view === "totp" ? [factors[0]] : factors} preview /> : <AdminMfaEnroll mode="setup" webauthnUnavailable={view === "enroll-off"} preview={{ qr, secret: "JBSW Y3DP EHPK 3PXP" }} />}
     <Link href="/">Return to Chromosome 21 Down Syndrome Care Foundation</Link></main>;
 }

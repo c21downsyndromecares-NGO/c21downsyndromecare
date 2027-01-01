@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { createHealthHandler, type HealthReport } from "../app/lib/sitewide-health";
-import { decideAdminAccess, describeMfaError, isLastFactor, isValidTotpCode, nextMfaView, normaliseTotpCode, resolveAdminAccess, toAdminFactors, type AdminAccessDeps, type AdminFactor } from "../app/lib/admin-mfa";
+import { isPasskeySignInUnavailable, isWebauthnMfaUnavailable, decideAdminAccess, describeMfaError, isLastFactor, isValidTotpCode, nextMfaView, normaliseTotpCode, resolveAdminAccess, toAdminFactors, type AdminAccessDeps, type AdminFactor } from "../app/lib/admin-mfa";
 
 const totp: AdminFactor = { id: "a", type: "totp", name: "App", createdAt: "2027-01-01T00:00:00Z" };
 const passkey: AdminFactor = { id: "b", type: "webauthn", name: "Key", createdAt: "2027-01-01T00:00:00Z" };
@@ -102,4 +102,31 @@ test("MFA errors are polite, actionable and never leak provider text", () => {
   assert.match(invalid.message, /invalid or has expired/);
   assert.ok(!JSON.stringify(invalid).includes("SECRET"));
   assert.match(describeMfaError(new Error("x"), "remove").title, /not removed/i);
+});
+
+test("WebAuthn MFA being switched off is detected as a calm state, other errors are not", () => {
+  assert.equal(isWebauthnMfaUnavailable({ code: "mfa_webauthn_enroll_not_enabled" }), true);
+  assert.equal(isWebauthnMfaUnavailable({ code: "mfa_webauthn_verify_not_enabled" }), true);
+  assert.equal(isWebauthnMfaUnavailable({ code: "mfa_factor_type_disabled" }), true);
+  assert.equal(isWebauthnMfaUnavailable({ message: "WebAuthn MFA is not enabled" }), true);
+  assert.equal(isWebauthnMfaUnavailable({ name: "NotAllowedError", message: "cancelled" }), false);
+  assert.equal(isWebauthnMfaUnavailable({ code: "mfa_verification_failed" }), false);
+  assert.equal(isWebauthnMfaUnavailable(null), false);
+});
+
+test("passkey sign-in unavailability is distinguished from user cancellation", () => {
+  assert.equal(isPasskeySignInUnavailable({ message: "Passkeys are not enabled" }), true);
+  assert.equal(isPasskeySignInUnavailable({ code: "passkey_not_enabled" }), true);
+  assert.equal(isPasskeySignInUnavailable({ name: "NotAllowedError" }), false);
+});
+
+test("passkey sign-in keeps aal2 enforcement and verifies the session server-side", () => {
+  const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+  const actions = read("app/admin/actions.ts");
+  assert.match(actions, /completePasskeySignIn[^]*auth\.getUser\(\)[^]*admin_roles[^]*markAdminActivity/);
+  assert.match(read("app/admin/mfa/AdminPasskeySignIn.tsx"), /signInWithPasskey\(\)/);
+  assert.match(read("app/admin/mfa/AdminPasskeyRegister.tsx"), /registerPasskey\(\)/);
+  assert.match(read("app/admin/security/page.tsx"), /getAdminSession[^]*AdminPasskeyRegister/);
+  // The guard itself is unchanged: a passkey session at aal1 still needs the MFA step.
+  assert.equal(decideAdminAccess({ currentLevel: "aal1", nextLevel: "aal2" }), "challenge");
 });

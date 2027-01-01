@@ -5,6 +5,7 @@ import { getAdminAccessState } from "@/lib/admin-auth";
 import { AdminShell } from "./AdminShell";
 import { AdminLoginForm } from "./AdminLoginForm";
 import { AdminMfaChallenge } from "./mfa/AdminMfaChallenge";
+import { AdminPasskeySignIn } from "./mfa/AdminPasskeySignIn";
 import { AdminMfaEnroll } from "./mfa/AdminMfaEnroll";
 import { eyebrow } from "@/lib/ui-classes";
 import { adminAreaTile, adminAreas, adminLogin } from "@/lib/admin-classes";
@@ -30,7 +31,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
   if (access.status !== "ok") {
     const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-    return <main className={adminLogin}><Brand /><h1>Administration</h1>{expired && <p role="status">You were signed out after a period of inactivity. Sign in again to continue where you left off.</p>}<p>{configured ? "Sign in with an authorised Chromosome 21 Down Syndrome Care Foundation administrator account to continue." : "Configure the Chromosome 21 Down Syndrome Care Foundation Supabase URL and anonymous key to enable administrator sign-in. No admin access is granted until the service is configured."}</p>{configured && <AdminLoginForm />}<Link href="/">Return to Chromosome 21 Down Syndrome Care Foundation</Link></main>;
+    return <main className={adminLogin}><Brand /><h1>Administration</h1>{expired && <p role="status">You were signed out after a period of inactivity. Sign in again to continue where you left off.</p>}<p>{configured ? "Sign in with an authorised Chromosome 21 Down Syndrome Care Foundation administrator account to continue." : "Configure the Chromosome 21 Down Syndrome Care Foundation Supabase URL and anonymous key to enable administrator sign-in. No admin access is granted until the service is configured."}</p>{configured && <><AdminPasskeySignIn /><AdminLoginForm /></>}<Link href="/">Return to Chromosome 21 Down Syndrome Care Foundation</Link></main>;
   }
   const session = access.session;
   const areas = buildAdminNav(session.role).filter((group) => group.id !== "system");

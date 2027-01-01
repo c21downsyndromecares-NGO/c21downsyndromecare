@@ -10,7 +10,7 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { clearAdminActivity, markAdminActivity, readAdminCookies } from "@/lib/admin-session-cookies.server";
 import { resumePath, safeAdminPath } from "@/lib/admin-session-policy";
 import { applyMediaConsent } from "@/lib/media-consent.server";
-import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient, createSupabaseAdminConsoleClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendApplicationConfirmation, sendDonationReceipt } from "@/lib/email";
 import { deliverCancellationJob } from "@/lib/subscription-cancellation.server";
 
@@ -30,6 +30,23 @@ export async function signInAdmin(_previous: AdminAuthState, formData: FormData)
   const resume = resumePath((await readAdminCookies()).resume);
   await markAdminActivity(resume);
   redirect(resume ?? "/admin");
+}
+
+// Called after the browser completes a passkey sign-in. The session cookie is verified server-side before the activity window starts;
+// aal2 is still enforced by getAdminSession on every admin request.
+export async function completePasskeySignIn(): Promise<{ error?: string; redirectTo?: string }> {
+  const supabase = await createSupabaseAdminConsoleClient();
+  if (!supabase) return { error: "Supabase authentication is not configured." };
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) return { error: "Passkey sign-in could not be confirmed. Try again or use your password." };
+  const { data: role } = await supabase.from("admin_roles").select("role").eq("user_id", user.id).maybeSingle();
+  if (!role) {
+    await supabase.auth.signOut();
+    return { error: "This passkey is not linked to an administrator account." };
+  }
+  const resume = resumePath((await readAdminCookies()).resume);
+  await markAdminActivity(resume);
+  return { redirectTo: resume ?? "/admin" };
 }
 
 // Ends an idle session but remembers the screen so a prompt sign-in continues from it.

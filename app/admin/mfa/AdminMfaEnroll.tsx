@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signOutAdmin } from "../actions";
 import { buttonClass } from "@/lib/button-classes";
-import { describeMfaError, isValidTotpCode, normaliseTotpCode } from "@/lib/admin-mfa";
+import { describeMfaError, isValidTotpCode, isWebauthnMfaUnavailable, normaliseTotpCode, WEBAUTHN_UNAVAILABLE_NOTE } from "@/lib/admin-mfa";
 import { showSiteError } from "@/lib/site-error";
 import { createMfaBrowserClient, usePasskeySupport } from "./browser-client";
 import { mfaCard, mfaCode, mfaDivider, mfaError, mfaHint, mfaQr, mfaSecret, mfaStepNumber, mfaSteps } from "./mfa-classes";
@@ -13,7 +13,7 @@ type Enrollment = { factorId: string; qr: string; secret: string };
 export type MfaPreview = { qr: string; secret: string };
 
 // mode "setup" gates a first-time admin; mode "add" registers a backup device from the security page.
-export function AdminMfaEnroll({ mode, preview }: { mode: "setup" | "add"; preview?: MfaPreview }) {
+export function AdminMfaEnroll({ mode, preview, webauthnUnavailable = false }: { mode: "setup" | "add"; preview?: MfaPreview; webauthnUnavailable?: boolean }) {
   const router = useRouter();
   const passkeySupported = usePasskeySupport();
   const [enrollment, setEnrollment] = useState<Enrollment | null>(preview ? { factorId: "preview", ...preview } : null);
@@ -21,6 +21,7 @@ export function AdminMfaEnroll({ mode, preview }: { mode: "setup" | "add"; previ
   const [code, setCode] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [status, setStatus] = useState("");
+  const [passkeyOff, setPasskeyOff] = useState(webauthnUnavailable);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<"verify" | "passkey" | null>(null);
   const started = useRef(false);
@@ -92,6 +93,8 @@ export function AdminMfaEnroll({ mode, preview }: { mode: "setup" | "add"; previ
     setBusy("passkey"); setStatus("Waiting for your fingerprint or passkey…");
     const { error } = await supabase.auth.mfa.webauthn.register({ friendlyName: `Passkey ${new Date().toISOString().slice(0, 10)} ${crypto.randomUUID().slice(0, 4)}` });
     setBusy(null);
+    // WebAuthn as a second factor may be switched off in Supabase; that is a calm state, not an error.
+    if (error && isWebauthnMfaUnavailable(error)) { setPasskeyOff(true); setStatus(WEBAUTHN_UNAVAILABLE_NOTE); return; }
     if (error) return void report("passkey", error);
     setStatus("Passkey added. Opening administration…");
     router.refresh();
@@ -127,11 +130,12 @@ export function AdminMfaEnroll({ mode, preview }: { mode: "setup" | "add"; previ
         <button type="submit" disabled={!enrollment || busy !== null} className={buttonClass("primary", { extra: "mt-3 w-full" })}>{busy === "verify" ? "Verifying…" : "Verify and turn on"}</button>
       </form></li>
     </ol>
-    {passkeySupported && <>
-      <div className={mfaDivider} role="separator">or</div>
-      <button type="button" onClick={addPasskey} disabled={busy !== null} className={buttonClass("outline", { extra: "w-full border-(--link-color)!" })}><span aria-hidden="true">☝</span>{busy === "passkey" ? "Waiting for your device…" : "Use fingerprint / passkey instead"}</button>
-      <p className={mfaHint}>If passkeys are not switched on for this project you will be told, and the authenticator app above still works.</p>
-    </>}
+    {passkeyOff
+      ? <p className="mt-5 mb-0 rounded-md border border-(--line) bg-(--surface-soft) p-3 text-[.95rem] text-(--ink)" data-testid="webauthn-unavailable">{WEBAUTHN_UNAVAILABLE_NOTE}</p>
+      : (passkeySupported || preview) && <>
+        <div className={mfaDivider} role="separator">or</div>
+        <button type="button" onClick={addPasskey} disabled={busy !== null} className={buttonClass("outline", { extra: "w-full border-(--link-color)!" })}><span aria-hidden="true">☝</span>{busy === "passkey" ? "Waiting for your device…" : "Use fingerprint / passkey instead"}</button>
+      </>}
     <p className="mt-4 mb-0 min-h-6 text-[.9rem] text-(--muted)" role="status" aria-live="polite">{status}</p>
     {mode === "setup" && <form action={signOutAdmin} className="mt-2"><button type="submit" className="min-h-11 cursor-pointer bg-transparent px-1 text-(--link-color) underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus)">Sign out</button></form>}
   </section>;

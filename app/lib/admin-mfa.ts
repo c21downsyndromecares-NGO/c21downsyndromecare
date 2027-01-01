@@ -103,3 +103,20 @@ export function describeMfaError(error: unknown, context: "totp" | "passkey" | "
   if (context === "enroll") return { title: "Setup failed", message: "The authenticator could not be set up.", actionHint: "Refresh the page and try again." };
   return { title: "Verification failed", message: "Verification could not be completed.", actionHint: "Check your connection and try again." };
 }
+
+export const WEBAUTHN_UNAVAILABLE_NOTE = "Authenticator app is active for two-step verification.";
+
+// True when Supabase reports that WebAuthn as a second factor (or the factor type) is switched off. This is a configuration
+// state, not a user mistake, so the UI shows a calm note instead of an error banner.
+export function isWebauthnMfaUnavailable(error: unknown): boolean {
+  const { code = "", message = "" } = (error ?? {}) as { code?: string; message?: string };
+  return /mfa_webauthn_(enroll|verify)_not_enabled|mfa_factor_type_disabled/i.test(code)
+    || /webauthn.*(not enabled|disabled)|factor type.*(not enabled|disabled)/i.test(message);
+}
+
+// True when passkey sign-in (a first factor) is not switched on for the project.
+export function isPasskeySignInUnavailable(error: unknown): boolean {
+  const { code = "", message = "" } = (error ?? {}) as { code?: string; message?: string };
+  return /passkey.*(not_enabled|disabled)|webauthn.*(not_enabled|disabled)/i.test(code)
+    || /passkeys?.*(not enabled|disabled)|webauthn.*(not enabled|disabled)/i.test(message);
+}
