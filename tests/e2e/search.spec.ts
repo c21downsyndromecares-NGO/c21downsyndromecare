@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test("the articles link resolves to stories when no articles page exists", async ({ page }) => {
+  const response = await page.goto("/articles");
+  expect(response?.status()).toBe(200);
+  await expect(page).toHaveURL(/\/stories$/);
+});
+
 async function checkLayout(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

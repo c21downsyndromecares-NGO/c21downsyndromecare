@@ -54,7 +54,7 @@ Status key: **approved** = wired as seed; **needs-cleanup** = wired only after t
 
 - Single source: `app/lib/nav-links.ts` (`primaryNavLinks`, `navCta`). It drives the interactive `Navigation` (desktop bar and mobile drawer) **and** the `header_nav` default in `app/lib/cms-sections.ts`, so the built-in nav and CMS default cannot diverge (checked in `tests/cms-sections.test.ts`).
 - Order, desktop and mobile: Home, About, Contact, Volunteer, Projects, Articles, FAQ, then the Donate button. Home is inline in the bar, not under the logo. Breadcrumbs only appear on sub-pages.
-- Label to route mapping: Projects → `/programs`, Articles → `/stories` (existing routes; no `/projects` or `/articles` routes were added).
+- Label to route mapping: Projects → `/programs`, Articles → `/stories`. `/projects` redirects to `/programs`; `/articles` redirects to `/stories` when no CMS page exists at `/articles`.
 - **Parity gap:** the interactive nav still reads these built-in links; a *published* `site-header` section is stored and previewed in the CMS but is not yet consumed by `Navigation`. Events, Resources, Partner and policy pages remain reachable through the footer, the mobile policy links and page content.
 - Removed from the header: the About and Get involved dropdowns, Events and Resources links (now footer/page links).
 
