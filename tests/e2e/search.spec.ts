@@ -5,6 +5,28 @@ async function checkLayout(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`filtered empty state and result spacing at ${viewport.width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/search?q=donate&category=faqs");
+    const main = page.locator("main");
+    await expect(main.getByText("No results in FAQs.")).toBeVisible();
+    await expect(main.getByText(/or choose a suggested page below/)).toBeVisible();
+    await expect(main.locator("section").getByRole("link", { name: "FAQs", exact: true })).toHaveAttribute("href", "/faq");
+    await checkLayout(page);
+    await page.screenshot({ path: testInfo.outputPath(`filtered-empty-${viewport.width}.png`), fullPage: true });
+    await main.getByRole("link", { name: "All", exact: true }).last().click();
+    const result = main.getByRole("link", { name: /Donate \/ Support Us/ }).first();
+    await expect(result).toHaveAttribute("href", "/donate");
+    expect(await result.evaluate((element) => getComputedStyle(element.parentElement!).paddingBottom)).toBe("96px");
+    await checkLayout(page);
+    await page.goto("/search?q=donate&category=all");
+    await page.screenshot({ path: testInfo.outputPath(`search-results-${viewport.width}.png`), fullPage: true });
+    await page.goto("/search?q=zzzxxyynotfound&category=all");
+    await expect(main.getByText(/No results in/)).toHaveCount(0);
+  });
+}
+
 for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   test(`quick search and search page at ${viewport.width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
