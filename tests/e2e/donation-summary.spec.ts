@@ -9,6 +9,21 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     const summary = form.locator('strong[aria-live="polite"]');
 
     await amount.fill("");
+    const contrast = await form.evaluate((element) => {
+      const channels = (color: string) => {
+        const values = color.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+        return color.startsWith("color(srgb ") ? values : values.map((value) => value / 255);
+      };
+      const luminance = (color: string) => channels(color)
+        .map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+      return [...element.querySelectorAll('button[aria-pressed="true"], button[type="submit"]')].map((button) => {
+        const style = getComputedStyle(button);
+        const values = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => b - a);
+        return (values[0] + 0.05) / (values[1] + 0.05);
+      });
+    });
+    expect(Math.min(...contrast)).toBeGreaterThanOrEqual(4.5);
     await expect(summary).toHaveText("Enter an amount above");
     await amount.fill("5000");
     await expect(summary).toHaveText("₦5,000");

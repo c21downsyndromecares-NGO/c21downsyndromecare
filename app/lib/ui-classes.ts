@@ -14,7 +14,7 @@ export const donate = {
   aside: "rounded-xl bg-(--blue-tint) p-6 [&_p]:text-(--muted) [&_p:last-child]:mb-0",
   form: "rounded-xl border border-(--line) bg-(--surface) p-6 [&_label]:mt-4 [&_label]:mb-1.5 [&_label]:block [&_label]:font-bold [&_fieldset]:m-0 [&_fieldset]:mb-5 [&_fieldset]:border-0 [&_fieldset]:p-0 [&_legend]:mb-2.5 [&_legend]:font-[750]",
   grid: "grid grid-cols-2 gap-2.5",
-  choice: "min-h-[46px] cursor-pointer rounded-lg border border-(--line) bg-(--surface) p-2 font-[750] aria-pressed:border-(--c21-blue) aria-pressed:bg-(--blue-soft) aria-pressed:text-(--c21-blue) aria-pressed:shadow-[inset_0_0_0_1px_var(--c21-blue)]",
+  choice: "min-h-[46px] cursor-pointer rounded-lg border border-(--line) bg-(--surface) p-2 font-[750] aria-pressed:border-(--c21-blue) aria-pressed:bg-(--blue-soft) aria-pressed:text-(--ink) aria-pressed:shadow-[inset_0_0_0_1px_var(--c21-blue)]",
   summary: "mt-6 mb-4 grid grid-cols-[1fr_auto] gap-2 rounded-lg bg-(--surface-soft) p-[18px] [&_strong]:text-[1.25rem] [&_small]:col-span-full [&_small]:text-(--muted)",
 };
 
