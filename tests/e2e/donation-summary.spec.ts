@@ -48,13 +48,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
   });
 }
 
-test("mobile donation controls remain clear of the floating dock", async ({ page }) => {
+test("mobile donation form and footer remain clear of the floating dock", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/donate");
   const overlaps = await page.evaluate(async () => {
     document.documentElement.style.scrollBehavior = "auto";
     const form = document.querySelector("form")!;
-    const controls = [...form.querySelectorAll("button, input, label")];
+    const controls = [...form.querySelectorAll("button, input, label"), ...document.querySelectorAll("footer p, footer h2, footer a, footer button, footer input, footer label, footer span")];
     const found = new Set<string>();
     for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight; y += 40) {
       window.scrollTo(0, y);
