@@ -36,7 +36,7 @@ test.describe("admin sign-in errors against a local auth stub", () => {
     if (server?.listening) await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   });
 
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 360, height: 800 }]) {
     test(`cancelled passkey has one actionable alert at ${viewport.width}x${viewport.height}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -63,6 +63,11 @@ test.describe("admin sign-in errors against a local auth stub", () => {
       await expect(banner).not.toContainText(/register a passkey/i);
       await expect(page.getByRole("button", { name: "Sign in with Passkey / Fingerprint" })).toBeEnabled();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect.poll(async () => {
+        const [alertBox, logoBox] = await Promise.all([banner.boundingBox(), page.locator("main .brand-logo:visible").boundingBox()]);
+        return alertBox && logoBox ? logoBox.y - (alertBox.y + alertBox.height) : -1;
+      }, { message: "the alert must not cover the logo" }).toBeGreaterThanOrEqual(0);
       if (process.env.E2E_SCREENSHOT_DIR) {
         mkdirSync(process.env.E2E_SCREENSHOT_DIR, { recursive: true });
         await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/passkey-cancelled-${viewport.width}x${viewport.height}.png`, fullPage: true });
@@ -79,6 +84,9 @@ test.describe("admin sign-in errors against a local auth stub", () => {
       await expect(page.getByTestId("site-error-banner")).toContainText(incorrect);
       await expect(page.getByText(incorrect, { exact: true })).toHaveCount(1);
       await expect(page.locator("form").getByText(incorrect)).toHaveCount(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const [alertBox, logoBox] = await Promise.all([page.getByTestId("site-error-banner").boundingBox(), page.locator("main .brand-logo:visible").boundingBox()]);
+      expect(logoBox!.y).toBeGreaterThanOrEqual(alertBox!.y + alertBox!.height);
       await page.getByRole("button", { name: "Dismiss error" }).click();
     }
   });

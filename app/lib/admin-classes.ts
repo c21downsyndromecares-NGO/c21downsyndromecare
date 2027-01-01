@@ -1,7 +1,7 @@
 // Admin dashboard classes as Tailwind utilities (see .github/copilot-instructions.md).
 const controls = "[&_:is(input,select,textarea)]:min-h-11 [&_:is(input,select,textarea)]:rounded-md [&_:is(input,select,textarea)]:border-(--line) [&_:is(input,select,textarea)]:bg-(--surface) [&_:is(input,select,textarea)]:px-3 [&_:is(input,select,textarea)]:py-2.5 [&_:is(input,select,textarea)]:text-(--ink) [&_:is(input,select,textarea)]:font-[inherit] [[data-theme=dark]_&]:[&_:is(input,select,textarea)]:border-slate-500";
 
-export const adminLogin = "m-auto flex min-h-screen py-8 w-[min(100%-40px,540px)] flex-col items-start justify-center [&_.brand-logo]:mb-6";
+export const adminLogin = "m-auto flex min-h-screen pt-[calc(2rem+var(--site-banner-bottom,0px))] pb-8 w-[min(100%-40px,540px)] flex-col items-start justify-center [&_.brand-logo]:mb-6";
 export const adminShell = "grid min-h-screen grid-cols-[minmax(0,1fr)] min-[1024px]:grid-cols-[260px_minmax(0,1fr)]";
 // pb-44 keeps the last button clear of the floating scroll/settings buttons on phones.
 export const adminMain = "min-w-0 px-4 pt-6 pb-44 min-[1024px]:p-10";
