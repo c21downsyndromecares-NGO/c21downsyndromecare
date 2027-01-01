@@ -62,7 +62,7 @@ test("missing ledger schema is critical and says donations are paused", async ()
 });
 
 test("a missing sender only degrades email, and a missing Turnstile key is critical", () => {
-  assert.equal(checkResendConfig({ RESEND_API_KEY: "re_x" }).status, "degraded");
+  assert.equal(checkResendConfig({ RESEND_API_KEY: "re_x" }).status, "healthy");
   assert.equal(checkResendConfig({}).status, "critical");
   assert.equal(checkTurnstileConfig({ NEXT_PUBLIC_TURNSTILE_SITE_KEY: "a" }).status, "critical");
   assert.equal(checkPaystackConfig({}).status, "critical");

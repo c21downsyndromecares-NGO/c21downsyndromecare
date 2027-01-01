@@ -6,15 +6,17 @@ import { parseSectionContent, sectionDefaults } from "@/lib/cms-sections";
 import { contactInfo } from "@/lib/contact-info";
 import { getPublishedSections } from "@/lib/public-content";
 import { SocialLinks } from "./SocialLinks";
+import { getSiteConfig } from "@/lib/public-site-config.server";
 
 const columns = "[&>div:not(:first-child)]:flex [&>div:not(:first-child)]:flex-col [&>div:not(:first-child)]:items-start [&>div:not(:first-child)]:gap-2";
 const heading = "mt-[5px] mb-2.5 text-base tracking-normal text-white";
-const linkClass = "inline-flex min-h-11 items-center text-[.92rem] text-white";
+const linkClass = "inline-flex min-h-11 items-center text-[.92rem] text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--focus)";
 const about = "text-[#e0e5ea]";
 const contactLine = "m-0 text-[.92rem] text-[#e0e5ea]";
 
 export async function Footer() {
-  const published = (await getPublishedSections("*")).find((section) => section.type === "footer");
+  const [sections, siteConfig] = await Promise.all([getPublishedSections("*"), getSiteConfig()]);
+  const published = sections.find((section) => section.type === "footer");
   const footer = (published ? parseSectionContent("footer", published.content).content : sectionDefaults.footer) as typeof sectionDefaults.footer;
   const explore = [
     { label: "Home", href: "/" }, { label: "About", href: "/about" }, { label: "Projects", href: "/programs" },
@@ -40,7 +42,7 @@ export async function Footer() {
         <address className="flex flex-col items-start gap-1 break-words not-italic">
           <p className={contactLine}>{contactInfo.location}</p>
           {contactInfo.phones.map((phone) => <a className={linkClass} key={phone.href} href={phone.href}>{phone.label}</a>)}
-          {contactInfo.emails.map((email) => <a className={linkClass} key={email} href={`mailto:${email}`}>{email}</a>)}
+          <a className={linkClass} href={`mailto:${siteConfig.contactEmail}`}>{siteConfig.contactEmail}</a>
           {contactInfo.hours.map((line) => <p className={contactLine} key={line}>{line}</p>)}
         </address>
       </div>

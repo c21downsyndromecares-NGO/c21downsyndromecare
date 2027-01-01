@@ -36,7 +36,7 @@ Status key: **approved** = wired as seed; **needs-cleanup** = wired only after t
 | FAQ questions/answers | Contentful only | `/faq` | `faq` | `items` | hold: not in repo; owner must supply |
 | Projects list/descriptions | Contentful only | `/programs` | `intro` | n/a | hold: not in repo; do not invent programmes |
 | Articles | Contentful only | `/stories` | n/a | n/a | hold: not in repo |
-| Opening hours, phone numbers, emails | `Contact.js`, `Footer.js` | `/contact` | n/a | n/a | hold: owner confirmation. Legacy pages disagree (`contact@c21downsyndromcare.org` vs `contact@c21downsyndromecare.org`), so one is a typo |
+| Opening hours, phone numbers, emails | `Contact.js`, `Footer.js` | `/contact` | n/a | n/a | public contact email is `contact@c21downsyndromecare.org`; address is configurable through `CONTACT_TO_EMAIL` or the published `site_config.contactEmail` setting |
 | "Conveniently located with full accessibility" | `Contact.js` | `/contact` | n/a | n/a | hold: unverified accessibility claim |
 | "All donations are secure and tax-deductible" | `Donation.js` | `/donate` | n/a | n/a | hold: legal/tax claim needs approval |
 | "Sponsor a child with Down syndrome" tagline | `Landing.jsx`, `Home.js` | `/` | `hero` | n/a | safeguarding-hold: implies child sponsorship; no programme documented |
