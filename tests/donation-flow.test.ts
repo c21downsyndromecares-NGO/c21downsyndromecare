@@ -47,13 +47,13 @@ function harness(options: { transaction?: Record<string, unknown>; currencies?: 
 
 const base = { amount: 5000, currency: "NGN", frequency: "one-time" as const, channel: "card" as const, email: "donor@example.org", anonymous: true };
 
-test("currency list defaults to NGN and ignores unsupported codes", () => {
+test("currency list defaults to NGN and USD and ignores unsupported codes", () => {
   assert.deepEqual(parseSupportedCurrencies(undefined), ["NGN", "USD"]);
   assert.deepEqual(parseSupportedCurrencies("usd, ghs ,XXX,USD"), ["USD", "GHS"]);
   assert.deepEqual(parseSupportedCurrencies("XXX"), ["NGN", "USD"]);
 });
 
-test("wallets are off by default and only enabled by explicit configuration", () => {
+test("wallet flags do not add donor-facing wallet options", () => {
   assert.deepEqual(parseEnabledChannels({}), ["card"]);
   // Wallet options are not part of the donor-facing channel list; only card and "other" exist.
   assert.deepEqual(parseEnabledChannels({ PAYSTACK_ENABLED_CHANNELS: "apple_pay,bogus" }), ["card"]);
@@ -230,7 +230,7 @@ test("manage tokens are signed, scoped to a reference and expire", () => {
   assert.equal(readManageToken("garbage", "sk_test"), null);
 });
 
-test("card and monthly gifts are always card-only; wallet and bank selections are not forwarded as channels", async () => {
+test("wallet and monthly gift checkouts use card-only channels", async () => {
   const { deps, calls } = harness();
   const open = { ...deps, enabledChannels: ["card", "apple_pay", "google_pay", "bank"] as const, enabledBankChannels: ["ussd"] as const };
   await startDonation({ ...base, channel: "apple_pay" }, open);
@@ -242,7 +242,7 @@ test("card and monthly gifts are always card-only; wallet and bank selections ar
   assert.deepEqual(calls.initialize[2].channels, ["card"]);
 });
 
-test("recurring support gates only the donation form; the flow itself still accepts monthly gifts", async () => {
+test("the flow accepts monthly gifts even when recurring support is disabled", async () => {
   const { deps, calls } = harness();
   const monthly = await startDonation({ ...base, frequency: "monthly" }, { ...deps, recurringEnabled: false });
   assert.equal(monthly.ok, true);
@@ -316,11 +316,13 @@ test("PAYSTACK_ENABLED_CHANNELS is normalised: whitespace, casing, duplicates, e
   assert.deepEqual(parseEnabledBankChannels({ PAYSTACK_ENABLED_CHANNELS: "USSD, ussd , Bank_Transfer ,ussd" }), ["bank_transfer", "ussd"]);
 });
 
-test("'No active channel' on the 'other' option retries once when restricted and logs the channels", async () => {
+test("'No active channel' on the 'other' option retries once but leaves both attempts unrestricted", async () => {
   const { deps, calls } = harness();
   let attempts = 0;
+  const sentChannels: unknown[] = [];
   const paystack = { ...deps.paystack, initialize: async (payload: Record<string, unknown>) => {
     attempts += 1;
+    sentChannels.push(payload.channels);
     if (attempts === 1) throw new PaystackError("No active channel to process transaction. Please contact merchant", 400);
     return deps.paystack.initialize(payload);
   } };
@@ -329,6 +331,7 @@ test("'No active channel' on the 'other' option retries once when restricted and
   try { result = await startDonation({ ...base, channel: "other" }, { ...deps, restrictChannels: true, paystack, enabledChannels: ["card", "other"], enabledBankChannels: ["bank_transfer", "ussd"] }); } finally { capture.restore(); }
   assert.equal(result.ok, true);
   assert.equal(attempts, 2);
+  assert.deepEqual(sentChannels, [undefined, undefined]);
   assert.deepEqual(result.ok && result.channels, ["card"]);
   assert.equal(calls.prepared.length, 1);
   assert.equal(calls.initialize.some((payload) => "channels" in payload), false);
@@ -374,7 +377,7 @@ test("restrict and recurring flags parse strictly with safe defaults", () => {
   assert.equal(recurringEnabled({ PAYSTACK_RECURRING_ENABLED: "no" }), false);
 });
 
-test("when the retry also fails, the donor sees the safe error and both attempts are logged", async () => {
+test("when the second attempt also fails, the donor sees the safe error and both attempts are logged", async () => {
   const { deps } = harness();
   let attempts = 0;
   const paystack = { ...deps.paystack, initialize: async () => { attempts += 1; throw new PaystackError("No active channel to process transaction. Please contact merchant", 400); } };
