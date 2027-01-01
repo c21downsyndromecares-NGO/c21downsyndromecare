@@ -1,8 +1,19 @@
 import { fixedHeroCopy, pageCopy } from "./content";
 
 export type SearchCategory = "Page" | "Donate & Support" | "Project" | "Article" | "FAQ" | "Get Involved";
-export type SearchEntry = { title: string; description: string; href: string; category: SearchCategory; keywords?: string; heading?: string; body?: string };
+export type SearchEntry = { title: string; description: string; href: string; category: SearchCategory; keywords?: string; heading?: string; body?: string; isCorePage?: boolean };
 export type SearchResult = SearchEntry & { excerpt: string };
+export type SearchFilter = "all" | "pages" | "projects" | "articles" | "faqs";
+
+export function matchesSearchFilter(result: SearchResult, filter: SearchFilter): boolean {
+  switch (filter) {
+    case "all": return true;
+    case "pages": return Boolean(result.isCorePage) || ["Page", "Donate & Support", "Get Involved"].includes(result.category);
+    case "projects": return result.category === "Project";
+    case "articles": return result.category === "Article";
+    case "faqs": return result.category === "FAQ";
+  }
+}
 
 export const quickLinks = [
   { title: "Donate", href: "/donate" },
@@ -36,7 +47,7 @@ export function isPublicSearchHref(href: string): boolean {
 }
 
 export function buildSearchIndex(published: SearchEntry[] = []): SearchEntry[] {
-  return [...core, ...published].filter((entry) => isPublicSearchHref(entry.href) && entry.title.trim().length > 0);
+  return [...core.map((entry) => ({ ...entry, isCorePage: true })), ...published].filter((entry) => isPublicSearchHref(entry.href) && entry.title.trim().length > 0);
 }
 
 export function onlyPublished<T extends { status: string }>(records: T[]): T[] {
@@ -53,12 +64,13 @@ export function searchIndex(index: SearchEntry[], query: string): SearchResult[]
     const heading = (item.heading ?? "").toLocaleLowerCase();
     const body = `${item.description} ${item.body ?? ""}`.replace(/\s+/g, " ").trim();
     const lowerBody = body.toLocaleLowerCase();
-    const score = title === term ? 0 : title.includes(term) || keywords.split(/\s+/).includes(term) ? 1 : keywords.includes(term) ? 2 : heading.includes(term) ? 3 : lowerBody.includes(term) ? 4 : -1;
+    const route = item.href.toLocaleLowerCase();
+    const score = title === term ? 0 : title.includes(term) || keywords.split(/\s+/).includes(term) ? 1 : keywords.includes(term) || (route !== "/" && route.includes(term)) ? 2 : heading.includes(term) ? 3 : lowerBody.includes(term) ? 4 : -1;
     if (score < 0) return [];
     const offset = lowerBody.indexOf(term);
     const start = offset > 70 ? offset - 70 : 0;
     const excerpt = `${start ? "…" : ""}${body.slice(start, start + 180)}${body.length > start + 180 ? "…" : ""}`;
     return [{ ...item, excerpt, score }];
   }).sort((a, b) => a.score - b.score || a.title.localeCompare(b.title))
-    .map(({ title, description, href, category, excerpt }) => ({ title, description, href, category, excerpt }));
+    .map(({ title, description, href, category, excerpt, isCorePage }) => ({ title, description, href, category, excerpt, isCorePage }));
 }

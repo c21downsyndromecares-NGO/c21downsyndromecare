@@ -6,6 +6,27 @@ async function checkLayout(page: Page) {
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`FAQ is in All and Pages with tab counts at ${viewport.width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/search?q=faq");
+    const main = page.locator("main");
+    const tabs = main.getByRole("navigation", { name: "Filter search results" });
+    await expect(tabs.getByRole("link", { name: "All (1)", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(tabs.getByRole("link", { name: "Pages (1)", exact: true })).toBeVisible();
+    await expect(tabs.getByRole("link", { name: "FAQs (1)", exact: true })).toBeVisible();
+    await expect(main.getByRole("link", { name: /Frequently Asked Questions/ })).toHaveAttribute("href", "/faq");
+    await checkLayout(page);
+    await page.screenshot({ path: testInfo.outputPath(`faq-all-${viewport.width}.png`), fullPage: true });
+    await tabs.getByRole("link", { name: "Pages (1)", exact: true }).click();
+    await expect(tabs.getByRole("link", { name: "Pages (1)", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(main.getByRole("link", { name: /Frequently Asked Questions/ })).toHaveAttribute("href", "/faq");
+    await checkLayout(page);
+    await page.goto("/search?q=faq&category=pages");
+    await page.screenshot({ path: testInfo.outputPath(`faq-pages-${viewport.width}.png`), fullPage: true });
+    await tabs.getByRole("link", { name: "FAQs (1)", exact: true }).click();
+    await expect(main.getByRole("link", { name: /Frequently Asked Questions/ })).toHaveAttribute("href", "/faq");
+  });
+
   test(`filtered empty state and result spacing at ${viewport.width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
     await page.goto("/search?q=donate&category=faqs");
@@ -26,6 +47,18 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await expect(main.getByText(/No results in/)).toHaveCount(0);
   });
 }
+
+test("core terms match in Pages and quick search", async ({ page }) => {
+  for (const [query, href] of [["faq", "/faq"], ["faqs", "/faq"], ["questions", "/faq"], ["donate", "/donate"], ["volunteer", "/volunteer"], ["projects", "/programs"], ["articles", "/stories"], ["contact", "/contact"], ["about", "/about"]]) {
+    await page.goto(`/search?q=${query}&category=pages`);
+    await expect(page.locator("main .grid.pb-24").locator(`a[href="${href}"]`).first(), query).toBeVisible();
+    await page.getByRole("button", { name: "Search this site" }).click();
+    const dialog = page.getByRole("dialog", { name: "Search & quick navigation" });
+    await dialog.getByLabel("Search this site").fill(query);
+    await expect(dialog.locator(`a[href="${href}"]`).first(), query).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+});
 
 for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   test(`quick search and search page at ${viewport.width}px`, async ({ page }, testInfo) => {
