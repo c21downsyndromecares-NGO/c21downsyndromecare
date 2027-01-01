@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { startDonation, type FlowDeps } from "../app/lib/donation-flow";
-import { checkLedgerReadiness, classifyLedgerError, ledgerDonorMessages, logLedgerFailure, missingLedgerEnv, requiredDonationMigration, requiredRpcMigration, ledgerRpcProbeArgs, interpretRpcProbe } from "../app/lib/ledger-readiness";
+import { checkLedgerReadiness, classifyLedgerError, ledgerDonorMessages, logLedgerFailure, missingLedgerEnv, requiredDonationMigration, requiredRpcMigration, ledgerRpcProbeArgs, interpretRpcProbe, ledgerChannel } from "../app/lib/ledger-readiness";
 
 const input = { amount: 5000, currency: "NGN", frequency: "one-time" as const, channel: "card" as const, email: "donor@example.org", anonymous: false };
 
@@ -130,6 +130,25 @@ test("bank channel migration allows the grouped bank option and reloads the sche
   assert.match(sql, /prepare_donation_intent/);
   assert.match(sql, /''google_pay'', ''bank''\)/);
   assert.match(sql, /notify pgrst, 'reload schema'/);
+});
+
+test("every donation channel is stored as a value prepare_donation_intent accepts", async () => {
+  const { readFileSync } = await import("node:fs");
+  const base = readFileSync(`supabase/migrations/${requiredRpcMigration}`, "utf8");
+  const accepted = [...base.match(/p_channel not in \(([^)]*)\)/)![1].matchAll(/'(\w+)'/g)].map((match) => match[1]);
+  accepted.push("bank"); // added by 202612240002
+  for (const channel of ["card", "other", "apple_pay", "google_pay", "bank"] as const) assert.ok(accepted.includes(ledgerChannel(channel)), channel);
+  assert.match(readFileSync("app/lib/donation-service.server.ts", "utf8"), /p_channel: ledgerChannel\(input\.channel\)/);
+});
+
+test("rejected values and stale constraints are distinguished from transient errors and still fail closed", async () => {
+  assert.equal(classifyLedgerError({ code: "P0001", message: "invalid pending donation" }).kind, "rejected");
+  assert.equal(classifyLedgerError({ code: "23514", message: 'violates check constraint "donations_currency_check"' }).kind, "schema");
+  assert.equal(classifyLedgerError({ code: "40001", message: "could not serialize access" }).kind, "transient");
+  const initialized: unknown[] = [];
+  const { value } = await captureErrors(() => startDonation(input, depsFailing({ code: "P0001", message: "invalid pending donation" }, initialized)));
+  assert.equal(value.ok === false && value.error, ledgerDonorMessages.rejected);
+  assert.equal(initialized.length, 0);
 });
 
 test("env status groups by importance, never expose secret values, and report missing required variables", () => {

@@ -28,7 +28,7 @@ export function Navigation() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-20 border-b border-(--line) bg-white/98 [[data-theme=dark]_&]:bg-[rgb(17_24_39/.98)]">
+    <header className="sticky top-0 z-20 border-b border-(--line) bg-(--surface)">
       <nav className="mx-auto flex h-[82px] w-[min(100%-40px,var(--content-width))] items-center justify-between gap-6 max-[1024px]:h-[72px] max-[768px]:h-[68px] max-[768px]:w-[calc(100%-32px)] max-[768px]:gap-2" aria-label="Main navigation">
         <Link href="/" className="inline-flex flex-none items-center" aria-label="Chromosome 21 Down Syndrome Care Foundation home"><Brand /></Link>
         <div className="flex items-center gap-[17px] max-[1024px]:gap-[11px] max-[901px]:hidden">

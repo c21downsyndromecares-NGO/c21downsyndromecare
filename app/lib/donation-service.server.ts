@@ -4,6 +4,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { parseEnabledBankChannels, parseEnabledChannels, parseSupportedCurrencies, recurringEnabled, restrictChannels } from "@/lib/donation-config";
 import { createPaystackClient } from "@/lib/paystack";
 import { getSiteUrl } from "@/lib/site-url";
+import { ledgerChannel } from "@/lib/ledger-readiness";
 import { sendDonationReceipt } from "@/lib/email";
 import type { FlowDeps } from "@/lib/donation-flow";
 
@@ -57,7 +58,7 @@ export function createDonationFlowDeps(): FlowDeps | null {
     async prepare(input) {
       const { error } = await service.rpc("prepare_donation_intent", {
         p_reference: input.reference, p_amount_minor: input.amountMinor, p_currency: input.currency, p_email: input.email,
-        p_full_name: input.fullName, p_is_anonymous: input.anonymous, p_frequency: input.frequency, p_plan_id: input.planId, p_channel: input.channel,
+        p_full_name: input.fullName, p_is_anonymous: input.anonymous, p_frequency: input.frequency, p_plan_id: input.planId, p_channel: ledgerChannel(input.channel),
       });
       if (error) throw error;
     },

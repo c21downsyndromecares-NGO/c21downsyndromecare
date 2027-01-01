@@ -74,6 +74,18 @@ for (const width of [360, 390, 1440]) {
   });
 }
 
+test("scrolled mobile header is opaque and does not cover focused fields", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/donate");
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; window.scrollTo(0, 600); });
+  const header = page.locator("header").first();
+  expect(await header.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
+  expect(await header.evaluate((element) => element.contains(document.elementFromPoint(195, element.getBoundingClientRect().bottom - 4)))).toBe(true);
+  await page.locator("#donor-email").evaluate((element) => { window.scrollTo(0, document.documentElement.scrollHeight); element.focus(); });
+  const headerBox = (await header.boundingBox())!;
+  expect((await page.locator("#donor-email").boundingBox())!.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
+});
+
 test("mobile donation form and footer remain clear of the floating dock", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/donate");
