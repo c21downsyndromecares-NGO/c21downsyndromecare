@@ -44,7 +44,7 @@ test("a missing table logs a structured [donate:ledger] entry but shows donors o
   assert.equal(value.ok, false);
   if (value.ok) return;
   assert.equal(value.status, 503);
-  assert.equal(value.error, "The C21 donation ledger is not ready. No payment was started.");
+  assert.equal(value.error, "The Chromosome 21 Down Syndrome Care Foundation donation ledger is not ready. No payment was started.");
   assert.doesNotMatch(value.error, /relation|SELECT|donations|42P01/i);
   assert.equal(initialized.length, 0, "Paystack must not be called when the ledger is not ready");
   assert.equal(lines.length, 1);

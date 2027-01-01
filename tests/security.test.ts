@@ -1,9 +1,27 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
+import { registerHooks } from "node:module";
 import test from "node:test";
 import { donationAmountIsValid, safeEquals, verifyPaystackSignature } from "../app/lib/security";
 import { allowRequest, clientAddress } from "../app/lib/rate-limit";
-import { verifyTurnstile } from "../app/lib/turnstile";
+
+async function loadTurnstile() {
+  const hooks = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (specifier === "server-only") return { url: "data:text/javascript,export%20%7B%7D", shortCircuit: true };
+      return nextResolve(specifier, context);
+    },
+    load(url, context, nextLoad) {
+      if (url === "data:text/javascript,export%20%7B%7D") return { format: "commonjs", source: "", shortCircuit: true };
+      return nextLoad(url, context);
+    },
+  });
+  try {
+    return await import("../app/lib/turnstile");
+  } finally {
+    hooks.deregister();
+  }
+}
 
 test("Paystack raw-body HMAC accepts only the exact signed payload", () => {
   const secret = "test-only-secret";
@@ -46,6 +64,7 @@ test("rate limiter ignores an untrusted forwarded-for value", () => {
 });
 
 test("Turnstile rejects missing credentials or token", async () => {
+  const { verifyTurnstile } = await loadTurnstile();
   const previousSecret = process.env.TURNSTILE_SECRET_KEY;
   delete process.env.TURNSTILE_SECRET_KEY;
   try {
@@ -70,8 +89,6 @@ test("admin idle policy expires stale activity and only resumes safe, recent adm
   assert.equal(resumePath("not json", now), null);
 });
 
-import { verifyTurnstileToken } from "../app/lib/turnstile";
-
 function withTurnstileEnv<T>(env: Record<string, string | undefined>, run: () => Promise<T>) {
   const keys = ["TURNSTILE_SECRET_KEY", "NEXT_PUBLIC_SITE_URL", "TURNSTILE_ALLOWED_HOSTNAMES"];
   const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
@@ -84,6 +101,7 @@ const siteverify = (payload: object, ok = true, calls: URLSearchParams[] = []) =
 }) as typeof fetch;
 
 test("Turnstile siteverify validates success, hostname and action, and fails closed", async () => {
+  const { verifyTurnstileToken } = await loadTurnstile();
   await withTurnstileEnv({ TURNSTILE_SECRET_KEY: "secret", NEXT_PUBLIC_SITE_URL: "https://c21.example.org" }, async () => {
     const calls: URLSearchParams[] = [];
     const good = { success: true, hostname: "c21.example.org", action: "donate" };
@@ -101,6 +119,7 @@ test("Turnstile siteverify validates success, hostname and action, and fails clo
 });
 
 test("Turnstile reports a missing secret distinctly and honours extra allowed hostnames", async () => {
+  const { verifyTurnstileToken } = await loadTurnstile();
   await withTurnstileEnv({ NEXT_PUBLIC_SITE_URL: "https://c21.example.org" }, async () => {
     assert.equal((await verifyTurnstileToken("t", null)).code, "not-configured");
   });
