@@ -8,6 +8,9 @@ import { createSubscribeHandler, createUnsubscribeHandler, withNewsletterAdmin }
 import { renderBrandedEmail } from "../app/lib/newsletter-email";
 import { buildSubscribersDocx, buildSubscribersXlsx } from "../app/lib/newsletter-reports";
 import { buildHealthChecks, runHealthChecks, type HealthDeps } from "../app/lib/sitewide-health";
+import { resolveCampaignSender, resolveContactRecipient, resolveOutreachSender } from "../app/lib/email-routing";
+import { sendContactNotification } from "../app/lib/contact-notification";
+import { siteConfig } from "../lib/site-config";
 
 const post = (body: unknown, origin = "https://site.test") => new Request("https://site.test/api/newsletter", { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify(body) });
 const valid = { email: "Friend@Example.org", consent: true, website: "" };
@@ -30,7 +33,7 @@ test("signup faults show a friendly message and never leak configuration state",
     const { error } = await response.json() as { error: string };
     assert.equal(response.status, 503);
     assert.equal(error, newsletterFriendlyError);
-    assert.match(error, /info@c21downsyndromecare\.org/);
+    assert.match(error, /contact@c21downsyndromecare\.org/);
     assert.doesNotMatch(error, /configured|supabase|resend/i);
   }
   const thrown = await createSubscribeHandler({ allow: () => true, subscribe: async () => { throw new Error("SUPABASE_SERVICE_ROLE_KEY missing"); } })(post(valid));
@@ -71,6 +74,47 @@ test("recipient parsing and send validation", () => {
   assert.deepEqual(parseRecipientList("a@x.org, B@x.org;a@x.org nope"), { valid: ["a@x.org", "b@x.org"], invalid: ["nope"] });
   assert.equal(sendSchema.safeParse({ mode: "all", subject: "", body: "x" }).success, false);
   assert.equal(sendSchema.safeParse({ mode: "specific", recipients: ["a@x.org"], subject: "S", body: "B" }).success, true);
+});
+
+test("public contact address defaults and supports published site settings or environment override", () => {
+  assert.equal(siteConfig.emails.contact, "contact@c21downsyndromecare.org");
+  assert.equal(resolveContactRecipient({}), "contact@c21downsyndromecare.org");
+  assert.equal(resolveContactRecipient({}, { contactEmail: "site@example.org" }), "site@example.org");
+  assert.equal(resolveContactRecipient({ CONTACT_TO_EMAIL: "env@example.org" }, { contactEmail: "site@example.org" }), "env@example.org");
+  assert.equal(resolveContactRecipient({ CONTACT_TO_EMAIL: "not-an-email" }), "contact@c21downsyndromecare.org");
+});
+
+test("contact form notification uses the configured recipient and submitter reply-to, with escaped HTML and text", async () => {
+  let sentUrl = "";
+  let sentInit: RequestInit | undefined;
+  const recipient = resolveContactRecipient({ CONTACT_TO_EMAIL: "contact@c21downsyndromecare.org" });
+  const result = await sendContactNotification(recipient, {
+    name: "A <Visitor>", email: "visitor@example.org", phone: "+234 123", subject: "Question",
+    message: "Hello <script>please help</script>", kind: "inquiry", timestamp: "2027-01-01T12:00:00.000Z",
+  }, {
+    apiKey: "re_test", fetcher: async (url, init) => { sentUrl = String(url); sentInit = init; return new Response(null, { status: 200 }); },
+  });
+  assert.deepEqual(result, { ok: true });
+  assert.equal(sentUrl, "https://api.resend.com/emails");
+  const payload = JSON.parse(String(sentInit?.body)) as { to: string[]; reply_to: string; from: string; html: string; text: string };
+  assert.deepEqual(payload.to, ["contact@c21downsyndromecare.org"]);
+  assert.equal(payload.reply_to, "visitor@example.org");
+  assert.match(payload.from, /info@c21downsyndromecare\.org/);
+  assert.match(payload.html, /A &lt;Visitor&gt;/);
+  assert.doesNotMatch(payload.html, /<script>/);
+  assert.match(payload.text, /Hello <script>please help<\/script>/);
+  assert.deepEqual(await sendContactNotification(recipient, { name: "A", email: "a@b.org", message: "x", kind: "inquiry", timestamp: "now" }, { apiKey: "" }), { ok: false, reason: "not_configured" });
+});
+
+test("sender resolution separates specific and bulk campaigns while honoring their overrides", () => {
+  assert.equal(resolveOutreachSender({ mode: "single" }, {}), "Chromosome 21 Down Syndrome Care Foundation <info@c21downsyndromecare.org>");
+  assert.equal(resolveOutreachSender({ mode: "bulk" }, {}), "Chromosome 21 Down Syndrome Care Foundation <newsletter@c21downsyndromecare.org>");
+  assert.equal(resolveOutreachSender({ mode: "single" }, { RESEND_FROM_INFO: "Specific <specific@example.org>" }), "Specific <specific@example.org>");
+  assert.equal(resolveOutreachSender({ mode: "single" }, { C21_RECEIPT_FROM: "Receipt <receipt@example.org>" }), "Receipt <receipt@example.org>");
+  assert.equal(resolveOutreachSender({ mode: "bulk" }, { RESEND_FROM_NEWSLETTER: "Bulk <bulk@example.org>" }), "Bulk <bulk@example.org>");
+  assert.equal(resolveOutreachSender({ mode: "bulk" }, { C21_RECEIPT_FROM: "Legacy <old@example.org>" }), "Chromosome 21 Down Syndrome Care Foundation <newsletter@c21downsyndromecare.org>");
+  assert.equal(resolveCampaignSender("specific", {}), resolveOutreachSender({ mode: "single" }, {}));
+  assert.equal(resolveCampaignSender("all", {}), resolveOutreachSender({ mode: "bulk" }, {}));
 });
 
 // Reads entries from a stored ZIP so the generated packages can be inspected without extra dependencies.

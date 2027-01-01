@@ -3,6 +3,10 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { allowRequest, clientAddress } from "@/lib/rate-limit";
 import { turnstileMessages, verifyTurnstileToken } from "@/lib/turnstile";
 import { sendApplicationConfirmation } from "@/lib/email";
+import { sendContactNotification } from "@/lib/contact-notification";
+import { resolveContactRecipient } from "@/lib/email-routing";
+import { getSiteConfig } from "@/lib/public-site-config.server";
+import { reportCodebaseError } from "@/lib/error-reporter";
 
 export const runtime = "nodejs";
 
@@ -10,6 +14,8 @@ const formSchema = z.object({
   kind: z.enum(["inquiry", "enrollment", "volunteer", "event"]),
   name: z.string().trim().min(1).max(100),
   email: z.email().max(254),
+  phone: z.string().trim().max(40).optional(),
+  subject: z.string().trim().max(150).optional(),
   message: z.string().trim().min(1).max(3000),
   consent: z.preprocess((value) => value === "true" || value === true, z.literal(true)),
   programSlug: z.string().regex(/^[a-z0-9-]+$/).optional(),
@@ -47,8 +53,19 @@ export async function POST(request: Request) {
     p_event_slug: parsed.data.eventSlug ?? null,
   });
   if (error) return Response.json({ error: "We could not save your enquiry. Please try again later." }, { status: 503 });
+  let contactEmail = resolveContactRecipient();
+  try { contactEmail = (await getSiteConfig()).contactEmail; }
+  catch { await reportContactDeliveryIssue("The published contact email setting could not be loaded; the default recipient was used."); }
+  const contactNotification = await sendContactNotification(contactEmail, {
+    name: parsed.data.name, email: parsed.data.email, message: parsed.data.message, kind: parsed.data.kind,
+    phone: parsed.data.phone, subject: parsed.data.subject, timestamp: new Date().toISOString(),
+  }, { idempotencyKey: `c21-contact-notification-${formId}` });
+  if (!contactNotification.ok) {
+    const reason = contactNotification.status ? `Resend returned HTTP ${contactNotification.status}` : contactNotification.reason;
+    await reportContactDeliveryIssue(`Contact notification email delivery failed (${reason}).`);
+  }
   let emailStatus: "queued" | "sent" | "failed" = "queued";
-  if (process.env.RESEND_API_KEY && process.env.C21_RECEIPT_FROM && process.env.NEXT_PUBLIC_SITE_URL) {
+  if (process.env.RESEND_API_KEY && process.env.NEXT_PUBLIC_SITE_URL) {
     const { data: emailJob, error: jobError } = await supabase.from("email_jobs")
       .select("id").eq("entity_id", formId).eq("job_type", "application_confirmation").maybeSingle();
     if (!jobError && emailJob) {
@@ -75,4 +92,9 @@ export async function POST(request: Request) {
     }
   }
   return Response.json({ ok: true, emailStatus }, { status: 201 });
+}
+
+async function reportContactDeliveryIssue(message: string) {
+  try { await reportCodebaseError({ route: "/api/forms", message, source: "server" }); }
+  catch { console.error("[contact] Notification issue could not be recorded in admin diagnostics."); }
 }

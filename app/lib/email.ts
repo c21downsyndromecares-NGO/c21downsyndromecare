@@ -2,6 +2,7 @@ import { c21Brand } from "@/lib/branding";
 import { formatMoney } from "@/lib/donation-config";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { defaultEmailTemplate, escapeHtml, renderEmailTemplate, validateEmailTemplate, type EmailTemplateKey } from "@/lib/email-templates";
+import { resolveOutreachSender } from "@/lib/email-routing";
 
 async function loadTemplate(key: EmailTemplateKey): Promise<{ subject: string; body: string }> {
   try {
@@ -25,7 +26,7 @@ function layout(logoUrl: string, contentHtml: string, siteUrl: string): string {
 
 export async function sendDonationReceipt(email: string, amountKobo: number, reference: string, donorName?: string | null, currency = "NGN"): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_DONATIONS || "Chromosome 21 Care <donations@c21downsyndromecare.org>";
+  const from = process.env.RESEND_FROM_DONATIONS?.trim() || resolveOutreachSender({ mode: "single" });
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!apiKey || !from || !siteUrl) return false;
   const amount = formatMoney(amountKobo, currency);
@@ -49,7 +50,7 @@ export async function sendDonationReceipt(email: string, amountKobo: number, ref
 
 export async function sendSubscriptionCancellation(email: string, jobId: string): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.C21_RECEIPT_FROM;
+  const from = resolveOutreachSender({ mode: "single" });
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!apiKey || !from || !siteUrl) return false;
   const logoUrl = new URL(c21Brand.logoPath, siteUrl).toString();
@@ -73,7 +74,7 @@ export async function sendApplicationConfirmation(
   jobId: string,
 ): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.C21_RECEIPT_FROM;
+  const from = resolveOutreachSender({ mode: "single" });
   if (!apiKey || !from) return false;
   const safe = (value: string) => value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? "");
   const descriptions: Record<string, string> = {

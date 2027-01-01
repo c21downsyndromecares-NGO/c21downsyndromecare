@@ -6,7 +6,7 @@ import { c21Brand } from "@/lib/branding";
 import { renderBrandedEmail } from "@/lib/newsletter-email";
 
 type Summary = {
-  available: boolean; emailConfigured: boolean; signature: string;
+  available: boolean; emailConfigured: boolean; signature: string; senders: { single: string; bulk: string };
   counts: { active: number; total: number; unsubscribed: number };
   campaigns: { id: string; subject: string; recipient_count: number; sent_count: number; failed_count: number; status: string; created_at: string }[];
 };
@@ -34,6 +34,7 @@ export function NewsletterOutreach({ summary, siteUrl, endpoint = "/api/admin/ne
   const recipientCount = mode === "all" ? summary.counts.active : chips.length;
   const canSend = summary.available && summary.emailConfigured && subject.trim() !== "" && body.trim() !== "" && recipientCount > 0 && busy === "";
   const sendLabel = mode === "all" ? `Send to ${summary.counts.active} subscriber${summary.counts.active === 1 ? "" : "s"}` : `Send to ${chips.length} recipient${chips.length === 1 ? "" : "s"}`;
+  const senderAddress = (summary.senders[mode === "specific" ? "single" : "bulk"].match(/<([^>]+)>/) ?? [])[1] ?? summary.senders[mode === "specific" ? "single" : "bulk"];
 
   // The admin CSP only allows same-origin images, so the preview loads the logo from this site; sent emails use the absolute URL.
   const preview = useMemo(() => renderBrandedEmail({
@@ -119,6 +120,7 @@ export function NewsletterOutreach({ summary, siteUrl, endpoint = "/api/admin/ne
               </label>)}
             </div>
           </fieldset>
+          <p data-testid="outreach-sender" className="m-0 text-sm text-(--muted)">Sending from: <strong className="text-(--ink)">{senderAddress}</strong></p>
 
           {mode === "specific" && <div>
             <label htmlFor="outreach-recipients" className="mb-1 block font-bold">Email addresses</label>

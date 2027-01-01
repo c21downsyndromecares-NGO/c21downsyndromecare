@@ -16,6 +16,12 @@ An unconfigured checkout, public form submission and CMS do not simulate success
 
 `/`, `/about`, `/programs`, `/programs/[slug]`, `/donate`, `/donate/success`, `/donate/verify`, `/stories`, `/stories/[slug]`, `/events`, `/events/[slug]`, `/resources`, `/get-involved`, `/volunteer`, `/partner`, `/contact`, `/faq`, `/privacy`, `/terms`, `/accessibility`, `/safeguarding`, `/admin`, `/search`.
 
+## Email routing
+
+The public contact address defaults to `contact@c21downsyndromecare.org`. Set server-only `CONTACT_TO_EMAIL` or publish a `site_config` site setting with a `contactEmail` value to change the public address and contact-form notification recipient. Contact messages are saved before Resend notification is attempted; delivery failures are recorded as admin incidents and do not discard the saved enquiry.
+
+Transactional and single-recipient messages default to `Chromosome 21 Down Syndrome Care Foundation <info@c21downsyndromecare.org>` and can be overridden by `RESEND_FROM_INFO` or the legacy `C21_RECEIPT_FROM`. Bulk subscriber campaigns default to `Chromosome 21 Down Syndrome Care Foundation <newsletter@c21downsyndromecare.org>` and can be overridden with `RESEND_FROM_NEWSLETTER`. Verify each sender domain/address in Resend before enabling delivery.
+
 ## Brand and editorial safeguards
 
 The existing horizontal logo is reused at `public/c21-logo.png` and `src/assets/logo/logo.PNG`. Its opaque pixel colours were read as blue `#2672B0` and gold `#E0D00C`. `app/globals.css` centralises these values; the visual sheet does not state numeric hex values. No beneficiary photographs or invented impact statistics are used. Privacy, terms and safeguarding copy is explicitly marked as requiring review.

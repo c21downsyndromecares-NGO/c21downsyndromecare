@@ -19,13 +19,17 @@ export function envStatusGroups(env: Record<string, string | undefined>): EnvGro
       id: "flow", title: "Required for the full donation flow", description: "Payments can start without these, but callbacks, renewals or receipts will not work properly.",
       items: [
         item("NEXT_PUBLIC_SITE_URL", { note: siteUrl ? undefined : "not set: falling back to a platform or testing URL" }),
-        item("NEXT_PUBLIC_SUPABASE_ANON_KEY"), item("RESEND_API_KEY"), item("C21_RECEIPT_FROM"),
+        item("NEXT_PUBLIC_SUPABASE_ANON_KEY"), item("RESEND_API_KEY"),
       ],
     },
     {
       id: "optional", title: "Optional settings", description: "Safe defaults apply when unset.",
       items: [
         item("NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY", { note: set(env, "NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY") ? undefined : "not set: hosted checkout is used instead of the popup" }),
+        item("CONTACT_TO_EMAIL", { value: env.CONTACT_TO_EMAIL?.trim() || "contact@c21downsyndromecare.org (default)" }),
+        item("RESEND_FROM_INFO", { value: env.RESEND_FROM_INFO?.trim() || "info@c21downsyndromecare.org (default)" }),
+        item("RESEND_FROM_NEWSLETTER", { value: env.RESEND_FROM_NEWSLETTER?.trim() || "newsletter@c21downsyndromecare.org (default)" }),
+        item("C21_RECEIPT_FROM", { value: env.C21_RECEIPT_FROM?.trim() || "info@c21downsyndromecare.org (default)" }),
         item("PAYSTACK_SUPPORTED_CURRENCIES", { value: env.PAYSTACK_SUPPORTED_CURRENCIES?.trim() || "NGN,USD (default)" }),
         item("PAYSTACK_ENABLED_CHANNELS", { value: env.PAYSTACK_ENABLED_CHANNELS?.trim() || "card (default)" }),
         item("PAYSTACK_RESTRICT_CHANNELS", { value: env.PAYSTACK_RESTRICT_CHANNELS?.trim() || "false (default: Paystack chooses channels)" }),

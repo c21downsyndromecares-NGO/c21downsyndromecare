@@ -4,6 +4,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/site-url";
 import { c21Brand } from "@/lib/branding";
 import { renderBrandedEmail } from "@/lib/newsletter-email";
+import { resolveCampaignSender, resolveOutreachSender, type OutreachMode } from "@/lib/email-routing";
 import {
   countSubscribers, defaultNewsletterSignature, isUnsubscribeToken, newsletterSignatureKey, unsubscribeUrl,
   type SubscriberCounts, type SubscriberRow, type SubscriberStatus,
@@ -13,8 +14,8 @@ export type SubscribeFailure = "not_configured" | "storage_failed";
 export type SubscribeResult = { ok: true; created: boolean } | { ok: false; reason: SubscribeFailure };
 
 export const newSubscriberToken = () => randomBytes(32).toString("base64url");
-export const newsletterSender = () => process.env.RESEND_FROM_NEWSLETTER?.trim() || process.env.C21_RECEIPT_FROM?.trim() || process.env.RESEND_FROM_DONATIONS?.trim() || "";
-export const newsletterEmailConfigured = () => Boolean(process.env.RESEND_API_KEY?.trim() && newsletterSender());
+export const newsletterSender = (mode: OutreachMode = "bulk") => resolveOutreachSender({ mode });
+export const newsletterEmailConfigured = () => Boolean(process.env.RESEND_API_KEY?.trim());
 
 type ResendPayload = { from: string; to: string[]; subject: string; html: string; text: string; headers?: Record<string, string> };
 
@@ -46,7 +47,7 @@ async function sendWelcome(email: string, token: string): Promise<void> {
     body: "Thank you for subscribing. We will share news, events and ways to get involved.\n\nYou can unsubscribe at any time using the link below.",
     signature: defaultNewsletterSignature, siteUrl, unsubscribeUrl: link,
   });
-  const sent = await sendResendBatch([{ from: newsletterSender(), to: [email], subject: rendered.subject, html: rendered.html, text: rendered.text, headers: listUnsubscribeHeaders(link) }], `c21-newsletter-welcome-${token}`);
+  const sent = await sendResendBatch([{ from: newsletterSender("single"), to: [email], subject: rendered.subject, html: rendered.html, text: rendered.text, headers: listUnsubscribeHeaders(link) }], `c21-newsletter-welcome-${token}`);
   if (!sent) console.error("[newsletter] welcome email could not be sent; check the Resend settings in the admin health check.");
 }
 
@@ -101,7 +102,7 @@ export async function listSubscribers(): Promise<SubscriberRow[] | null> {
   return error ? null : (data as SubscriberRow[]);
 }
 
-export type OutreachSummary = { available: boolean; counts: SubscriberCounts; signature: string; emailConfigured: boolean; campaigns: { id: string; subject: string; recipient_count: number; sent_count: number; failed_count: number; status: string; created_at: string }[] };
+export type OutreachSummary = { available: boolean; counts: SubscriberCounts; signature: string; emailConfigured: boolean; senders: { single: string; bulk: string }; campaigns: { id: string; subject: string; recipient_count: number; sent_count: number; failed_count: number; status: string; created_at: string }[] };
 
 export async function getSignature(): Promise<string> {
   const service = createSupabaseAdminClient();
@@ -121,7 +122,7 @@ export async function saveSignature(text: string, userId: string): Promise<boole
 export async function getOutreachSummary(): Promise<OutreachSummary> {
   const service = createSupabaseAdminClient();
   const rows = await listSubscribers();
-  const base = { signature: await getSignature(), emailConfigured: newsletterEmailConfigured() };
+  const base = { signature: await getSignature(), emailConfigured: newsletterEmailConfigured(), senders: { single: newsletterSender("single"), bulk: newsletterSender("bulk") } };
   if (!service || !rows) return { ...base, available: false, counts: { active: 0, total: 0, unsubscribed: 0 }, campaigns: [] };
   const { data } = await service.from("newsletter_campaigns").select("id,subject,recipient_count,sent_count,failed_count,status,created_at").order("created_at", { ascending: false }).limit(5);
   return { ...base, available: true, counts: countSubscribers(rows), campaigns: data ?? [] };
@@ -147,7 +148,7 @@ export async function sendCampaign(input: { mode: "all" | "specific"; recipients
   const campaign = await service.from("newsletter_campaigns").insert({ subject: input.subject, body: input.body, signature: input.signature, recipient_mode: input.mode, recipient_count: targets.length, status: "sending", sent_by: input.userId }).select("id").maybeSingle();
   const campaignId = campaign.data?.id ?? `adhoc-${randomBytes(8).toString("hex")}`;
 
-  const from = newsletterSender();
+  const from = resolveCampaignSender(input.mode);
   let sent = 0;
   let failed = 0;
   for (const [index, group] of chunk(targets, 100).entries()) {

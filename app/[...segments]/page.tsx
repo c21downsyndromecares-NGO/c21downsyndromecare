@@ -7,6 +7,7 @@ import { ContactForm } from "@/components/ContactForm";
 import { VolunteerForm } from "@/components/VolunteerForm";
 import { VolunteersSection } from "@/components/VolunteersSection";
 import { contactInfo } from "@/lib/contact-info";
+import { getSiteConfig } from "@/lib/public-site-config.server";
 import { SocialLinks } from "@/components/SocialLinks";
 import { ProgramFilters } from "@/components/ProgramFilters";
 import { PublishedSections } from "@/components/PublishedSections";
@@ -50,6 +51,7 @@ export default async function ContentPage({ params }: Props) {
   if (path === "admin") notFound();
   if (path === "projects") redirect("/programs");
   const hero = await getHeroOverride(`/${path}`);
+  const contactEmail = path === "contact" ? (await getSiteConfig()).contactEmail : null;
   if (path === "programs") {
     const programs = await listPrograms();
     return <SiteFrame><main id="main-content" className={pageMain}><div className={pageHeading}><p className={eyebrow}>Projects</p><h1>{hero.title || fixedHeroCopy["/programs"].title}</h1><p>{hero.description || fixedHeroCopy["/programs"].description}</p></div>{programs.length ? <ProgramFilters programs={programs} /> : <p className="empty-state">No programmes are currently published. Please contact Chromosome 21 Down Syndrome Care Foundation for verified information.</p>}<PublishedSections route="/programs" /></main></SiteFrame>;
@@ -95,7 +97,7 @@ export default async function ContentPage({ params }: Props) {
       <section className={section}><div className={sectionHeading}><p className={eyebrow}>Our impact</p><h2>Success Of Our Completed Projects</h2><p>Completed project updates will be published here when confirmed by Chromosome 21 Down Syndrome Care Foundation.</p></div><div className={buttonRowClass}><Link className={buttonClass("primary")} href="/volunteer">Volunteer</Link><Link className={buttonClass("gold")} href="/donate">Donate</Link><Link className={buttonClass("outline")} href="/programs">Find out more</Link></div></section>
       <VolunteersSection />
     </>}
-    {path === "contact" && <address className={contactDetails}><strong>{contactInfo.location}</strong>{contactInfo.hours.map((line) => <span key={line}>{line}</span>)}{contactInfo.emails.map((email) => <a key={email} href={`mailto:${email}`}>{email}</a>)}{contactInfo.phones.map((phone) => <a key={phone.href} href={phone.href}>{phone.label}</a>)}<SocialLinks className="mt-3 [&_a]:border-slate-300 [&_a]:text-slate-700" /></address>}
+    {path === "contact" && <address className={contactDetails}><strong>{contactInfo.location}</strong>{contactInfo.hours.map((line) => <span key={line}>{line}</span>)}<a className="inline-flex min-h-11 w-fit items-center" href={`mailto:${contactEmail ?? contactInfo.emails[0]}`}>{contactEmail ?? contactInfo.emails[0]}</a>{contactInfo.phones.map((phone) => <a className="inline-flex min-h-11 w-fit items-center" key={phone.href} href={phone.href}>{phone.label}</a>)}<SocialLinks className="mt-3 [&_a]:border-slate-300 [&_a]:text-slate-700" /></address>}
     {withForm && <div className={formLayout}><div><h2>{path === "volunteer" ? "Volunteer With Us" : path === "partner" ? "Partnership enquiry" : "Your Feedback Is Much Appreciated!"}</h2><p>We will use your details only to respond to your request. Please avoid sharing sensitive personal or medical information.</p></div>{path === "volunteer" ? <VolunteerForm /> : <ContactForm kind="inquiry" />}</div>}
     {path === "stories" && <Link className={buttonClass("primary")} href="/contact">Share a story</Link>}
     {path !== "about" && <PublishedSections route={`/${path}`} />}

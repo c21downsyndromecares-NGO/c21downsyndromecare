@@ -8,7 +8,7 @@ export const newsletterSchema = z.object({
 });
 
 // Public visitors only ever see this wording for backend or configuration faults; the exact cause is logged and shown in the admin health check.
-export const newsletterFriendlyError = `We couldn't save your subscription right now. Please try again shortly or email ${siteConfig.emails.general}.`;
+export const newsletterFriendlyError = `We couldn't save your subscription right now. Please try again shortly or email ${siteConfig.emails.contact}.`;
 
 export const unsubscribeTokenPattern = /^[A-Za-z0-9_-]{43}$/;
 export const isUnsubscribeToken = (value: unknown): value is string => typeof value === "string" && unsubscribeTokenPattern.test(value);

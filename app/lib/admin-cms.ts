@@ -71,7 +71,7 @@ export const adminModules: readonly AdminModule[] = [
     { name: "status", label: "Status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
   ] },
   { id: "site-settings", title: "Site settings", table: "site_settings", columns: ["id", "setting_key", "value", "status"], displayColumns: ["setting_key", "status"], readRoles: contentRoles, writeRoles: contentRoles, canArchive: true, searchColumn: "setting_key", fields: [
-    { name: "setting_key", label: "Setting key", required: true, help: "Use keys such as homepage; only reviewed content is shown publicly." },
+    { name: "setting_key", label: "Setting key", required: true, help: "Use keys such as homepage or site_config. To set the public contact address, publish site_config with {\"contactEmail\":\"contact@c21downsyndromecare.org\"}; only reviewed settings are shown publicly." },
     { name: "value", label: "Setting values", type: "json", required: true },
     { name: "status", label: "Status", type: "select", options: ["draft", "review", "published", "archived"], required: true },
   ] },
