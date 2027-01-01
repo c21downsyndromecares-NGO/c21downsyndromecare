@@ -8,7 +8,7 @@ const viewports = [
   { name: "mobile", width: 390, height: 844 },
   { name: "small-mobile", width: 360, height: 800 },
 ];
-const views = ["challenge", "totp", "enroll", "manage"] as const;
+const views = ["login", "challenge", "totp", "enroll", "enroll-off", "manage"] as const;
 const shots = process.env.E2E_SCREENSHOT_DIR;
 
 async function open(page: Page, view: string) {
@@ -35,9 +35,9 @@ for (const viewport of viewports) {
       expect(small.filter((item) => !item.startsWith("Return to")), "touch targets under 44px").toEqual([]);
       await expect(page.locator('[role="status"][aria-live="polite"]').first()).toBeAttached();
       expect(problems).toEqual([]);
-      if (shots && !["totp", "manage"].includes(view)) {
+      if (shots && ["login", "enroll-off", "manage"].includes(view)) {
         mkdirSync(shots, { recursive: true });
-        await page.screenshot({ path: `${shots}/${view === "challenge" ? "mfa-verify" : "mfa-enroll"}-${viewport.name}-${viewport.width}x${viewport.height}.png`, fullPage: true });
+        await page.screenshot({ path: `${shots}/${view}-${viewport.name}-${viewport.width}x${viewport.height}.png`, fullPage: true });
       }
     });
   }
@@ -74,4 +74,19 @@ test("copying the setup key shows Copied feedback", async ({ page, context }) =>
   await open(page, "enroll");
   await page.getByRole("button", { name: "Copy setup key" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+});
+
+test("login offers a primary passkey option above the password form", async ({ page }) => {
+  await open(page, "login");
+  const passkey = page.getByRole("button", { name: "Sign in with Passkey / Fingerprint" });
+  await expect(passkey).toBeVisible();
+  const [a, b] = await Promise.all([passkey.boundingBox(), page.locator("#e").boundingBox()]);
+  expect(a!.y).toBeLessThan(b!.y);
+});
+
+test("WebAuthn MFA switched off shows a calm note, hides the passkey button and no alert", async ({ page }) => {
+  await open(page, "enroll-off");
+  await expect(page.getByTestId("webauthn-unavailable")).toHaveText("Authenticator app is active for two-step verification.");
+  await expect(page.getByRole("button", { name: /fingerprint \/ passkey instead/ })).toHaveCount(0);
+  await expect(page.locator("[role=alert][aria-atomic]")).not.toContainText(/./);
 });

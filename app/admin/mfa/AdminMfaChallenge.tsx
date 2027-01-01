@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signOutAdmin } from "../actions";
 import { buttonClass } from "@/lib/button-classes";
-import { describeMfaError, isValidTotpCode, normaliseTotpCode, type AdminFactor } from "@/lib/admin-mfa";
+import { describeMfaError, isValidTotpCode, isWebauthnMfaUnavailable, normaliseTotpCode, WEBAUTHN_UNAVAILABLE_NOTE, type AdminFactor } from "@/lib/admin-mfa";
 import { showSiteError } from "@/lib/site-error";
 import { createMfaBrowserClient, usePasskeySupport } from "./browser-client";
 import { mfaCard, mfaCode, mfaDivider, mfaError, mfaHint } from "./mfa-classes";
@@ -14,7 +14,8 @@ export function AdminMfaChallenge({ email, factors, preview = false }: { email: 
   const passkeySupported = usePasskeySupport();
   const totp = factors.find((factor) => factor.type === "totp");
   const passkeys = factors.filter((factor) => factor.type === "webauthn");
-  const showPasskey = passkeys.length > 0 && (passkeySupported || preview);
+  const [passkeyOff, setPasskeyOff] = useState(false);
+  const showPasskey = passkeys.length > 0 && !passkeyOff && (passkeySupported || preview);
   const [code, setCode] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [status, setStatus] = useState("");
@@ -64,6 +65,7 @@ export function AdminMfaChallenge({ email, factors, preview = false }: { email: 
     setBusy("passkey"); setStatus("Waiting for your fingerprint or passkey…");
     const { error } = await supabase.auth.mfa.webauthn.authenticate({ factorId: passkeys[0].id });
     setBusy(null);
+    if (error && isWebauthnMfaUnavailable(error) && totp) { setPasskeyOff(true); setStatus(WEBAUTHN_UNAVAILABLE_NOTE); return; }
     if (error) return void fail("passkey", error);
     setStatus("Verified. Opening administration…");
     router.refresh();
@@ -78,6 +80,7 @@ export function AdminMfaChallenge({ email, factors, preview = false }: { email: 
       </button>
       <p className={mfaHint}>Recommended on this device. Your device will ask for your fingerprint, face or screen lock.</p>
     </div>}
+    {passkeyOff && totp && <p className="mt-3 mb-0 rounded-md border border-(--line) bg-(--surface-soft) p-3 text-[.95rem]" data-testid="webauthn-unavailable">{WEBAUTHN_UNAVAILABLE_NOTE}</p>}
     {showPasskey && totp && <div className={mfaDivider} role="separator">or</div>}
     {totp && <form onSubmit={verifyCode} noValidate>
       <label htmlFor="admin-mfa-code" className="mb-1.5 block font-bold">Authenticator code</label>

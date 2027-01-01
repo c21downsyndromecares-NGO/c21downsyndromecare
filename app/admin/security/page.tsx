@@ -3,6 +3,7 @@ import { getAdminSession } from "@/lib/admin-auth";
 import { toAdminFactors } from "@/lib/admin-mfa";
 import { AdminShell } from "../AdminShell";
 import { AdminFactorManager } from "../mfa/AdminFactorManager";
+import { AdminPasskeyRegister } from "../mfa/AdminPasskeyRegister";
 import { AdminMfaEnroll } from "../mfa/AdminMfaEnroll";
 import { eyebrow } from "@/lib/ui-classes";
 
@@ -19,6 +20,7 @@ export default async function AdminSecurityPage() {
     <p>Manage the authenticator apps, fingerprints and passkeys that protect this administrator account.</p>
     <div className="mt-6 grid max-w-[720px] gap-6">
       <AdminFactorManager factors={toAdminFactors(data?.all)} />
+      <AdminPasskeyRegister />
       <AdminMfaEnroll mode="add" />
     </div>
   </AdminShell>;
