@@ -125,7 +125,7 @@ test("admin newsletter guard rejects anonymous, non-admin and incomplete-MFA cal
   let ran = 0;
   const handler = async () => { ran += 1; return Response.json({ ok: true }); };
   const call = (session: { user: { id: string }; role: string } | null | "throw", extra: { assuranceOk?: () => Promise<boolean> } = {}) =>
-    withNewsletterAdmin({ getSession: async () => { if (session === "throw") throw new Error("x"); return session; }, ...extra }, handler)(new Request("https://site.test/api/admin/newsletter/summary"));
+    withNewsletterAdmin({ getSession: async () => { if (session === "throw") throw new Error("x"); return session; }, ...extra }, handler)(new Request("https://site.test/api/admin/newsletter"));
   assert.equal((await call(null)).status, 401);
   assert.equal((await call("throw")).status, 401);
   assert.equal((await call({ user: { id: "u" }, role: "editor" })).status, 403);
@@ -137,8 +137,9 @@ test("admin newsletter guard rejects anonymous, non-admin and incomplete-MFA cal
 });
 
 test("every /api/admin/newsletter route is wrapped in the admin guard", () => {
-  const dirs = readdirSync("app/api/admin/newsletter");
-  assert.deepEqual(dirs.sort(), ["export", "send", "signature", "summary"]);
+  const dirs = readdirSync("app/api/admin/newsletter").filter((name) => name !== "route.ts");
+  assert.deepEqual(dirs.sort(), ["export", "send", "signature"]);
+  assert.match(readFileSync("app/api/admin/newsletter/route.ts", "utf8"), /withNewsletterAdmin\(\{ getSession: getAdminSession/);
   for (const dir of dirs) assert.match(readFileSync(`app/api/admin/newsletter/${dir}/route.ts`, "utf8"), /export const (GET|POST|PUT) = newsletterAdminRoute\(/);
   assert.match(readFileSync("app/lib/newsletter-admin.server.ts", "utf8"), /getAdminSession/);
   for (const dir of ["send", "signature"]) assert.match(readFileSync(`app/api/admin/newsletter/${dir}/route.ts`, "utf8"), /\}, true\);/);
