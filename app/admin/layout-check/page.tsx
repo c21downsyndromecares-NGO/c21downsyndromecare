@@ -5,6 +5,7 @@ import { AdminShell } from "../AdminShell";
 import { LedgerReadinessView } from "../LedgerReadinessView";
 import { envStatusGroups } from "@/lib/env-status";
 import { DonationAppreciation } from "@/components/DonationAppreciation";
+import { SitewideHealth } from "../SitewideHealth";
 import { AdminSearch } from "../AdminSearch";
 import { SectionEditor } from "../SectionEditor";
 import { eyebrow } from "@/lib/ui-classes";
@@ -14,11 +15,13 @@ export const metadata = { title: "Admin layout check", robots: { index: false, f
 export const dynamic = "force-dynamic";
 
 // Static fixture for the Playwright responsiveness suite. It reads no session or data and returns 404 unless E2E_ADMIN_FIXTURE=1 is set on the server.
-export default function AdminLayoutCheck() {
+export default async function AdminLayoutCheck({ searchParams }: { searchParams: Promise<{ health?: string }> }) {
+  const { health } = await searchParams;
   if (process.env.E2E_ADMIN_FIXTURE !== "1") notFound();
   const slot = sectionRegistry.find((item) => item.route === "/about" && item.key === "story")!;
   const published = { heading: "A long published heading that should wrap inside the card without creating horizontal page overflow", body: "Paragraph one of the live copy.\n\nParagraph two of the live copy with a veryveryveryveryveryveryveryveryveryveryverylongunbrokenwordtocheckwrapping." };
   return <AdminShell email="fixture@example.invalid" role="owner" idleGuard={false}>
+    <SitewideHealth endpoint={`/admin/layout-check/health?state=${health === "degraded" || health === "critical" ? health : "healthy"}`} />
     <p className={eyebrow}>Fixture</p>
     <h1>Pages</h1>
     <div className={adminMediaGrid}>
