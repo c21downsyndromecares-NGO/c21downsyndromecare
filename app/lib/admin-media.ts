@@ -7,6 +7,6 @@ const signatures: Record<string, (bytes: Uint8Array) => boolean> = {
     && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP",
 };
 
-export function isAllowedImage(type: string, size: number, signature: Uint8Array): boolean {
-  return size > 0 && size <= 5 * 1024 * 1024 && Boolean(signatures[type]?.(signature));
+export function isAllowedImage(type: string, size: number, signature: Uint8Array, maxBytes = 5 * 1024 * 1024): boolean {
+  return size > 0 && size <= maxBytes && Boolean(signatures[type]?.(signature));
 }

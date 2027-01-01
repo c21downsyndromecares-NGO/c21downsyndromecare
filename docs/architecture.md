@@ -24,7 +24,7 @@ RLS is enabled across baseline public tables. Public content reads are limited t
 
 `/admin` has server-authenticated, role-filtered modules for editorial CRUD, workflow reviews, finance read/management, safeguarding consent and audit records. Content records have preview routes. Page sections are independently editable; homepage text/focus/FAQ data lives in published JSON site settings, while featured content is flagged on programme/story/event/resource records. Forms validate against module-specific field allowlists, and DB RLS/consent triggers remain the final boundary.
 
-Media uploads use a private Storage bucket and server-side file/signature limits. A database guard requires active consent before media/story publication and unpublishes linked items on withdrawal. Public routes only receive signed URLs for published consent-approved media.
+Media uploads use a private Storage bucket and server-side file/signature limits. New uploads are normalized and converted to responsive WebP variants on the server. A database guard requires active consent before media/story publication and unpublishes linked items on withdrawal. Media is served through a consent-checked, private no-store endpoint; older assets remain available without resizing.
 
 ## Donations and email
 

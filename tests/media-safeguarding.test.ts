@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  deleteMedia, evaluateMediaPublication, replaceMedia, saveMediaMetadata, setMediaPublication,
+  deleteMedia, evaluateMediaPublication, replaceMedia, saveMediaMetadata, setMediaPublication, uploadPreparedMedia,
   type ConsentSummary, type MediaAsset, type MediaDeps,
 } from "../app/lib/media-service";
 
@@ -48,6 +48,34 @@ test("publishing is blocked without verified, active safeguarding consent", asyn
   }
 });
 
+test("upload persists optimized dimensions and derivatives while staying private", async () => {
+  const { state, deps } = harness();
+  let inserted: Record<string, unknown> | undefined;
+  const result = await uploadPreparedMedia({ ...deps, insertAsset: async (data) => { inserted = data; return "new"; } }, {
+    path: "u/new.webp", bytes: new ArrayBuffer(100), width: 960, height: 480, originalBytes: 1000,
+    derivatives: [{ path: "u/new.webp.480.webp", width: 480, height: 240, byte_size: 30, bytes: new ArrayBuffer(30) }],
+  }, { alt_text: "Classroom", caption: "", decorative: false, uploaded_by: "u" });
+  assert.equal(result.ok, true);
+  assert.equal(inserted?.published, false);
+  assert.equal(inserted?.mime_type, "image/webp");
+  assert.equal(inserted?.width, 960);
+  assert.equal(inserted?.height, 480);
+  assert.equal(inserted?.byte_size, 1000);
+  assert.equal(inserted?.optimized_byte_size, 100);
+  assert.deepEqual(inserted?.derivatives, [{ path: "u/new.webp.480.webp", width: 480, height: 240, byte_size: 30 }]);
+  assert.equal(state.objects.has("u/new.webp.480.webp"), true);
+});
+
+test("failed upload metadata persistence removes every new object", async () => {
+  const { state, deps } = harness();
+  const result = await uploadPreparedMedia({ ...deps, insertAsset: async () => null }, {
+    path: "u/new.webp", bytes: new ArrayBuffer(100), width: 960, height: 480, originalBytes: 1000,
+    derivatives: [{ path: "u/new.webp.480.webp", width: 480, height: 240, byte_size: 30, bytes: new ArrayBuffer(30) }],
+  }, { alt_text: "Classroom", caption: "", decorative: false, uploaded_by: "u" });
+  assert.equal(result.ok, false);
+  assert.deepEqual([...state.objects], ["u/old.png"]);
+});
+
 test("publishing succeeds with active consent (and guardian confirmation for children) and is audited", async () => {
   const { state, deps } = harness();
   assert.equal((await setMediaPublication(deps, "m1", true)).ok, true);
@@ -77,6 +105,30 @@ test("failed replacement cleans up the new upload and keeps the original", async
   const { state, deps } = harness();
   state.failUpdate = true;
   const result = await replaceMedia(deps, "m1", { bytes: new ArrayBuffer(4), type: "image/png", newPath: "u/new.png" });
+  assert.equal(result.ok, false);
+  assert.deepEqual([...state.objects], ["u/old.png"]);
+});
+
+test("replacement persists dimensions and variants, and removes all old objects", async () => {
+  const old = { path: "u/old.png.480.webp", width: 480, height: 240, byte_size: 5 };
+  const { state, deps } = harness({ derivatives: [old] });
+  state.objects.add(old.path);
+  const next = { path: "u/new.webp.480.webp", width: 480, height: 240, byte_size: 3, bytes: new ArrayBuffer(3) };
+  const result = await replaceMedia(deps, "m1", { bytes: new ArrayBuffer(4), type: "image/webp", newPath: "u/new.webp", derivatives: [next], width: 960, height: 480, byteSize: 100 });
+  assert.equal(result.ok, true);
+  assert.deepEqual(state.asset?.derivatives, [{ path: next.path, width: 480, height: 240, byte_size: 3 }]);
+  assert.equal((state.asset as MediaAsset & { width: number }).width, 960);
+  assert.deepEqual([...state.objects].sort(), [next.path, "u/new.webp"].sort());
+});
+
+test("a failed derivative upload removes earlier new objects", async () => {
+  const { state, deps } = harness();
+  const upload = deps.uploadObject;
+  deps.uploadObject = async (path, bytes, type) => path.endsWith(".480.webp") ? false : upload(path, bytes, type);
+  const result = await replaceMedia(deps, "m1", {
+    bytes: new ArrayBuffer(4), type: "image/webp", newPath: "u/new.webp",
+    derivatives: [{ path: "u/new.webp.480.webp", width: 480, height: 240, byte_size: 3, bytes: new ArrayBuffer(3) }],
+  });
   assert.equal(result.ok, false);
   assert.deepEqual([...state.objects], ["u/old.png"]);
 });

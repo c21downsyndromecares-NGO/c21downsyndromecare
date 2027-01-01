@@ -3,7 +3,6 @@
 import { useActionState, useState } from "react";
 import { FormErrorBanner } from "../components/FormErrorBanner";
 import { networkMessage } from "../lib/action-result";
-import { CompressionPill, useImageCompression } from "./useImageCompression";
 import { evaluateMediaPublication, type ConsentSummary } from "@/lib/media-service";
 import {
   deleteMediaAsset, replaceMediaFile, saveMediaConsent, setMediaArchivedState, setMediaPublished, uploadMedia,
@@ -26,17 +25,14 @@ function Status({ state }: { state: MediaActionState }) {
 
 export function AdminMediaUpload() {
   const [state, rawAction, pending] = useActionState(uploadMedia, initialState);
-  const { status, prepare } = useImageCompression("editorial");
   const [localError, setLocalError] = useState("");
   const action = async (data: FormData) => {
     setLocalError("");
-    const file = data.get("file");
-    if (file instanceof File) { const ready = await prepare(file); if (!ready) return; data.set("file", ready); }
     try { await rawAction(data); } catch { setLocalError(networkMessage); }
   };
   return <form action={action} className={`${formCard} ${adminRecordForm}`}>
     <h2>Upload a photo</h2>
-    <p>JPEG, PNG or WebP photos only. Large photos are made smaller automatically (up to 5 MB). Photos stay private until permission to show them is confirmed and an editor publishes them.</p>
+    <p>JPEG, PNG or WebP images up to 20 MB are optimized on upload. Photos stay private until permission to show them is confirmed and an editor publishes them.</p>
     <label htmlFor="media-file">Choose a photo</label><input id="media-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
     <label htmlFor="media-alt">Describe this photo for visitors who use screen readers</label><input id="media-alt" name="alt_text" maxLength={300} />
     <label htmlFor="media-caption">Caption (optional, shown under the photo)</label><input id="media-caption" name="caption" maxLength={500} />
@@ -48,7 +44,6 @@ export function AdminMediaUpload() {
       <label className={checkboxRow}><input type="checkbox" name="publish_now" /> Show on the website straight away</label>
     </fieldset>
     <button className={buttonClass("primary", { extra: "mt-4" })} type="submit" disabled={pending}>{pending ? "Uploading…" : "Upload"}</button>
-    {status?.error ? <FormErrorBanner error={status.text} /> : <CompressionPill status={status} />}
     <FormErrorBanner error={localError} />
     <Status state={state} />
   </form>;
@@ -58,12 +53,9 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
   const [metadataState, metadataAction, metadataPending] = useActionState(saveMediaConsent, initialState);
   const [publishState, publishAction, publishPending] = useActionState(setMediaPublished, initialState);
   const [replaceState, rawReplaceAction, replacePending] = useActionState(replaceMediaFile, initialState);
-  const { status: replaceStatus, prepare: prepareReplace } = useImageCompression("editorial");
   const [localReplaceError, setLocalReplaceError] = useState("");
   const replaceAction = async (data: FormData) => {
     setLocalReplaceError("");
-    const file = data.get("file");
-    if (file instanceof File) { const ready = await prepareReplace(file); if (!ready) return; data.set("file", ready); }
     try { await rawReplaceAction(data); } catch { setLocalReplaceError(networkMessage); }
   };
   const [archiveState, archiveAction, archivePending] = useActionState(setMediaArchivedState, initialState);
@@ -108,7 +100,6 @@ export function AdminMediaItem({ record, consent }: { record: Record<string, unk
       <input type="hidden" name="id" value={id} />
       <p className={formStatus}>Replacing returns the image to private; consent must be re-verified before publishing. The old file is deleted from storage.</p>
       <button type="submit" className={buttonClass("outline")} disabled={replacePending}>{replacePending ? "Replacing…" : "Replace file"}</button>
-      {replaceStatus?.error ? <FormErrorBanner error={replaceStatus.text} /> : <CompressionPill status={replaceStatus} />}
       <FormErrorBanner error={localReplaceError} />
       <Status state={replaceState} />
     </form>

@@ -95,9 +95,26 @@ for (const viewport of viewports) {
 }
 
 test("anonymous visitors cannot reach the new admin sub-pages", async ({ page }) => {
-  for (const route of ["/admin/newsletter", "/admin/health", "/admin/analytics", "/admin/incidents"]) {
-    await page.goto(route);
+  const failed: string[] = [];
+  page.on("requestfailed", (request) => failed.push(`${request.url()} ${request.failure()?.errorText}`));
+  for (const route of ["/admin/newsletter", "/admin/health", "/admin/analytics", "/admin/incidents", "/admin/media", "/admin/sections"]) {
+    const response = await page.goto(route, { waitUntil: "networkidle" });
+    expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
   }
+  expect(failed).toEqual([]);
+});
+
+test("admin navigation shows loading feedback while a transition is delayed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/layout-check/dashboard");
+  await page.route("**/admin/area/content**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("navigation", { name: "Administration" }).getByRole("link", { name: "Edit Website Pages & Stories" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Loading page" })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin$/);
 });

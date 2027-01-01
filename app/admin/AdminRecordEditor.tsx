@@ -7,7 +7,6 @@ import { FormErrorBanner } from "../components/FormErrorBanner";
 import { networkMessage } from "../lib/action-result";
 import { localSaveProblem } from "../lib/admin-form-checks";
 import { InlineMediaUpload, type UploadHandle } from "./InlineMediaUpload";
-import type { CompressionKind } from "../lib/image-compression";
 import type { AdminField, AdminModule } from "@/lib/admin-cms";
 import { archiveAdminRecord, deleteAdminRecord, moveAdminRecord, retryEmailJob, saveAdminRecord, updateAdminWorkflow, type AdminAuthState } from "./actions";
 import { buttonClass, buttonRowClass } from "@/lib/button-classes";
@@ -81,7 +80,7 @@ function Field({ field, value, moduleId, onHandle }: { field: AdminField; value:
       ? <label className={checkboxRow}><input type="checkbox" name={field.name} defaultChecked={value == null ? initial === "true" : Boolean(value)} />{field.label}</label>
       : <><label htmlFor={id}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</label>
         {field.type === "media"
-          ? <MediaField id={id} name={field.name} initial={initial} kind={moduleId === "volunteer-profiles" ? "portrait" : "editorial"} onHandle={onHandle} altFallback={moduleId === "volunteer-profiles" ? () => { const name = (document.getElementById("volunteer-profiles-name") as HTMLInputElement | null)?.value.trim(); return name ? `Portrait of ${name}` : ""; } : undefined} />
+          ? <MediaField id={id} name={field.name} initial={initial} onHandle={onHandle} altFallback={moduleId === "volunteer-profiles" ? () => { const name = (document.getElementById("volunteer-profiles-name") as HTMLInputElement | null)?.value.trim(); return name ? `Portrait of ${name}` : ""; } : undefined} />
           : field.type === "json"
           ? <SettingPairsField id={id} name={field.name} initial={initial} />
           : field.type === "textarea"
@@ -197,11 +196,11 @@ export function AdminMoveButtons({ module, id, name }: { module: AdminModule; id
   </form>;
 }
 
-function MediaField({ id, name, initial, kind, onHandle, altFallback }: { id: string; name: string; initial: string; kind: CompressionKind; onHandle?: (handle: UploadHandle) => void; altFallback?: () => string }) {
+function MediaField({ id, name, initial, onHandle, altFallback }: { id: string; name: string; initial: string; onHandle?: (handle: UploadHandle) => void; altFallback?: () => string }) {
   const [value, setValue] = useState(initial);
   return <><input type="hidden" id={id} name={name} value={value} />
     <p className="m-0 text-[.95rem]" role="status">{value ? "✓ A photo is already chosen. Upload a new one below to replace it." : "No photo chosen yet."}</p>
-    <InlineMediaUpload idPrefix={id} kind={kind} onHandle={onHandle} altFallback={altFallback} onUploaded={(assetId) => setValue(assetId)} /></>;
+    <InlineMediaUpload idPrefix={id} onHandle={onHandle} altFallback={altFallback} onUploaded={(assetId) => setValue(assetId)} /></>;
 }
 
 type Pair = { key: string; value: string };

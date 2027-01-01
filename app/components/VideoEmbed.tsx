@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { ResponsiveMediaImage } from "./ResponsiveMediaImage";
 import { useState } from "react";
 import type { SectionMedia } from "./SectionView";
 import { videoFrame } from "@/lib/page-classes";
@@ -21,7 +22,9 @@ export function VideoEmbed({ videoId, watchId, title, fallback }: { videoId: str
   </div>;
   return <div className="w-[min(100%,760px)]">
     <figure className={`${videoFrame} video-fallback`}>
-      <Image src={fallback.url} alt={fallback.decorative ? "" : fallback.alt} fill sizes="(max-width: 768px) 100vw, 760px" style={{ objectFit: "cover" }} />
+      {fallback.responsive
+        ? <ResponsiveMediaImage media={fallback.responsive} alt={fallback.decorative ? "" : fallback.alt} fill sizes="(max-width: 768px) 100vw, 760px" style={{ objectFit: "cover" }} />
+        : <Image src={fallback.url} alt={fallback.decorative ? "" : fallback.alt} fill sizes="(max-width: 768px) 100vw, 760px" style={{ objectFit: "cover" }} unoptimized={fallback.url.startsWith("/api/media/")} />}
       <figcaption className="visually-hidden">The video is currently unavailable.</figcaption>
     </figure>
     {watch && <a className="inline-flex min-h-11 items-center text-sm underline underline-offset-4" href={`https://www.youtube.com/watch?v=${watch}`} target="_blank" rel="noopener noreferrer">Watch on YouTube</a>}
