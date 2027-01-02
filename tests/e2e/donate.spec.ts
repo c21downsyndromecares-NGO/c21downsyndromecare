@@ -1,28 +1,39 @@
 import { expect, test } from "@playwright/test";
 
+test("monthly giving is disabled with an accessible explanation when no plan is configured", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("c21-donation-draft", JSON.stringify({ frequency: "monthly", currency: "NGN", customAmount: "5000" })));
+  await page.goto("/donate");
+  await page.locator("#custom-amount").fill("5000");
+  const monthly = page.getByRole("button", { name: "Monthly", exact: true });
+  await expect(monthly).toBeDisabled();
+  await expect(monthly).toHaveAccessibleDescription(/Monthly giving is unavailable/);
+  await expect(page.getByRole("button", { name: "One-time", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#recurring-unavailable")).toHaveAttribute("role", "status");
+});
+
 const walletURL = `http://127.0.0.1:${process.env.E2E_WALLET_PORT ?? 3101}`;
 
 test.describe("donate form (default config)", () => {
-  test("shows the Paystack checkout methods copy, no method picker, no monthly, and no USD note", async ({ page }) => {
+  test("shows card and other payment options and disables unconfigured monthly gifts", async ({ page }) => {
     await page.goto("/donate");
-    await expect(page.getByTestId("checkout-methods")).toContainText("bank transfer, USSD, bank, OPay, Zap or card");
-    await expect(page.getByRole("button", { name: "Card", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Card", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Other payment options" })).toBeEnabled();
     await expect(page.getByRole("button", { name: "Apple Pay" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Bank, transfer or USSD/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Monthly" })).toHaveCount(0);
-    await expect(page.getByText(/Giving from the UK, Europe/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Monthly" })).toBeDisabled();
+    await expect(page.getByText(/Monthly gifts require a card/)).toBeVisible();
   });
 
   test("only configured currencies are offered, with the any-country sentence", async ({ page }) => {
     await page.goto("/donate");
     await expect(page.getByRole("button", { name: "₦ Naira" })).toBeEnabled();
-    await expect(page.getByRole("button", { name: /US dollar/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "$ USD", exact: true })).toBeEnabled();
     await expect(page.getByRole("button", { name: /Pound|Euro/ })).toHaveCount(0);
-    await expect(page.getByText(/Amount \(₦ NGN\)/)).toBeVisible();
+    await expect(page.getByLabel("Amount (₦)")).toBeVisible();
+    await expect(page.getByText(/Donations from outside Nigeria are processed in USD/)).toBeVisible();
   });
 });
 
-test.describe("donate form (restricted channels, wallets, USD and monthly enabled)", () => {
+test.describe("donate form (restricted channels, USD and recurring flag enabled without plans)", () => {
   test.use({ baseURL: walletURL });
 
   test("labels the card option Card with network icons", async ({ page }) => {
@@ -32,44 +43,30 @@ test.describe("donate form (restricted channels, wallets, USD and monthly enable
     for (const icon of ["visa", "mastercard", "verve"]) await expect(card.locator(`svg[data-icon="${icon}"][aria-hidden="true"]`)).toHaveCount(1);
   });
 
-  test("shows Apple Pay and Google Pay with icons, disabled for monthly, inputs preserved", async ({ page }) => {
+  test("keeps inputs and the one-time selection when no monthly plan exists", async ({ page }) => {
     await page.goto("/donate");
-    for (const [name, icon] of [["Apple Pay", "apple-pay"], ["Google Pay", "google-pay"]]) {
-      const button = page.getByRole("button", { name });
-      await expect(button).toBeEnabled();
-      await expect(button.locator(`svg[data-icon="${icon}"][aria-hidden="true"]`)).toHaveCount(1);
-    }
+    await expect(page.getByRole("button", { name: "Apple Pay" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Google Pay" })).toHaveCount(0);
     await page.getByLabel("Email for your receipt").fill("donor@example.org");
     await page.getByLabel("Amount", { exact: false }).first().fill("5000");
-    await page.getByRole("button", { name: "Apple Pay" }).click();
-    await expect(page.getByRole("button", { name: "Apple Pay" })).toHaveAttribute("aria-pressed", "true");
-
-    await page.getByRole("button", { name: "Monthly" }).click();
-    await expect(page.getByRole("button", { name: "Apple Pay" })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Google Pay" })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Card", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText(/Apple Pay and Google Pay are available for one-time donations/)).toBeVisible();
+    await page.getByRole("button", { name: "Other payment options" }).click();
+    await expect(page.getByRole("button", { name: "Other payment options" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Monthly" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "One-time" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByLabel("Email for your receipt")).toHaveValue("donor@example.org");
-
-    await page.getByRole("button", { name: "One-time" }).click();
-    await expect(page.getByRole("button", { name: "Google Pay" })).toBeEnabled();
-    await expect(page.getByText(/Apple Pay and Google Pay are available for one-time donations/)).toHaveCount(0);
+    await expect(page.getByLabel("Amount", { exact: false }).first()).toHaveValue("5000");
   });
 
-  test("naira and USD are offered; Amount follows the selected currency; bank is naira only", async ({ page }) => {
+  test("naira and USD are offered and amount follows the selected currency", async ({ page }) => {
     await page.goto("/donate");
     await expect(page.getByRole("button", { name: /Pound|Euro/ })).toHaveCount(0);
-    await expect(page.getByText("Giving from the UK, Europe, or anywhere else? Pay with any international Visa, Mastercard, or Verve card—your issuing bank converts from your local currency automatically.")).toBeVisible();
-    await expect(page.getByText(/Amount \(₦ NGN\)/)).toBeVisible();
-    await page.getByRole("button", { name: "$ US dollar" }).click();
-    await expect(page.getByText(/Amount \(\$ USD\)/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Bank, transfer or USSD" })).toBeDisabled();
+    await expect(page.getByText(/Donations from outside Nigeria are processed in USD/)).toBeVisible();
+    await expect(page.getByLabel("Amount (₦)")).toBeVisible();
+    await page.getByRole("button", { name: "$ USD", exact: true }).click();
+    await expect(page.getByLabel("Amount ($)")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Monthly" })).toBeDisabled();
     await page.getByRole("button", { name: "₦ Naira" }).click();
-    await expect(page.getByRole("button", { name: "Bank, transfer or USSD" })).toBeEnabled();
-    await page.getByRole("button", { name: "Bank, transfer or USSD" }).click();
-    await expect(page.getByRole("button", { name: "Bank, transfer or USSD" })).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Monthly" }).click();
-    await expect(page.getByRole("button", { name: "Bank, transfer or USSD" })).toBeDisabled();
+    await expect(page.getByLabel("Amount (₦)")).toBeVisible();
     await expect(page.getByRole("button", { name: "Card", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -80,10 +77,10 @@ test.describe("donate form (restricted channels, wallets, USD and monthly enable
   });
 });
 
-test("callback page: missing or invalid reference shows a safe alert and a way back", async ({ page }) => {
+test("callback page: missing or invalid reference shows a safe status and a way back", async ({ page }) => {
   for (const url of ["/donate/callback", "/donate/callback?reference=nope"]) {
     await page.goto(url);
-    await expect(page.locator("main [role=alert]")).toContainText("Paystack return link");
+    await expect(page.locator("main [role=status]")).toContainText("Paystack return link");
     await expect(page.getByTestId("donation-appreciation")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Return to the donation form" })).toHaveAttribute("href", "/donate");
     await expect(page.getByRole("link", { name: "Return Home" })).toHaveAttribute("href", "/");
@@ -98,7 +95,7 @@ test("legacy /donate/success redirects to the callback page", async ({ page }) =
 test("callback page: trxref fallback is read and unverifiable references never show an appreciation card", async ({ page }) => {
   for (const url of ["/donate/callback?trxref=nope", "/donate/callback?reference=&trxref=nope", "/donate/callback?reference=nope&reference=again", `/donate/callback?trxref=c21_${"a".repeat(32)}`]) {
     await page.goto(url);
-    await expect(page.locator("main [role=alert]")).toBeVisible();
+    await expect(page.locator("main [role=status]")).toBeVisible();
     await expect(page.getByTestId("donation-appreciation")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Return to the donation form" })).toHaveAttribute("href", "/donate");
   }

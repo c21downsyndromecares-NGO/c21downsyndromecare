@@ -1,5 +1,4 @@
-import { z } from "zod";
-import { donationChannels, isCurrency } from "@/lib/donation-config";
+import { donationInitializeSchema } from "@/lib/donation-validation";
 import { startDonation } from "@/lib/donation-flow";
 import { createDonationFlowDeps } from "@/lib/donation-service.server";
 import { allowRequest, clientAddress } from "@/lib/rate-limit";
@@ -7,16 +6,6 @@ import { ledgerDonorMessages, logLedgerFailure, missingLedgerEnv } from "@/lib/l
 import { turnstileMessages, verifyTurnstileToken } from "@/lib/turnstile";
 
 export const runtime = "nodejs";
-const schema = z.object({
-  amount: z.number().int().positive(),
-  currency: z.string().refine(isCurrency),
-  frequency: z.enum(["one-time", "monthly"]),
-  channel: z.enum(donationChannels as [string, ...string[]]),
-  anonymous: z.boolean(),
-  fullName: z.string().trim().max(120).optional(),
-  email: z.email().max(254),
-  turnstileToken: z.string().min(1).max(2048),
-});
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
@@ -28,8 +17,8 @@ export async function POST(request: Request) {
   if (!allowRequest(`donate:${ip}`, 5, 60_000)) return Response.json({ error: "Too many requests. Please try again shortly." }, { status: 429 });
   let input: unknown;
   try { input = await request.json(); } catch { return Response.json({ error: "Invalid request body." }, { status: 400 }); }
-  const parsed = schema.safeParse(input);
-  if (!parsed.success) return Response.json({ error: "Enter a valid donation amount, email and spam-protection response." }, { status: 400 });
+  const parsed = donationInitializeSchema.safeParse(input);
+  if (!parsed.success) return Response.json({ error: "Enter valid donation details. Check that the recurring frequency and interval match." }, { status: 400 });
   const human = await verifyTurnstileToken(parsed.data.turnstileToken, ip, { action: "donate" });
   if (!human.ok && human.code !== "ok") return Response.json({ error: turnstileMessages[human.code].error }, { status: turnstileMessages[human.code].status });
 
@@ -40,8 +29,7 @@ export async function POST(request: Request) {
   }
   const { turnstileToken: _token, ...donation } = parsed.data;
   void _token;
-  const normalizedChannel = donation.frequency === "monthly" ? "card" : donation.channel;
-  const result = await startDonation({ ...donation, channel: normalizedChannel as (typeof donationChannels)[number] }, deps);
-  if (!result.ok) return Response.json({ error: result.error }, { status: result.status });
+  const result = await startDonation(donation, deps);
+  if (!result.ok) return Response.json({ error: result.error, ...(result.code ? { code: result.code } : {}) }, { status: result.status });
   return Response.json({ authorizationUrl: result.authorizationUrl, accessCode: result.accessCode, reference: result.reference }, { status: 200 });
 }
