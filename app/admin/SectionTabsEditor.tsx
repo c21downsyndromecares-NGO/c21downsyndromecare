@@ -15,7 +15,13 @@ export function SectionTabsEditor({ tabs, cards }: { tabs: SectionTab[]; cards: 
   if (!tab) return null;
 
   return <div data-cms-editor>
-    <nav aria-label="Parts of this page" className="my-4 flex flex-wrap gap-2 border-b border-(--line) pb-3">
+    <div className="my-4 sm:hidden">
+      <label htmlFor="cms-section-select" className="mb-1 block font-bold">Section</label>
+      <select id="cms-section-select" className="min-h-11 w-full" value={tab.key} onChange={(event) => setSelected(event.target.value)}>
+        {tabs.map((item) => <option key={item.key} value={item.key}>{item.label} — {item.status}</option>)}
+      </select>
+    </div>
+    <nav aria-label="Parts of this page" className="my-4 hidden flex-wrap gap-2 border-b border-(--line) pb-3 sm:flex">
       {tabs.map((item) => <button
         type="button"
         key={item.key}

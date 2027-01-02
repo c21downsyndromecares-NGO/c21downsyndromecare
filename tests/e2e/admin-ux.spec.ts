@@ -87,6 +87,68 @@ test("unauthenticated visitors cannot open an admin draft preview route", async 
   await expect(page.locator("body")).not.toContainText("unpublished-draft");
 });
 
+test("mobile selectors and empty draft previews remain clear and editable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/layout-check?view=sections");
+  await expect(page.getByLabel("Page", { exact: true })).toBeVisible();
+  const section = page.getByLabel("Section", { exact: true });
+  await expect(section).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Parts of this page" })).toBeHidden();
+  const gallery = page.locator("#section-gallery");
+  await gallery.getByRole("button", { name: "Preview", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: /Preview —/ });
+  await expect(dialog.getByText("Save a draft first to enable publishing.")).toBeVisible();
+  await expect(dialog.getByText(/Community gallery has no displayable content/)).toBeVisible();
+  const frame = page.frameLocator('iframe[title="desktop draft page preview"]');
+  await expect(frame.getByText("No published page sections or edited sections have content to preview.")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Back to Edit" }).click();
+  await gallery.getByRole("button", { name: "+ Add image" }).click();
+  await gallery.getByLabel("Caption").fill("Gallery draft caption");
+  await gallery.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(dialog.getByText(/Community gallery has no displayable content/)).toHaveCount(0);
+  await expect(frame.getByText("Gallery draft caption")).toBeVisible();
+  await dialog.getByRole("button", { name: "Back to Edit" }).click();
+  await section.selectOption("faq");
+  const faq = page.locator("#section-faq");
+  await faq.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(dialog.getByText(/Home FAQs has no displayable content/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Back to Edit" }).click();
+  await faq.getByRole("button", { name: "+ Add question" }).click();
+  await faq.getByLabel("Question", { exact: true }).fill("Fixture question?");
+  await faq.getByLabel("Answer", { exact: true }).fill("Fixture answer.");
+  await faq.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(dialog.getByText(/Home FAQs has no displayable content/)).toHaveCount(0);
+  await expect(frame.getByText("Fixture question?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Mobile 390 × 844" }).click();
+  const mobile = page.frameLocator('iframe[title="mobile draft page preview"]');
+  await expect(mobile.getByText("Fixture question?")).toBeVisible();
+  const buttons = dialog.getByRole("button", { name: /Back to Edit|Publish/ });
+  for (const button of await buttons.all()) {
+    await button.scrollIntoViewIfNeeded();
+    const box = (await button.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(box.y + box.height).toBeLessThanOrEqual(844);
+  }
+});
+
+test("closing preview restores the editor scroll position and last field focus", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/layout-check?view=preview");
+  const story = page.locator("#section-story");
+  const field = story.getByLabel("Text");
+  await field.fill("Remember this field");
+  await story.getByRole("button", { name: "Preview", exact: true }).scrollIntoViewIfNeeded();
+  const scrollY = await page.evaluate(() => window.scrollY);
+  await story.getByRole("button", { name: "Preview", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: /Preview —/ });
+  await dialog.getByRole("button", { name: "Mobile 390 × 844" }).click();
+  await dialog.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await dialog.getByRole("button", { name: "Back to Edit" }).click();
+  await expect(field).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, 0);
+});
+
 async function noOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 }

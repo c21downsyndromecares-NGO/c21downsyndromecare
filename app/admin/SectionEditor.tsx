@@ -5,7 +5,7 @@ import { InlineMediaUpload } from "./InlineMediaUpload";
 import { ButtonFields, DestinationList, FaqRows, FooterColumnRows, GalleryRows, LinkRows, type FaqItem, type FooterColumn, type GalleryItem, type LinkItem } from "./RepeaterFields";
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import type { SectionMedia } from "@/components/SectionView";
 import type { LiveContent } from "@/lib/live-content";
 import { getSlotSeed, parseSectionContent, sectionSchemas, type SectionContent, type SectionSlot } from "@/lib/cms-sections";
@@ -53,14 +53,16 @@ function Status({ state, success }: { state: SectionActionState; success?: strin
   </>;
 }
 
-export function SectionEditor({ slot, sectionId, draft, published, live, history, historyNote, assets, canEdit, moveUp, moveDown, updatedAt = null, pageSections = [], pageTitle = slot.label }: {
+export function SectionEditor({ slot, sectionId, draft, published, live, history, historyNote, assets, canEdit, moveUp, moveDown, updatedAt = null, pageSections = [], pageTitle = slot.label, showLiveLink = true }: {
   slot: SectionSlot; sectionId: string | null; draft: unknown; published: unknown | null; live: LiveContent; history: HistoryEntry[]; historyNote: string | null;
   assets: AssetOption[]; canEdit: boolean; moveUp: string | null; moveDown: string | null; updatedAt?: string | null;
-  pageSections?: PreviewSectionState[]; pageTitle?: string;
+  pageSections?: PreviewSectionState[]; pageTitle?: string; showLiveLink?: boolean;
 }) {
   const initialContent = useMemo(() => (draft == null ? getSlotSeed(slot) : parseSectionContent(slot.type, draft).content) as Record<string, unknown>, [slot, draft]);
   const [content, setContent] = useState<Record<string, unknown>>(initialContent);
   const [showPreview, setShowPreview] = useState(false);
+  const lastField = useRef<HTMLElement | null>(null);
+  const scrollPosition = useRef(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [heroButtonsOpen, setHeroButtonsOpen] = useState<boolean>(slot.type === "hero" && Boolean(
     (typeof content.primaryCta === "object" && content.primaryCta !== null && ((content.primaryCta as LinkItem).label || (content.primaryCta as LinkItem).href))
@@ -92,6 +94,11 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
   const selected = typeof content.mediaAssetId === "string" ? assets.find((asset) => asset.id === content.mediaAssetId) : undefined;
   const mediaIds = JSON.stringify(content);
   const blockedAssets = assets.filter((asset) => !asset.publishable && mediaIds.includes(asset.id));
+  const publishReason = !canEdit ? "You do not have permission to publish."
+    : !sectionId || dirty ? "Save a draft first to enable publishing."
+    : hasErrors ? "Fix the highlighted fields before publishing."
+    : blockedAssets.length ? "Record photo permission before publishing."
+    : publishPending ? "Publishing…" : null;
   const previewSections = pageSections.length
     ? pageSections.map((item) => item.slot.key === slot.key && item.slot.route === slot.route ? { slot, content: content as SectionContent } : item)
     : [{ slot, content: content as SectionContent }];
@@ -100,7 +107,7 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
   return <article className={`${adminMediaCard} ${sectionEditor.card}`} id={`section-${slot.key}`}>
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h3 className="m-0">{slot.label}</h3>
-      <Link className="inline-flex min-h-11 items-center font-semibold" href={publicPathForRoute(slot.route)} target="_blank" rel="noopener">View live page ↗</Link>
+      {showLiveLink && <Link className="inline-flex min-h-11 items-center font-semibold" href={publicPathForRoute(slot.route)} target="_blank" rel="noopener">View live page ↗</Link>}
     </div>
     <p className="mt-2 mb-0 flex flex-wrap items-center gap-2 text-[.9rem] text-(--muted)" data-testid="section-status">
       <span className={pillClass[status.status]}>{status.label}</span>
@@ -112,7 +119,7 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
       {live.fields.length > 0 ? <dl className={liveFields}>{live.fields.map((field, index) => <div key={`${field.label}-${index}`}><dt>{field.label}</dt><dd>{field.value.length > 300 ? `${field.value.slice(0, 300)}…` : field.value}</dd></div>)}</dl> : <p className="help">Visitors don’t see anything in this part of the page yet.</p>}
       {live.gap && <p className="help">{live.gap}</p>}
     </details>
-    <form id={saveFormId} action={saveAction}>
+    <form id={saveFormId} action={saveAction} onFocusCapture={(event) => { if (event.target instanceof HTMLElement) lastField.current = event.target; }}>
       <DestinationList />
       <input type="hidden" name="route" value={slot.route} /><input type="hidden" name="key" value={slot.key} />
       <input type="hidden" name="content" value={JSON.stringify(content)} />
@@ -158,24 +165,31 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
     {showPreview && <ResponsivePagePreview
       route={slot.route}
       pageTitle={pageTitle}
+      activeSlot={slot}
       sections={previewSections}
       media={mediaMap}
       warning={blockedAssets.length ? "Preview warning: one or more selected images still need publication consent. They are withheld from this preview and cannot be published." : null}
-      onClose={() => setShowPreview(false)}
+      onClose={() => {
+        setShowPreview(false);
+        window.requestAnimationFrame(() => {
+          lastField.current?.focus({ preventScroll: true });
+          window.scrollTo({ top: scrollPosition.current, behavior: "instant" });
+        });
+      }}
       onPublish={() => {
         const form = document.getElementById(publishFormId);
         if (form instanceof HTMLFormElement) form.requestSubmit();
       }}
       publishDisabled={!canEdit || !sectionId || dirty || hasErrors || blockedAssets.length > 0 || publishPending}
+      publishReason={publishReason}
     />}
     {canEdit && sectionId && <form id={publishFormId} action={publishAction}><input type="hidden" name="id" value={sectionId} /></form>}
     <div className={sectionEditor.actionBar} role="group" aria-label={`${slot.label} actions`}>
-      <span className={pillClass[status.status]}>{status.label}</span>
-      <button type="button" className={buttonClass("outline", { small: true })} aria-expanded={showPreview} onClick={() => setShowPreview(true)}>Preview</button>
+      <button type="button" className={buttonClass("outline", { small: true })} aria-expanded={showPreview} onClick={() => { scrollPosition.current = window.scrollY; setShowPreview(true); }}>Preview</button>
       {canEdit && <button className={buttonClass("primary", { small: true })} type="submit" form={saveFormId} disabled={savePending || hasErrors}>{savePending ? "Saving…" : "Save draft"}</button>}
       {canEdit && sectionId && <button className={buttonClass("gold", { small: true })} type="submit" form={publishFormId} name="publish" value="true" disabled={publishPending || blockedAssets.length > 0 || hasErrors || dirty}>{publishPending ? "Publishing…" : "Publish"}</button>}
     </div>
-    {canEdit && dirty && <p className="help" role="status">You have changes that are not saved. Press <strong>Save draft</strong> first, then <strong>Publish</strong>.</p>}
+    {canEdit && dirty && <p className="help" role="status">Unsaved changes. Save your draft before publishing.</p>}
     {notice && <p role="status" className={formStatus}>{notice}</p>}
     {canEdit && (dirty || differsFromLive) && <div className="mt-2 flex flex-wrap gap-2">
       {dirty && <button type="button" className={buttonClass("outline", { small: true })} onClick={discard}>Discard unsaved changes</button>}
