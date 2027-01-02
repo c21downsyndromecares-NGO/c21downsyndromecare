@@ -39,6 +39,19 @@ type InboundEmail = {
   replyTo?: string | string[] | null;
 };
 
+function normalizedRecipients(value: unknown): string[] {
+  const values = Array.isArray(value) ? value : [value];
+  return values.flatMap((entry: unknown) => {
+    if (typeof entry !== "string") return [];
+    return entry.split(",").flatMap((address) => {
+      const trimmed = address.trim();
+      const match = trimmed.match(/^[^<>]*<\s*([^<>\s,]+@[^<>\s,]+)\s*>$/)
+        ?? trimmed.match(/^([^<>\s,]+@[^<>\s,]+)$/);
+      return match ? [match[1].toLowerCase()] : [];
+    });
+  });
+}
+
 function originalSender(email: InboundEmail): string | null {
   const replyTo = email.reply_to ?? email.replyTo;
   if (typeof replyTo === "string" && replyTo.trim()) return replyTo.trim();
@@ -56,11 +69,19 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid Resend signature." }, { status: 401 });
   }
 
-  let event: { type?: string; data?: { email_id?: string } };
+  let event: { type?: string; data?: { email_id?: string; to?: unknown; received_for?: unknown } } | null;
   try {
-    event = JSON.parse(rawBody) as { type?: string; data?: { email_id?: string } };
+    event = JSON.parse(rawBody) as typeof event;
   } catch {
     return Response.json({ error: "Invalid JSON payload." }, { status: 400 });
+  }
+
+  if (event?.type !== "email.received") return Response.json({ received: true });
+
+  const recipients = [...normalizedRecipients(event.data?.to), ...normalizedRecipients(event.data?.received_for)];
+  if (!recipients.includes("contact@c21downsyndromecare.org")) {
+    console.info("resend_inbound_dropped_non_contact");
+    return Response.json({ received: true });
   }
 
   const emailId = event.data?.email_id;

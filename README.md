@@ -24,6 +24,8 @@ The public contact address defaults to `contact@c21downsyndromecare.org`. Set se
 
 Transactional and single-recipient messages default to `Chromosome 21 Down Syndrome Care Foundation <info@c21downsyndromecare.org>` and can be overridden by `RESEND_FROM_INFO` or the legacy `C21_RECEIPT_FROM`. Bulk subscriber campaigns default to `Chromosome 21 Down Syndrome Care Foundation <newsletter@c21downsyndromecare.org>` and can be overridden with `RESEND_FROM_NEWSLETTER`. Verify each sender domain/address in Resend before enabling delivery.
 
+Inbound Resend `email.received` webhooks use `/api/webhooks/resend-inbound`. Configure server-only `RESEND_WEBHOOK_SECRET`, `RESEND_API_KEY`, and `INBOUND_FORWARD_TO` (comma-separated Gmail destinations). Only messages whose webhook `to` or `received_for` contains `contact@c21downsyndromecare.org` are forwarded; all other recipients are dropped without fetching the message or sending a reply. Configure the receiving domain and the webhook in Resend, and verify that the hard-coded `info@c21downsyndromecare.org` forwarding sender is authorized in Resend. The forward retains the original sender as reply-to; attachments are not forwarded.
+
 ## Brand and editorial safeguards
 
 The existing horizontal logo is reused at `public/c21-logo.png` and `src/assets/logo/logo.PNG`. Its opaque pixel colours were read as blue `#2672B0` and gold `#E0D00C`. `app/globals.css` centralises these values; the visual sheet does not state numeric hex values. No beneficiary photographs or invented impact statistics are used. Privacy, terms and safeguarding copy is explicitly marked as requiring review.
