@@ -7,13 +7,8 @@ import { TurnstileField } from "./TurnstileField";
 import { handleInvalidForm, reportSubmitFailure } from "@/lib/form-feedback";
 import { showSiteError } from "@/lib/site-error";
 import { buttonClass } from "@/lib/button-classes";
+import { buildVolunteerMessage } from "@/lib/volunteer-form";
 import { checkboxRow, formCard, formIntro } from "@/lib/ui-classes";
-
-const lines: [string, string][] = [
-  ["phone", "Phone"], ["originState", "State of origin"], ["originLga", "LGA of origin"],
-  ["residenceState", "State of residence"], ["residenceLga", "LGA of residence"], ["nationality", "Nationality"],
-  ["address", "Address"], ["skills", "Skills"], ["motivation", "Motivation"],
-];
 
 export function VolunteerForm() {
   const [message, setMessage] = useState<FormStatusState>(emptyStatus);
@@ -28,7 +23,7 @@ export function VolunteerForm() {
     if (!turnstileToken) { showSiteError({ title: "Spam check not finished", message: "Please wait for the spam-protection check to finish before sending.", actionHint: "It usually takes a few seconds. Reload the page if it doesn’t appear.", key: "volunteer-form" }); return; }
     const data = new FormData(form);
     const text = (name: string) => String(data.get(name) ?? "").trim();
-    const body = lines.map(([name, label]) => `${label}: ${text(name) || "—"}`).join("\n");
+    const body = buildVolunteerMessage(text);
     setBusy(true);
     setMessage(emptyStatus);
     try {
@@ -55,14 +50,9 @@ export function VolunteerForm() {
       <div><label htmlFor="v-name">Name <span aria-hidden="true">*</span></label><input id="v-name" name="name" autoComplete="name" maxLength={100} required /></div>
       <div><label htmlFor="v-email">Email <span aria-hidden="true">*</span></label><input id="v-email" name="email" type="email" autoComplete="email" maxLength={254} required /></div>
       <div><label htmlFor="v-phone">Phone <span aria-hidden="true">*</span></label><input id="v-phone" name="phone" type="tel" autoComplete="tel" maxLength={30} required /></div>
-      <div><label htmlFor="v-nationality">Nationality <span aria-hidden="true">*</span></label><input id="v-nationality" name="nationality" maxLength={60} required /></div>
-      <div><label htmlFor="v-origin-state">State of origin</label><input id="v-origin-state" name="originState" maxLength={60} /></div>
-      <div><label htmlFor="v-origin-lga">LGA of origin</label><input id="v-origin-lga" name="originLga" maxLength={60} /></div>
-      <div><label htmlFor="v-res-state">State of residence</label><input id="v-res-state" name="residenceState" maxLength={60} /></div>
-      <div><label htmlFor="v-res-lga">LGA of residence</label><input id="v-res-lga" name="residenceLga" maxLength={60} /></div>
     </div>
-    <label htmlFor="v-address">Address</label><input id="v-address" name="address" autoComplete="street-address" maxLength={200} />
     <label htmlFor="v-skills">Skills</label><textarea id="v-skills" name="skills" rows={3} maxLength={500} />
+    <label htmlFor="v-availability">Availability</label><input id="v-availability" name="availability" maxLength={200} placeholder="For example, weekends or two evenings a week" />
     <label htmlFor="v-motivation">Why would you like to volunteer? <span aria-hidden="true">*</span></label><textarea id="v-motivation" name="motivation" rows={4} maxLength={800} required />
     <label className={checkboxRow}><input type="checkbox" name="accuracy" value="true" required /> I confirm that the information provided is accurate and that Chromosome 21 Down Syndrome Care Foundation may use it to respond to my application.</label>
     <label className={checkboxRow}><input type="checkbox" name="newsletter" value="true" /> I would like to receive Chromosome 21 Down Syndrome Care Foundation email updates.</label>

@@ -22,7 +22,7 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
     else view = (await setSubscriptionByToken(token, "unsubscribed")) ? "unsubscribed" : "error";
   }
   const status = "mt-5 rounded-lg border border-(--line) bg-(--surface) p-4";
-  return <SiteFrame><main id="main" className={`${pageMain} ${statusPage}`}>
+  return <SiteFrame><main id="main-content" tabIndex={-1} className={`${pageMain} ${statusPage}`}>
     <p className={eyebrow}>Email updates</p>
     {view === "unsubscribed" && <>
       <h1>You have been unsubscribed</h1>

@@ -93,15 +93,15 @@ const heroSeed = (fields: Partial<SectionContent<"hero">>): SectionContent<"hero
 // Sourced from the legacy site and cleaned of typos; see docs/copy-audit.md. Held blocks (testimonials, volunteer bios, figures) are deliberately absent.
 const slotSeeds: Record<string, SectionContent> = {
   "/|hero": heroSeed({ title: "Every Ability Deserves Opportunity", description: "Join the movement for compassionate inclusion." }),
-  "/|highlights": { heading: "Change the world", body: "Join us in our mission to empower individuals with Down syndrome and promote acceptance, understanding, and love." },
-  "/programs|hero": heroSeed({ title: "Transforming Ideas into Impactful Projects", description: "Innovative Solutions for Community" }),
+  "/|highlights": { heading: "Areas we focus on", body: "We work to empower individuals with Down syndrome and promote acceptance, understanding and inclusion." },
+  "/programs|hero": heroSeed({ title: "Current programmes", description: "Programme details will appear here once they are confirmed. Contact our team for verified information." }),
   "/about|hero": heroSeed({ title: "About us", description: "We are a nonprofit organization dedicated to uplifting individuals with Down syndrome through education, advocacy, and community support." }),
   "/about|story": {
     heading: "Our story",
     body: "Through outreach programs, family support, and awareness campaigns, we stand beside individuals with Down syndrome and their families, amplifying their strengths and advocating for their rights. Whether you are a parent, educator, ally, or advocate, there is a place for you here.",
   },
-  "/contact|hero": heroSeed({ title: "Contact Us Today!", description: "Help us change a life today!" }),
-  "/volunteer|hero": heroSeed({ title: "Changing Lives: The Impact Of Our Charity Work", description: "Join us in making a difference! Fill out the form below to express your interest in volunteering with us." }),
+  "/contact|hero": heroSeed({ title: "Contact our team", description: "Send a general question or request. Please do not include sensitive personal or medical information." }),
+  "/volunteer|hero": heroSeed({ title: "Volunteer with us", description: "Share your time and skills to support an inclusive community. Tell us how you would like to contribute." }),
   "/faq|hero": heroSeed({ title: "Frequently Asked Questions", description: "Get clarity on how to volunteer, donate, or partner with us." }),
   "/donate|support-cta": { heading: "Make a difference", body: "Your generous donation helps us continue our mission and create positive change.", buttonLabel: "", buttonHref: "" },
   "/get-involved|cta": { heading: "Join us in creating a more inclusive tomorrow", body: "", buttonLabel: "Volunteer", buttonHref: "/volunteer" },

@@ -48,7 +48,7 @@ export default async function DonationCallbackPage({ searchParams }: { searchPar
     }
   }
 
-  return <SiteFrame><main id="main" className={`${pageMain} ${statusPage}`}>
+  return <SiteFrame><main id="main-content" tabIndex={-1} className={`${pageMain} ${statusPage}`}>
     {confirmed && <><span className={statusIcon} aria-hidden="true">✓</span><ClearDonationDraft /></>}
     <p className={`${eyebrow} text-balance break-words`}>{confirmed ? "Thank you for supporting Chromosome 21 Down Syndrome Care Foundation" : "Donation status"}</p>
     <h1>{confirmed ? "Thank you" : "Donation not yet confirmed"}</h1>

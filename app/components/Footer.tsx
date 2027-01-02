@@ -33,7 +33,6 @@ export async function Footer() {
       <div className="max-[768px]:col-span-full max-[381px]:col-auto">
         <Link href="/" aria-label="Chromosome 21 Down Syndrome Care Foundation home" className="text-white"><Brand footer /></Link>
         <p className={`${about} mt-3.5`}>{footer.tagline}</p>
-        <p className={`${about} mt-3.5`}>Chromosome 21 Down Syndrome Care Foundation: join us in our mission to empower individuals with Down syndrome and promote acceptance, understanding, and love.</p>
         <p className="mt-3.5 border-t border-white/25 pt-3 text-[.86rem] text-[#e0e5ea]">Stories and images are shared only with appropriate documented consent and, where relevant, guardian consent.</p>
       </div>
       <div><h2 className={heading}>Explore</h2>{[...explore, ...extras(explore, footer.columns[0])].map((link) => <Link className={linkClass} key={link.href + link.label} href={link.href}>{link.label}</Link>)}</div>

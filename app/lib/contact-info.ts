@@ -19,8 +19,7 @@ export const heroSublines = [
   "Join the movement for compassionate inclusion",
   "Celebrating uniqueness, embracing love",
   "Become a volunteer",
-  "We see ability, not disability",
-  "Sponsor a child with Down syndrome",
+  "We value each person and work to remove barriers to inclusion.",
 ] as const;
 
 export const homePillars = [

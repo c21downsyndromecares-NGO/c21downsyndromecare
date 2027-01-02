@@ -27,7 +27,7 @@ export async function getSearchIndex(): Promise<SearchEntry[]> {
     if (!parsed.success) throw new Error("Published homepage content is invalid and requires administrator review.");
     const item = parsed.data;
     for (const [title, description] of [
-      [item.heroTitle, item.heroDescription], [item.missionTitle ?? "Change the world", item.missionDescription],
+      [item.heroTitle, item.heroDescription], [item.missionTitle ?? "Areas we focus on", item.missionDescription],
       [item.familyTitle ?? "Family information", item.familyDescription], [item.storiesTitle, ""], [item.eventsTitle, ""],
       ...((item.focusAreas ?? []).map((area) => [area.title, area.description])),
     ]) {
