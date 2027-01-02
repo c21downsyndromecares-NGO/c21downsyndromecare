@@ -5,7 +5,7 @@ import { inflateRawSync } from "node:zlib";
 import test from "node:test";
 import { countSubscribers, defaultNewsletterSignature, isUnsubscribeToken, newsletterFriendlyError, parseRecipientList, sendSchema, unsubscribeUrl, type SubscriberRow } from "../app/lib/newsletter";
 import { createSubscribeHandler, createUnsubscribeHandler, withNewsletterAdmin } from "../app/lib/newsletter-handlers";
-import { renderBrandedEmail } from "../app/lib/newsletter-email";
+import { bodyToHtml, renderBrandedEmail } from "../app/lib/newsletter-email";
 import { buildSubscribersDocx, buildSubscribersXlsx } from "../app/lib/newsletter-reports";
 import { buildHealthChecks, runHealthChecks, type HealthDeps } from "../app/lib/sitewide-health";
 import { resolveCampaignSender, resolveContactRecipient, resolveOutreachSender } from "../app/lib/email-routing";
@@ -57,7 +57,7 @@ test("unsubscribe tokens must be 43-char url-safe secrets", async () => {
 test("branded email includes logo, signature, website, donate and unsubscribe links", () => {
   const unsubscribe = "https://site.test/unsubscribe?token=abc";
   const custom = renderBrandedEmail({ subject: "Hi <b>", body: "Hello\n\n## News\n\n- one\n- two", signature: "Thanks,\nAmaka", siteUrl: "https://site.test", unsubscribeUrl: unsubscribe });
-  assert.match(custom.html, /src="https:\/\/site\.test\/c21-logo\.png"/);
+  assert.match(custom.html, /src="https:\/\/site\.test\/logo192\.png"/);
   assert.match(custom.html, /Thanks,<br>Amaka/);
   assert.match(custom.html, /href="https:\/\/site\.test"[^>]*>Visit Our Website/);
   assert.match(custom.html, /href="https:\/\/site\.test\/donate"[^>]*>Support \/ Donate/);
@@ -68,6 +68,29 @@ test("branded email includes logo, signature, website, donate and unsubscribe li
   const fallback = renderBrandedEmail({ subject: "S", body: "B", signature: "  ", siteUrl: "https://site.test", unsubscribeUrl: unsubscribe });
   assert.match(fallback.html, /Warm regards,<br>From the C21 Down Syndrome Care Foundation Team/);
   assert.equal(defaultNewsletterSignature.split("\n").length, 2);
+});
+
+test("newsletter header supplies light and dark brand lockup styles", () => {
+  const { html } = renderBrandedEmail({ subject: "News", body: "Hello", siteUrl: "https://site.test", unsubscribeUrl: "https://site.test/unsubscribe?token=abc" });
+  assert.match(html, /class="email-brand-header"[^>]*background-color:#ffffff/);
+  assert.match(html, /class="email-brand-wordmark"[^>]*color:#1f2937/);
+  assert.match(html, /<strong[^>]*>Chromosome 21<\/strong><br>Down Syndrome Care Foundation/);
+  assert.match(html, /@media \(prefers-color-scheme: dark\).*?\.email-brand-header\{background-color:#1B2A38!important\}.*?\.email-brand-wordmark\{color:#3B82F6!important\}/);
+  for (const hook of ["[data-ogsc]", "[data-ogsb]", "u + .body"]) assert.ok(html.includes(`${hook} .email-brand-wordmark`));
+});
+
+test("newsletter lists distinguish numbered and bullet lines even without blank separators", () => {
+  const html = bodyToHtml("Intro\n1. First <update>\n2. Second\n- Bullet\n* Another\nClosing");
+  assert.match(html, /<p[^>]*>Intro<\/p><ol[^>]*><li value="1"[^>]*>First &lt;update&gt;<\/li><li value="2"[^>]*>Second<\/li><\/ol><ul[^>]*><li[^>]*>Bullet<\/li><li[^>]*>Another<\/li><\/ul><p[^>]*>Closing<\/p>/);
+  assert.doesNotMatch(html, /<li[^>]*>\d+\./);
+  assert.match(bodyToHtml("3. Third"), /<li value="3"[^>]*>Third<\/li>/);
+  assert.match(bodyToHtml("## Updates\n1. First"), /<\/h2><ol[^>]*><li value="1"[^>]*>First<\/li><\/ol>/);
+});
+
+test("newsletter footer separates website and donate links from unsubscribe", () => {
+  const { html } = renderBrandedEmail({ subject: "News", body: "Hello", siteUrl: "https://site.test", unsubscribeUrl: "https://site.test/unsubscribe?token=abc&source=email" });
+  assert.match(html, />Visit Our Website<\/a> &nbsp;\|&nbsp; <a [^>]*>Support \/ Donate<\/a><br><a href="https:\/\/site\.test\/unsubscribe\?token=abc&amp;source=email"[^>]*>Unsubscribe<\/a>/);
+  assert.doesNotMatch(html, /Support \/ Donate<\/a>\s*(?:&nbsp;|\s)*\|/);
 });
 
 test("recipient parsing and send validation", () => {

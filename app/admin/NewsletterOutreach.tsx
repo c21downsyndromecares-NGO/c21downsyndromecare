@@ -2,7 +2,6 @@
 
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { parseRecipientList, maxAdHocRecipients, defaultNewsletterSignature } from "@/lib/newsletter";
-import { c21Brand } from "@/lib/branding";
 import { renderBrandedEmail } from "@/lib/newsletter-email";
 
 type Summary = {
@@ -27,6 +26,7 @@ export function NewsletterOutreach({ summary, siteUrl, endpoint = "/api/admin/ne
   const [signature, setSignature] = useState(summary.signature || defaultNewsletterSignature);
   const [savedSignature, setSavedSignature] = useState(summary.signature);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
   const [busy, setBusy] = useState<"" | "send" | "signature">("");
   const [status, setStatus] = useState<{ text: string; failed: boolean }>({ text: "", failed: false });
   const confirm = useRef<HTMLDialogElement>(null);
@@ -39,9 +39,9 @@ export function NewsletterOutreach({ summary, siteUrl, endpoint = "/api/admin/ne
   // The admin CSP only allows same-origin images, so the preview loads the logo from this site; sent emails use the absolute URL.
   const preview = useMemo(() => renderBrandedEmail({
     subject: subject.trim() || "Your subject line appears here",
-    body: body.trim() || "Write your message on the left. Leave a blank line between paragraphs, start a line with ## for a heading, or with - for a bullet list.",
+    body: body.trim() || "Write your message on the left. Leave a blank line between paragraphs, start a line with ## for a heading, - for a bullet list, or 1. for a numbered list.",
     signature, siteUrl, unsubscribeUrl: `${siteUrl}/unsubscribe?token=preview`,
-  }).html.replace(`${siteUrl}${c21Brand.logoPath}`, c21Brand.logoPath), [subject, body, signature, siteUrl]);
+  }).html.replace(`${siteUrl}/logo192.png`, "/logo192.png").replace("</head>", `<style>.email-brand-header{background-color:${previewTheme === "dark" ? "#1B2A38" : "#ffffff"}!important}.email-brand-wordmark{color:${previewTheme === "dark" ? "#3B82F6" : "#1f2937"}!important}</style></head>`), [subject, body, signature, siteUrl, previewTheme]);
 
   function commitChips(raw: string) {
     const { valid, invalid } = parseRecipientList(raw);
@@ -140,7 +140,7 @@ export function NewsletterOutreach({ summary, siteUrl, endpoint = "/api/admin/ne
             <input id="outreach-subject" className={field} maxLength={150} value={subject} onChange={(event) => setSubject(event.target.value)} /></div>
           <div><label htmlFor="outreach-body" className="mb-1 block font-bold">Message</label>
             <textarea id="outreach-body" className={`${field} min-h-48 resize-y`} rows={8} maxLength={20000} value={body} onChange={(event) => setBody(event.target.value)} aria-describedby="outreach-body-help" />
-            <p id="outreach-body-help" className="m-0 mt-1 text-xs text-(--muted)">Blank line = new paragraph. <code>## Heading</code> for a heading. Lines starting with <code>- </code> make a list.</p></div>
+            <p id="outreach-body-help" className="m-0 mt-1 text-xs text-(--muted)">Blank line = new paragraph. <code>## Heading</code> for a heading. Start lines with <code>- </code> or <code>* </code> for bullets, or <code>1. </code> for a numbered list.</p></div>
           <div><label htmlFor="outreach-signature" className="mb-1 block font-bold">Signature</label>
             <textarea id="outreach-signature" className={`${field} resize-y`} rows={3} maxLength={1000} value={signature} onChange={(event) => setSignature(event.target.value)} />
             <button type="button" className={`${btnOutline} mt-2`} onClick={() => void saveSignature()} disabled={busy !== "" || signature.trim() === "" || signature === savedSignature}>{busy === "signature" ? "Saving…" : "Save signature"}</button></div>
@@ -155,6 +155,9 @@ export function NewsletterOutreach({ summary, siteUrl, endpoint = "/api/admin/ne
           <h3 className="m-0 text-base font-bold">Live Branded Email Preview</h3>
           <div role="group" aria-label="Preview size" className="flex gap-2">
             {(["desktop", "mobile"] as const).map((item) => <button key={item} type="button" aria-pressed={device === item} onClick={() => setDevice(item)} className={`${btn} ${device === item ? "border-transparent bg-(--button-blue) text-white" : "border-(--link-color) bg-transparent text-(--link-color)"} capitalize`}>{item}</button>)}
+          </div>
+          <div role="group" aria-label="Preview theme" className="flex gap-2">
+            {(["light", "dark"] as const).map((item) => <button key={item} type="button" aria-pressed={previewTheme === item} onClick={() => setPreviewTheme(item)} className={`${btn} ${previewTheme === item ? "border-transparent bg-(--button-blue) text-white" : "border-(--link-color) bg-transparent text-(--link-color)"} capitalize`}>{item}</button>)}
           </div>
         </div>
         <div className="mt-3 overflow-x-auto rounded-md border border-(--line) bg-[#f3f6f9]">
