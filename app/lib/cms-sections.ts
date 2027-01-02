@@ -94,7 +94,7 @@ const heroSeed = (fields: Partial<SectionContent<"hero">>): SectionContent<"hero
 const slotSeeds: Record<string, SectionContent> = {
   "/|hero": heroSeed({ title: "Every Ability Deserves Opportunity", description: "Join the movement for compassionate inclusion." }),
   "/|highlights": { heading: "Areas we focus on", body: "We work to empower individuals with Down syndrome and promote acceptance, understanding and inclusion." },
-  "/programs|hero": heroSeed({ title: "Current programmes", description: "Programme details will appear here once they are confirmed. Contact our team for verified information." }),
+  "/programs|hero": heroSeed({ title: "Current programmes", description: "Contact our team for verified information about our programmes." }),
   "/about|hero": heroSeed({ title: "About us", description: "We are a nonprofit organization dedicated to uplifting individuals with Down syndrome through education, advocacy, and community support." }),
   "/about|story": {
     heading: "Our story",

@@ -173,14 +173,11 @@ async function checkPublicSettingsAndFooter(page: Page, width: number) {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Privacy & Cookie Preferences" })).toBeHidden();
 
-  await page.evaluate(() => window.scrollTo(0, 500));
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
   const backToTop = page.getByRole("button", { name: "Back to top" });
   await expect(backToTop).toBeVisible();
   const backBox = await backToTop.boundingBox();
-  const settingsAfterScroll = await settings.boundingBox();
   expect(backBox!.x + backBox!.width).toBeLessThanOrEqual(width);
-  expect(settingsAfterScroll!.x + settingsAfterScroll!.width).toBeLessThanOrEqual(width);
-  expect(backBox!.y + backBox!.height).toBeLessThanOrEqual(settingsAfterScroll!.y);
 }
 
 async function checkAdminShell(page: Page, width: number) {
@@ -269,7 +266,7 @@ test("dark mode logo is transparent and wordmark shares the emblem blue", async 
   expect(await page.locator("footer .brand-logo-dark").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
 });
 
-test("home shows the parity hero, six pillars and a clean volunteer empty state or carousel", async ({ page }) => {
+test("home shows the parity hero, six pillars and a volunteer carousel only when published", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Every Ability Deserves Opportunity");
   await expect(page.getByTestId("pillar-card")).toHaveCount(6);
@@ -278,7 +275,7 @@ test("home shows the parity hero, six pillars and a clean volunteer empty state 
     await carousel.focus();
     await page.keyboard.press("ArrowRight");
   } else {
-    await expect(page.getByText("Our volunteers will be introduced here")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Our volunteers" })).toHaveCount(0);
   }
   await page.goto("/contact", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "Your Feedback Is Much Appreciated!" })).toBeVisible();

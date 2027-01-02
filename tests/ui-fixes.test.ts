@@ -42,8 +42,18 @@ test("volunteer carousel is accessible, keyboard/touch driven and respects reduc
   assert.match(source, /ArrowLeft/);
   assert.match(source, /onTouchEnd/);
   assert.match(source, /prefers-reduced-motion: reduce/);
-  assert.match(source, /Our volunteers will be introduced here/);
   assert.match(read("supabase/migrations/202612230001_c21_volunteer_profiles.sql"), /not published or consent_confirmed/);
+});
+
+test("carousel renders nothing without profiles and swaps long dot rows for a counter", () => {
+  const render = (count: number) => renderToStaticMarkup(createElement(VolunteerCarousel, {
+    volunteers: Array.from({ length: count }, (_, index) => ({ id: String(index), name: "Example", role: "Volunteer", image_url: "/c21-logo.png" })),
+  }));
+  assert.equal(render(0), "");
+  assert.match(render(7), /aria-label="Show slide 7 of 7"/);
+  assert.doesNotMatch(render(12), /Show slide/);
+  assert.match(render(12), /1 of 12<\/p>/);
+  assert.match(render(1), /object-cover object-top/);
 });
 
 test("carousel slides keep figure and caption semantics inside a labelled group", () => {
