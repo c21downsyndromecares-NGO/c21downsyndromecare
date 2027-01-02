@@ -1,4 +1,5 @@
 import { SectionView } from "./SectionView";
+import { hasPublicContent } from "@/lib/section-content";
 import { getPublishedSections } from "@/lib/public-content";
 import { isYouTubeVideoReachable, parseYouTubeId } from "@/lib/youtube";
 
@@ -7,6 +8,7 @@ export async function PublishedSections({ route, include }: { route: string; inc
   const sections = (await getPublishedSections(route)).filter((section) =>
     !["hero", "header_nav", "footer"].includes(section.type)
     && (!include || include.includes(section.key))
+    && hasPublicContent(section.type, section.content, section.media)
   );
   const reachable = await Promise.all(sections.map(async (section) => {
     if (section.type !== "video") return true;

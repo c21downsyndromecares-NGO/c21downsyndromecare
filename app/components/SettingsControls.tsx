@@ -45,7 +45,12 @@ export function PrivacySettingsButton() {
   return <button className={privacySettingsTrigger} type="button" onClick={(event) => window.dispatchEvent(new CustomEvent("c21:open-privacy", { detail: { trigger: event.currentTarget } }))}>Privacy Settings</button>;
 }
 
-export function SettingsControls({ tawkPropertyId, tawkWidgetId }: { tawkPropertyId?: string; tawkWidgetId?: string }) {
+export function SettingsButton() {
+  return <button className={privacySettingsTrigger} type="button" data-settings-trigger aria-haspopup="dialog" aria-controls="site-settings" onClick={(event) => window.dispatchEvent(new CustomEvent("c21:toggle-settings", { detail: { trigger: event.currentTarget } }))}>Settings</button>;
+}
+
+// `docked` drops the floating gear: the trigger lives in the footer instead, so it never covers page content.
+export function SettingsControls({ tawkPropertyId, tawkWidgetId, docked = false }: { tawkPropertyId?: string; tawkWidgetId?: string; docked?: boolean }) {
   const pathname = usePathname();
   const theme = useSyncExternalStore<ThemeMode>(subscribePreferences, currentTheme, () => "system");
   const fontScale = useSyncExternalStore(subscribePreferences, currentFontScale, () => "100%");
@@ -74,16 +79,34 @@ export function SettingsControls({ tawkPropertyId, tawkWidgetId }: { tawkPropert
   useEffect(() => { document.documentElement.style.fontSize = fontScale; }, [fontScale]);
 
   useEffect(() => {
-    const update = () => setShowBackToTop(window.scrollY > 300);
+    const update = () => {
+      // When docked, only float once the button sits over the footer's reserved gutter (72px offset + 44px button).
+      const footerTop = docked ? document.getElementById("site-footer")?.getBoundingClientRect().top : undefined;
+      setShowBackToTop(window.scrollY > 300 && (footerTop === undefined || footerTop <= window.innerHeight - 116));
+    };
     update();
     window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [docked, pathname]);
+
+  useEffect(() => {
+    const toggle = (event: Event) => {
+      settingsButton.current = (event as CustomEvent<{ trigger: HTMLButtonElement }>).detail.trigger;
+      setOpen((value) => !value);
+    };
+    window.addEventListener("c21:toggle-settings", toggle);
+    return () => window.removeEventListener("c21:toggle-settings", toggle);
   }, []);
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: Event) => {
       const target = event.target as Node;
+      if ((target as Element).closest?.("[data-settings-trigger]")) return;
       if (!controlsRef.current?.contains(target) && !dialog.current?.contains(target)) setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -182,7 +205,7 @@ export function SettingsControls({ tawkPropertyId, tawkWidgetId }: { tawkPropert
   return <>
     <div ref={controlsRef} className={floatingControls}>
       {showBackToTop && <button className={floatingControl} type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}><svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6" /></svg></button>}
-      <button ref={settingsButton} className={floatingControl} type="button" aria-label="Settings" aria-expanded={open} aria-controls="site-settings" onClick={() => setOpen((value) => !value)}><span aria-hidden="true">⚙</span></button>
+      {!docked && <button ref={settingsButton} className={floatingControl} type="button" aria-label="Settings" aria-expanded={open} aria-controls="site-settings" onClick={() => setOpen((value) => !value)}><span aria-hidden="true">⚙</span></button>}
     </div>
     {open && <div ref={dialog} className={settingsPopover} id="site-settings" role="dialog" aria-labelledby="settings-heading">
       <h2 id="settings-heading">Settings</h2>

@@ -14,11 +14,11 @@ export const pageCopy: Record<string, { title: string; eyebrow: string; descript
 // Built-in headings used by pages that have their own templates. Shared so the admin "live now" panel shows exactly what visitors see.
 export const fixedHeroCopy: Record<string, { title: string; description: string }> = {
   "/": { title: "Every Ability Deserves Opportunity", description: "Published information about Chromosome 21 Down Syndrome Care Foundation and its work will appear here." },
-  "/programs": { title: "Current programmes", description: "Programme details will appear here once they are confirmed. Contact our team for verified information." },
+  "/programs": { title: "Current programmes", description: "Contact our team for verified information about our programmes." },
   "/resources": { title: "Resources", description: "Accessible educational information published by Chromosome 21 Down Syndrome Care Foundation." },
   "/stories": { title: "Stories", description: "Perspectives from our community, published with consent." },
   "/events": { title: "Events", description: "Upcoming event dates and times are shown in Africa/Lagos time." },
-  "/faq": { title: "Frequently Asked Questions", description: "Answers published by Chromosome 21 Down Syndrome Care Foundation. Contact the team if you need more information." },
+  "/faq": { title: "Frequently Asked Questions", description: "Have a question? Contact our team if you need more information." },
   "/donate": { title: "Support our mission", description: "Your generosity supports Chromosome 21 Down Syndrome Care Foundation’s work. Contributions are processed by Paystack." },
   "/volunteer": { title: "Volunteer with us", description: "Share your time and skills to support an inclusive community. Tell us how you would like to contribute." },
 };

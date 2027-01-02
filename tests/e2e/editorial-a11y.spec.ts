@@ -20,15 +20,62 @@ test("home uses person-first copy and clear calls to action", async ({ page }) =
   await expect(page.locator("body")).not.toContainText(/Sponsor a child|ability, not disability|Change the world/);
 });
 
-test("programmes, stories and FAQ empty states are never dead ends", async ({ page }) => {
-  await page.goto("/programs");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Current programmes");
-  await expect(page.locator("main").getByRole("link", { name: "Contact our team" }).first()).toHaveAttribute("href", "/contact");
-  await page.goto("/faq");
-  await expect(page.locator("main").getByRole("link", { name: "Contact our team" })).toHaveAttribute("href", "/contact");
-  await page.goto("/stories");
-  await expect(page.getByText(/appropriate consent and editorial approval/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ask about sharing a story" })).toHaveAttribute("href", "/contact");
+// These runs have no published CMS records, so every gated section must be absent.
+test("home omits sections that have no published content", async ({ page }) => {
+  await page.goto("/");
+  for (const name of ["Our volunteers", "Stories shared with care", "Upcoming events", "How can we help?", "Family information"]) {
+    await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
+  }
+});
+
+for (const route of ["/", "/about", "/programs", "/stories", "/events", "/resources", "/faq"]) {
+  test(`${route} renders no placeholder cards or "not published" notices`, async ({ page }) => {
+    await page.goto(route);
+    await expect(page.locator("main .empty-state")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText(/published yet|currently published|will (appear|be published|be introduced)/i);
+  });
+}
+
+test("empty pages keep a way forward", async ({ page }) => {
+  for (const [route, name] of [["/programs", "Contact our team"], ["/faq", "Contact our team"], ["/stories", "Ask about sharing a story"]]) {
+    await page.goto(route);
+    await expect(page.locator("main").getByRole("link", { name })).toHaveAttribute("href", "/contact");
+  }
+});
+
+test("settings is docked in the footer and back to top never covers content at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  await expect(page.locator("#site-footer").getByRole("button", { name: "Settings", exact: true })).toHaveCount(1);
+  await expect(settings).toHaveCount(1);
+  await settings.click();
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await settings.click();
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
+  await settings.click();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeFocused();
+
+  const result = await page.evaluate(async () => {
+    document.documentElement.style.scrollBehavior = "auto";
+    const targets = [...document.querySelectorAll("main a, main button, main p, main h2, main h3, footer a, footer button, footer p, footer input")];
+    const overlaps = new Set<string>();
+    let shown = false;
+    for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight + 40; y += 40) {
+      window.scrollTo(0, y);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const dock = document.querySelector('[aria-label="Back to top"]')?.getBoundingClientRect();
+      if (!dock) continue;
+      shown = true;
+      for (const target of targets) {
+        const box = target.getBoundingClientRect();
+        if (Math.min(dock.right, box.right) - Math.max(dock.left, box.left) > 1 && Math.min(dock.bottom, box.bottom) - Math.max(dock.top, box.top) > 1) overlaps.add(target.textContent?.trim() || target.tagName);
+      }
+    }
+    return { shown, overlaps: [...overlaps] };
+  });
+  expect(result).toEqual({ shown: true, overlaps: [] });
 });
 
 test("about heading is short and no empty impact section is shown", async ({ page }) => {

@@ -6,6 +6,9 @@ import type { VolunteerProfile } from "@/lib/public-content";
 import { buttonClass } from "@/lib/button-classes";
 import { ResponsiveMediaImage } from "./ResponsiveMediaImage";
 
+// More dots than this cannot share one row with the arrows on a 360px screen.
+const MAX_DOTS = 7;
+
 function subscribeResize(callback: () => void) {
   window.addEventListener("resize", callback);
   return () => window.removeEventListener("resize", callback);
@@ -57,13 +60,7 @@ export function VolunteerCarousel({ volunteers }: { volunteers: VolunteerProfile
     return () => window.clearInterval(timer);
   }, [reducedMotion, paused, maxStart]);
 
-  if (!count) {
-    return (
-      <p className="empty-state">
-        Our volunteers will be introduced here once their profiles are published with consent.
-      </p>
-    );
-  }
+  if (!count) return null;
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === "ArrowLeft") { event.preventDefault(); go(current - 1); }
@@ -115,8 +112,8 @@ export function VolunteerCarousel({ volunteers }: { volunteers: VolunteerProfile
             <figure className="m-0 flex flex-col items-center">
               <div className="aspect-square w-[min(260px,70vw)] overflow-hidden rounded-full border-4 border-(--c21-blue) bg-[linear-gradient(110deg,color-mix(in_srgb,var(--c21-blue)_14%,var(--surface))_30%,color-mix(in_srgb,var(--c21-blue)_6%,var(--surface))_50%,color-mix(in_srgb,var(--c21-blue)_14%,var(--surface))_70%)] bg-size-[200%_100%] animate-shimmer motion-reduce:animate-none">
                 {volunteer.responsive
-                  ? <ResponsiveMediaImage media={volunteer.responsive} className="block size-full object-cover object-[50%_20%]" alt={`Portrait of ${volunteer.name}`} width={260} height={260} sizes="(max-width: 371px) 70vw, 260px" loading={slotIndex < visibleCount ? "eager" : "lazy"} fetchPriority={slotIndex === 0 ? "high" : "auto"} />
-                  : <Image className="block size-full object-cover object-[50%_20%]" src={volunteer.image_url} alt={`Portrait of ${volunteer.name}`} width={260} height={260} sizes="(max-width: 371px) 70vw, 260px" loading={slotIndex < visibleCount ? "eager" : "lazy"} fetchPriority={slotIndex === 0 ? "high" : "auto"} unoptimized />}
+                  ? <ResponsiveMediaImage media={volunteer.responsive} className="block size-full object-cover object-top" alt={`Portrait of ${volunteer.name}`} width={260} height={260} sizes="(max-width: 371px) 70vw, 260px" loading={slotIndex < visibleCount ? "eager" : "lazy"} fetchPriority={slotIndex === 0 ? "high" : "auto"} />
+                  : <Image className="block size-full object-cover object-top" src={volunteer.image_url} alt={`Portrait of ${volunteer.name}`} width={260} height={260} sizes="(max-width: 371px) 70vw, 260px" loading={slotIndex < visibleCount ? "eager" : "lazy"} fetchPriority={slotIndex === 0 ? "high" : "auto"} unoptimized />}
               </div>
               <figcaption className="mt-3 grid gap-0.5">
                 <strong>{volunteer.name}</strong>
@@ -137,20 +134,22 @@ export function VolunteerCarousel({ volunteers }: { volunteers: VolunteerProfile
           >
             <span aria-hidden="true">←</span>
           </button>
-          <div className="flex flex-wrap justify-center gap-1">
-            {Array.from({ length: totalStops }, (_, stop) => (
-              <button
-                type="button"
-                key={stop}
-                aria-label={`Show slide ${stop + 1} of ${totalStops}`}
-                aria-current={stop === current ? "true" : undefined}
-                className={`relative h-11 w-6 cursor-pointer border-0 bg-transparent before:absolute before:top-1/2 before:left-1/2 before:size-3 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:border-2 before:border-(--c21-blue) before:content-[''] ${
-                  stop === current ? "before:bg-(--c21-blue)" : "before:bg-transparent"
-                }`}
-                onClick={() => setIndex(stop)}
-              />
-            ))}
-          </div>
+          {totalStops > MAX_DOTS ? <p className="m-0 min-w-16 tabular-nums">{current + 1} of {totalStops}</p> : (
+            <div className="flex min-w-0 flex-nowrap justify-center gap-1">
+              {Array.from({ length: totalStops }, (_, stop) => (
+                <button
+                  type="button"
+                  key={stop}
+                  aria-label={`Show slide ${stop + 1} of ${totalStops}`}
+                  aria-current={stop === current ? "true" : undefined}
+                  className={`relative h-11 w-6 min-w-0 shrink cursor-pointer border-0 bg-transparent before:absolute before:top-1/2 before:left-1/2 before:size-3 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:border-2 before:border-(--c21-blue) before:content-[''] ${
+                    stop === current ? "before:bg-(--c21-blue)" : "before:bg-transparent"
+                  }`}
+                  onClick={() => setIndex(stop)}
+                />
+              ))}
+            </div>
+          )}
           <button
             type="button"
             className={buttonClass("outline", { extra: "min-h-11! min-w-11 px-3.5!" })}
