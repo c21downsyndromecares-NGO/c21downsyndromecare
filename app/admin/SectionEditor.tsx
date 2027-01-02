@@ -6,7 +6,7 @@ import { ButtonFields, DestinationList, FaqRows, FooterColumnRows, GalleryRows, 
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
-import { SectionView, type SectionMedia } from "@/components/SectionView";
+import type { SectionMedia } from "@/components/SectionView";
 import type { LiveContent } from "@/lib/live-content";
 import { getSlotSeed, parseSectionContent, sectionSchemas, type SectionContent, type SectionSlot } from "@/lib/cms-sections";
 import {
@@ -18,13 +18,12 @@ import { formStatus, formStatusError } from "@/lib/ui-classes";
 import { badge } from "@/lib/page-classes";
 import { formatUpdated, publicPathForRoute, sectionMessages, sectionStatus, type SectionStatus } from "@/lib/admin-ux";
 import { adminMediaCard, historyList, liveFields, panel } from "@/lib/admin-classes";
+import { ResponsivePagePreview, type PreviewSectionState } from "./ResponsivePagePreview";
 
 export type AssetOption = { id: string; label: string; publishable: boolean; media: SectionMedia | null };
 export type HistoryEntry = { id: string; created_at: string; reason: string; actor: string | null; isLive: boolean; summary: string };
 
 const initial: SectionActionState = {};
-const widths = [{ label: "Mobile 375", value: 375 }, { label: "Tablet 768", value: 768 }, { label: "Desktop 1280", value: 1280 }] as const;
-
 const fieldTitles: Record<string, string> = {
   eyebrow: "Small heading above the title", title: "Title", description: "Description", heading: "Heading", body: "Text", tagline: "Tagline",
   ctaLabel: "Menu button text", ctaHref: "Menu button destination", primaryCta: "Main button", secondaryCta: "Second button",
@@ -54,14 +53,14 @@ function Status({ state, success }: { state: SectionActionState; success?: strin
   </>;
 }
 
-export function SectionEditor({ slot, sectionId, draft, published, live, history, historyNote, assets, canEdit, moveUp, moveDown, updatedAt = null }: {
+export function SectionEditor({ slot, sectionId, draft, published, live, history, historyNote, assets, canEdit, moveUp, moveDown, updatedAt = null, pageSections = [], pageTitle = slot.label }: {
   slot: SectionSlot; sectionId: string | null; draft: unknown; published: unknown | null; live: LiveContent; history: HistoryEntry[]; historyNote: string | null;
   assets: AssetOption[]; canEdit: boolean; moveUp: string | null; moveDown: string | null; updatedAt?: string | null;
+  pageSections?: PreviewSectionState[]; pageTitle?: string;
 }) {
   const initialContent = useMemo(() => (draft == null ? getSlotSeed(slot) : parseSectionContent(slot.type, draft).content) as Record<string, unknown>, [slot, draft]);
   const [content, setContent] = useState<Record<string, unknown>>(initialContent);
   const [showPreview, setShowPreview] = useState(false);
-  const [width, setWidth] = useState<number>(375);
   const [notice, setNotice] = useState<string | null>(null);
   const [heroButtonsOpen, setHeroButtonsOpen] = useState<boolean>(slot.type === "hero" && Boolean(
     (typeof content.primaryCta === "object" && content.primaryCta !== null && ((content.primaryCta as LinkItem).label || (content.primaryCta as LinkItem).href))
@@ -89,10 +88,13 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
   };
   const saveFormId = `save-${slot.route}-${slot.key}`.replace(/[^a-z0-9-]/gi, "_");
   const publishFormId = `publish-${slot.route}-${slot.key}`.replace(/[^a-z0-9-]/gi, "_");
-  const mediaMap = Object.fromEntries(assets.filter((asset) => asset.media).map((asset) => [asset.id, asset.media as SectionMedia]));
+  const mediaMap = Object.fromEntries(assets.filter((asset) => asset.publishable && asset.media).map((asset) => [asset.id, asset.media as SectionMedia]));
   const selected = typeof content.mediaAssetId === "string" ? assets.find((asset) => asset.id === content.mediaAssetId) : undefined;
   const mediaIds = JSON.stringify(content);
   const blockedAssets = assets.filter((asset) => !asset.publishable && mediaIds.includes(asset.id));
+  const previewSections = pageSections.length
+    ? pageSections.map((item) => item.slot.key === slot.key && item.slot.route === slot.route ? { slot, content: content as SectionContent } : item)
+    : [{ slot, content: content as SectionContent }];
 
   const setField = (name: string, value: unknown) => setContent((current) => ({ ...current, [name]: value }));
   return <article className={`${adminMediaCard} ${sectionEditor.card}`} id={`section-${slot.key}`}>
@@ -153,18 +155,23 @@ export function SectionEditor({ slot, sectionId, draft, published, live, history
             <Status state={saveState} success={sectionMessages.saved} />
     </form>
 
-    {showPreview && <div className={sectionEditor.preview} id={`${saveFormId}-preview`} aria-label="Preview of your changes">
-      <div className={sectionEditor.previewControls} role="group" aria-label="Preview width">
-        {widths.map((option) => <button type="button" key={option.value} className={buttonClass("outline", { small: true })} aria-pressed={width === option.value} onClick={() => setWidth(option.value)}>{option.label}</button>)}
-      </div>
-      <div className={sectionEditor.previewFrame}><div className={sectionEditor.previewPage} style={{ width: Math.min(width, 1280), maxWidth: "100%" }}>
-        {validation.success ? <SectionView type={slot.type} content={content as SectionContent} media={mediaMap} /> : <p className="empty-state">Fix the field marked above to see a preview.</p>}
-      </div></div>
-    </div>}
+    {showPreview && <ResponsivePagePreview
+      route={slot.route}
+      pageTitle={pageTitle}
+      sections={previewSections}
+      media={mediaMap}
+      warning={blockedAssets.length ? "Preview warning: one or more selected images still need publication consent. They are withheld from this preview and cannot be published." : null}
+      onClose={() => setShowPreview(false)}
+      onPublish={() => {
+        const form = document.getElementById(publishFormId);
+        if (form instanceof HTMLFormElement) form.requestSubmit();
+      }}
+      publishDisabled={!canEdit || !sectionId || dirty || hasErrors || blockedAssets.length > 0 || publishPending}
+    />}
     {canEdit && sectionId && <form id={publishFormId} action={publishAction}><input type="hidden" name="id" value={sectionId} /></form>}
     <div className={sectionEditor.actionBar} role="group" aria-label={`${slot.label} actions`}>
       <span className={pillClass[status.status]}>{status.label}</span>
-      <button type="button" className={buttonClass("outline", { small: true })} aria-expanded={showPreview} aria-controls={`${saveFormId}-preview`} onClick={() => setShowPreview(!showPreview)}>{showPreview ? "Hide preview" : "Preview here"}</button>
+      <button type="button" className={buttonClass("outline", { small: true })} aria-expanded={showPreview} onClick={() => setShowPreview(true)}>Preview</button>
       {canEdit && <button className={buttonClass("primary", { small: true })} type="submit" form={saveFormId} disabled={savePending || hasErrors}>{savePending ? "Saving…" : "Save draft"}</button>}
       {canEdit && sectionId && <button className={buttonClass("gold", { small: true })} type="submit" form={publishFormId} name="publish" value="true" disabled={publishPending || blockedAssets.length > 0 || hasErrors || dirty}>{publishPending ? "Publishing…" : "Publish"}</button>}
     </div>

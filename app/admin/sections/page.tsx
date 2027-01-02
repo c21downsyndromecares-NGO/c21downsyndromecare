@@ -15,6 +15,7 @@ import { buttonClass } from "@/lib/button-classes";
 import { notice } from "@/lib/page-classes";
 import { adminMediaGrid } from "@/lib/admin-classes";
 import { SectionTabsEditor } from "../SectionTabsEditor";
+import { parseSectionContent } from "@/lib/cms-sections";
 
 export const metadata = { title: "Pages" };
 export const dynamic = "force-dynamic";
@@ -52,6 +53,9 @@ export default async function SectionsPage({ searchParams }: Props) {
   const slots = route === globalRoute
     ? sectionRegistry.filter((slot) => slot.route === globalRoute)
     : sectionRegistry.filter((slot) => slot.route === route);
+  const previewSlots = route === globalRoute
+    ? slots
+    : [...sectionRegistry.filter((slot) => slot.route === globalRoute), ...slots];
   const savedKeys = (drafts ?? []).filter((row) => row.route === route).sort((a, b) => a.position - b.position).map((row) => row.section_key);
   const historyBySection = new Map<string, HistoryEntry[]>();
   const historyFallback = { used: false };
@@ -101,7 +105,13 @@ export default async function SectionsPage({ searchParams }: Props) {
         const row = draftByKey.get(`${slot.route}|${slot.key}`);
         const card = <SectionEditor key={`${slot.route}|${slot.key}`} slot={slot} sectionId={row?.id ?? null} draft={row?.content ?? null}
           published={row ? publishedById.get(row.id) ?? null : null} live={describeLive(slot, row ? publishedById.get(row.id) ?? null : null)} history={row ? historyBySection.get(row.id) ?? [] : []} historyNote={historyNote}
-          assets={assets} canEdit={canEdit} updatedAt={row?.updated_at ?? null} moveUp={slot.route === route ? swap(slot.key, -1) : null} moveDown={slot.route === route ? swap(slot.key, 1) : null} />;
+          assets={assets} canEdit={canEdit} updatedAt={row?.updated_at ?? null} moveUp={slot.route === route ? swap(slot.key, -1) : null} moveDown={slot.route === route ? swap(slot.key, 1) : null}
+          pageTitle={pageLabels[route] ?? route}
+          pageSections={previewSlots.map((previewSlot) => {
+            const previewRow = draftByKey.get(`${previewSlot.route}|${previewSlot.key}`);
+            const liveContent = previewRow ? publishedById.get(previewRow.id) ?? null : null;
+            return { slot: previewSlot, content: liveContent == null ? null : parseSectionContent(previewSlot.type, liveContent).content };
+          })} />;
         return [`${slot.route}|${slot.key}`, card];
       }))}
     />
