@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { automatedMailHeaders, resolveContactSender } from "@/lib/email-routing";
 import { autoReplyIdempotencyKey, autoReplyPayload, contactAddress, unmonitoredAddresses } from "../../../lib/inbound-autoreply";
 
 export const runtime = "nodejs";
@@ -138,12 +139,13 @@ export async function POST(request: Request) {
       "Idempotency-Key": `c21-inbound-${emailId}`,
     },
     body: JSON.stringify({
-      from: "Chromosome 21 Down Syndrome Care Foundation Inbound <info@c21downsyndromecare.org>",
+      from: resolveContactSender(),
       to: forwardTo.split(",").map((address) => address.trim()).filter(Boolean),
       subject: email.subject ? `Fwd: ${email.subject}` : "Forwarded Chromosome 21 Down Syndrome Care Foundation email",
       html: email.html ?? undefined,
       text: email.text ?? undefined,
       reply_to: sender,
+      headers: automatedMailHeaders,
     }),
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),

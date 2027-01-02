@@ -44,6 +44,7 @@ test("inbound Resend webhook gates forwarding on authenticated recipients", asyn
     RESEND_WEBHOOK_SECRET: process.env.RESEND_WEBHOOK_SECRET,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     INBOUND_FORWARD_TO: process.env.INBOUND_FORWARD_TO,
+    RESEND_FROM_CONTACT: process.env.RESEND_FROM_CONTACT,
   };
   const previousFetch = globalThis.fetch;
   const previousInfo = console.info;
@@ -55,6 +56,7 @@ test("inbound Resend webhook gates forwarding on authenticated recipients", asyn
   process.env.RESEND_WEBHOOK_SECRET = webhookSecret;
   process.env.RESEND_API_KEY = "re_test";
   process.env.INBOUND_FORWARD_TO = "inbox@example.test";
+  process.env.RESEND_FROM_CONTACT = "Contact <contact@c21downsyndromecare.org>";
   console.info = (...args: unknown[]) => { logs.push(args); };
   globalThis.fetch = async (input, init) => {
     const url = String(input);
@@ -109,9 +111,12 @@ test("inbound Resend webhook gates forwarding on authenticated recipients", asyn
         assert.equal(calls[i].url, "https://api.resend.com/emails/receiving/same-id");
         assert.equal(calls[i + 1].url, "https://api.resend.com/emails");
         assert.equal(new Headers(calls[i + 1].init?.headers).get("Idempotency-Key"), "c21-inbound-same-id");
-        const body = JSON.parse(String(calls[i + 1].init?.body)) as { to: string[]; reply_to: string };
+        const body = JSON.parse(String(calls[i + 1].init?.body)) as { from: string; to: string[]; reply_to: string; headers: Record<string, string> };
+        assert.equal(body.from, "Contact <contact@c21downsyndromecare.org>");
         assert.deepEqual(body.to, ["inbox@example.test"]);
         assert.equal(body.reply_to, "sender@example.test");
+        assert.equal(body.headers["Auto-Submitted"], "auto-generated");
+        assert.equal(body.headers["X-Auto-Response-Suppress"], "OOF, AutoReply");
       }
     });
 

@@ -8,7 +8,11 @@ import { createSubscribeHandler, createUnsubscribeHandler, withNewsletterAdmin }
 import { bodyToHtml, renderBrandedEmail } from "../app/lib/newsletter-email";
 import { buildSubscribersDocx, buildSubscribersXlsx } from "../app/lib/newsletter-reports";
 import { buildHealthChecks, runHealthChecks, type HealthDeps } from "../app/lib/sitewide-health";
-import { resolveCampaignSender, resolveContactRecipient, resolveOutreachSender } from "../app/lib/email-routing";
+import {
+  enforceAutomatedNoReply,
+  resolveCampaignSender, resolveContactRecipient, resolveContactSender, resolveDonationSender,
+  resolveOutreachSender,
+} from "../app/lib/email-routing";
 import { sendContactNotification } from "../app/lib/contact-notification";
 import { siteConfig } from "../lib/site-config";
 
@@ -62,9 +66,13 @@ test("branded email includes logo, signature, website, donate and unsubscribe li
   assert.match(custom.html, /href="https:\/\/site\.test"[^>]*>Visit Our Website/);
   assert.match(custom.html, /href="https:\/\/site\.test\/donate"[^>]*>Support \/ Donate/);
   assert.match(custom.html, /href="https:\/\/site\.test\/unsubscribe\?token=abc"[^>]*>Unsubscribe/);
+  assert.match(custom.html, /This mailbox \(newsletter@c21downsyndromecare\.org\) is unmonitored and does not accept replies/);
+  assert.match(custom.html, /href="mailto:contact@c21downsyndromecare\.org"/);
   assert.match(custom.html, /<li[^>]*>one<\/li>/);
   assert.doesNotMatch(custom.html, /Hi <b>/);
   assert.match(custom.text, /Unsubscribe: https:\/\/site\.test\/unsubscribe\?token=abc/);
+  assert.match(custom.text, /This mailbox \(newsletter@c21downsyndromecare\.org\) is unmonitored and does not accept replies/);
+  assert.match(custom.text, /contact@c21downsyndromecare\.org/);
   const fallback = renderBrandedEmail({ subject: "S", body: "B", signature: "  ", siteUrl: "https://site.test", unsubscribeUrl: unsubscribe });
   assert.match(fallback.html, /Warm regards,<br>From the C21 Down Syndrome Care Foundation Team/);
   assert.equal(defaultNewsletterSignature.split("\n").length, 2);
@@ -119,10 +127,11 @@ test("contact form notification uses the configured recipient and submitter repl
   });
   assert.deepEqual(result, { ok: true });
   assert.equal(sentUrl, "https://api.resend.com/emails");
-  const payload = JSON.parse(String(sentInit?.body)) as { to: string[]; reply_to: string; from: string; html: string; text: string };
+  const payload = JSON.parse(String(sentInit?.body)) as { to: string[]; reply_to: string; from: string; html: string; text: string; headers: Record<string, string> };
   assert.deepEqual(payload.to, ["contact@c21downsyndromecare.org"]);
   assert.equal(payload.reply_to, "visitor@example.org");
-  assert.match(payload.from, /info@c21downsyndromecare\.org/);
+  assert.match(payload.from, /contact@c21downsyndromecare\.org/);
+  assert.deepEqual(payload.headers, { "Auto-Submitted": "auto-generated", "X-Auto-Response-Suppress": "OOF, AutoReply" });
   assert.match(payload.html, /A &lt;Visitor&gt;/);
   assert.doesNotMatch(payload.html, /<script>/);
   assert.match(payload.text, /Hello <script>please help<\/script>/);
@@ -132,12 +141,32 @@ test("contact form notification uses the configured recipient and submitter repl
 test("sender resolution separates specific and bulk campaigns while honoring their overrides", () => {
   assert.equal(resolveOutreachSender({ mode: "single" }, {}), "Chromosome 21 Down Syndrome Care Foundation <info@c21downsyndromecare.org>");
   assert.equal(resolveOutreachSender({ mode: "bulk" }, {}), "Chromosome 21 Down Syndrome Care Foundation <newsletter@c21downsyndromecare.org>");
+  assert.equal(resolveContactSender({}), "Chromosome 21 Down Syndrome Care Foundation <contact@c21downsyndromecare.org>");
+  assert.equal(resolveDonationSender({}), "Chromosome 21 Down Syndrome Care Foundation <donations@c21downsyndromecare.org>");
+  assert.equal(resolveDonationSender({ RESEND_FROM_DONATIONS: "Donations <verified@example.org>" }), "Donations <verified@example.org>");
   assert.equal(resolveOutreachSender({ mode: "single" }, { RESEND_FROM_INFO: "Specific <specific@example.org>" }), "Specific <specific@example.org>");
   assert.equal(resolveOutreachSender({ mode: "single" }, { C21_RECEIPT_FROM: "Receipt <receipt@example.org>" }), "Receipt <receipt@example.org>");
   assert.equal(resolveOutreachSender({ mode: "bulk" }, { RESEND_FROM_NEWSLETTER: "Bulk <bulk@example.org>" }), "Bulk <bulk@example.org>");
   assert.equal(resolveOutreachSender({ mode: "bulk" }, { C21_RECEIPT_FROM: "Legacy <old@example.org>" }), "Chromosome 21 Down Syndrome Care Foundation <newsletter@c21downsyndromecare.org>");
-  assert.equal(resolveCampaignSender("specific", {}), resolveOutreachSender({ mode: "single" }, {}));
+  assert.equal(resolveCampaignSender("specific", {}), resolveOutreachSender({ mode: "bulk" }, {}));
   assert.equal(resolveCampaignSender("all", {}), resolveOutreachSender({ mode: "bulk" }, {}));
+});
+
+test("automated outgoing payloads strip all reply-to variants and enforce auto-mail headers", () => {
+  const payload = enforceAutomatedNoReply({
+    from: "Chromosome 21 Down Syndrome Care Foundation <info@c21downsyndromecare.org>",
+    to: ["person@example.org"], subject: "Automated", html: "<p>Text</p>", text: "Text",
+    headers: { "List-Unsubscribe": "<https://example.org/unsubscribe>", "Reply-To": "info@c21downsyndromecare.org" },
+    reply_to: "info@c21downsyndromecare.org",
+    replyTo: "newsletter@c21downsyndromecare.org",
+  });
+  assert.equal(Object.hasOwn(payload, "reply_to"), false);
+  assert.equal(Object.hasOwn(payload, "replyTo"), false);
+  assert.deepEqual(payload.headers, {
+    "List-Unsubscribe": "<https://example.org/unsubscribe>",
+    "Auto-Submitted": "auto-generated",
+    "X-Auto-Response-Suppress": "OOF, AutoReply",
+  });
 });
 
 // Reads entries from a stored ZIP so the generated packages can be inspected without extra dependencies.

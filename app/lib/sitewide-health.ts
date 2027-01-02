@@ -82,7 +82,7 @@ export function checkResendConfig(env: Env): CheckOutcome {
   const key = env.RESEND_API_KEY?.trim();
   if (!key) return { status: "critical", summary: "The Resend API key is not configured.", actionHint: "Set the Resend API key. Receipts and notifications cannot be sent." };
   if (!key.startsWith("re_")) return { status: "critical", summary: "The Resend API key does not look valid.", actionHint: "Copy a key starting with re_ from the Resend dashboard." };
-  return { status: "healthy", summary: "Resend API key is configured. Info and newsletter sender addresses use verified-role defaults unless overridden.", actionHint: none };
+  return { status: "healthy", summary: "Resend API key is configured. Contact, info, newsletter and donations use their verified-role sender defaults unless overridden.", actionHint: none };
 }
 
 export function summariseLedger(readiness: LedgerReadiness): CheckOutcome {
@@ -131,8 +131,8 @@ async function checkNewsletter(deps: HealthDeps): Promise<CheckOutcome> {
     return { status: "critical", summary: schema ? "Newsletter tables are missing, so signups are failing." : "The database could not serve a newsletter query.", actionHint: schema ? "Apply the newsletter_outreach migration (newsletter_subscribers and newsletter_campaigns) to the Supabase project." : "Check the Supabase project status and the service role key." };
   }
   const key = deps.env.RESEND_API_KEY?.trim();
-  if (!key || !key.startsWith("re_")) return { status: "degraded", summary: "Signups are saved, but welcome emails and admin outreach cannot be sent: the Resend key is missing or invalid.", actionHint: "Set RESEND_API_KEY. Default sender addresses are info@c21downsyndromecare.org for specific messages and newsletter@c21downsyndromecare.org for bulk sends." };
-  return { status: "healthy", summary: "Subscriber tables are ready; Resend uses info@ for welcome/specific emails and newsletter@ for bulk campaigns unless sender overrides are set.", actionHint: none };
+  if (!key || !key.startsWith("re_")) return { status: "degraded", summary: "Signups are saved, but welcome emails and admin outreach cannot be sent: the Resend key is missing or invalid.", actionHint: "Set RESEND_API_KEY. Newsletter welcome and campaign mail use newsletter@c21downsyndromecare.org." };
+  return { status: "healthy", summary: "Subscriber tables are ready; Resend uses newsletter@ for welcome and campaign mail unless its sender override is set.", actionHint: none };
 }
 
 export const criticalRoutes = ["/", "/donate", "/faq"] as const;

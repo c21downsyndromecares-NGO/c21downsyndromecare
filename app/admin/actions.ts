@@ -151,8 +151,8 @@ export async function retryEmailJob(_previous: AdminAuthState, formData: FormDat
   if (!z.uuid().safeParse(jobId).success) return { error: "Select a valid email job." };
   const service = createSupabaseAdminClient();
   if (!service) return { error: "The server-side email worker is not configured." };
-  if (!process.env.RESEND_API_KEY || !process.env.C21_RECEIPT_FROM || !process.env.NEXT_PUBLIC_SITE_URL) {
-    return { error: "Resend and the Chromosome 21 Down Syndrome Care Foundation sender are not configured; the job remains queued." };
+  if (!process.env.RESEND_API_KEY || !process.env.NEXT_PUBLIC_SITE_URL) {
+    return { error: "Resend or the site URL is not configured; the job remains queued." };
   }
   const { data: job, error: lookupError } = await service.from("email_jobs")
     .select("id,donation_id,job_type,recipient,payload,status,attempts,max_attempts")

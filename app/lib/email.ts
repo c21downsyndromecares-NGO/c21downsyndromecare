@@ -2,7 +2,7 @@ import { c21Brand } from "@/lib/branding";
 import { formatMoney } from "@/lib/donation-config";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { defaultEmailTemplate, escapeHtml, renderEmailTemplate, validateEmailTemplate, type EmailTemplateKey } from "@/lib/email-templates";
-import { resolveOutreachSender } from "@/lib/email-routing";
+import { donationsEmailAddress, enforceAutomatedNoReply, infoEmailAddress, resolveDonationSender, resolveOutreachSender } from "@/lib/email-routing";
 
 async function loadTemplate(key: EmailTemplateKey): Promise<{ subject: string; body: string }> {
   try {
@@ -26,14 +26,14 @@ function layout(logoUrl: string, contentHtml: string, siteUrl: string): string {
 
 export async function sendDonationReceipt(email: string, amountKobo: number, reference: string, donorName?: string | null, currency = "NGN"): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_DONATIONS?.trim() || resolveOutreachSender({ mode: "single" });
+  const from = resolveDonationSender();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!apiKey || !from || !siteUrl) return false;
   const amount = formatMoney(amountKobo, currency);
   const logoUrl = new URL(c21Brand.logoPath, siteUrl).toString();
   const rendered = renderEmailTemplate("donation_receipt", await loadTemplate("donation_receipt"), {
     donor_name: donorName?.trim() || "supporter", amount, reference, site_url: siteUrl,
-  });
+  }, donationsEmailAddress);
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -41,7 +41,7 @@ export async function sendDonationReceipt(email: string, amountKobo: number, ref
       "Content-Type": "application/json",
       "Idempotency-Key": `c21-donation-receipt-${reference}`,
     },
-    body: JSON.stringify({ from, to: [email], subject: rendered.subject, html: layout(logoUrl, rendered.html, siteUrl), text: rendered.text }),
+    body: JSON.stringify(enforceAutomatedNoReply({ from, to: [email], subject: rendered.subject, html: layout(logoUrl, rendered.html, siteUrl), text: rendered.text })),
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
@@ -50,16 +50,16 @@ export async function sendDonationReceipt(email: string, amountKobo: number, ref
 
 export async function sendSubscriptionCancellation(email: string, jobId: string): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = resolveOutreachSender({ mode: "single" });
+  const from = resolveDonationSender();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!apiKey || !from || !siteUrl) return false;
   const logoUrl = new URL(c21Brand.logoPath, siteUrl).toString();
   const body = "Your Chromosome 21 Down Syndrome Care Foundation monthly giving subscription has been cancelled and no further payments will be taken.\n\nThank you for your support. If you did not request this, please contact Chromosome 21 Down Syndrome Care Foundation.";
-  const rendered = renderEmailTemplate("donation_receipt", { subject: "Your Chromosome 21 Down Syndrome Care Foundation monthly giving subscription is cancelled", body }, {});
+  const rendered = renderEmailTemplate("donation_receipt", { subject: "Your Chromosome 21 Down Syndrome Care Foundation monthly giving subscription is cancelled", body }, {}, donationsEmailAddress);
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `c21-subscription-cancellation-${jobId}` },
-    body: JSON.stringify({ from, to: [email], subject: rendered.subject, html: layout(logoUrl, rendered.html, siteUrl), text: rendered.text }),
+    body: JSON.stringify(enforceAutomatedNoReply({ from, to: [email], subject: rendered.subject, html: layout(logoUrl, rendered.html, siteUrl), text: rendered.text })),
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
@@ -76,7 +76,6 @@ export async function sendApplicationConfirmation(
   const apiKey = process.env.RESEND_API_KEY;
   const from = resolveOutreachSender({ mode: "single" });
   if (!apiKey || !from) return false;
-  const safe = (value: string) => value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? "");
   const descriptions: Record<string, string> = {
     inquiry: "Your enquiry has been received.",
     enrollment: "Your programme enquiry has been received. This message does not confirm enrolment.",
@@ -87,26 +86,30 @@ export async function sendApplicationConfirmation(
   const logoUrl = new URL(c21Brand.logoPath, siteUrl).toString();
   const templateKey: EmailTemplateKey | null = kind === "enrollment" ? "enrolment_confirmation" : kind === "volunteer" ? "volunteer_acknowledgement" : null;
   if (templateKey) {
-    const rendered = renderEmailTemplate(templateKey, await loadTemplate(templateKey), { recipient_name: name, site_url: siteUrl });
+    const rendered = renderEmailTemplate(templateKey, await loadTemplate(templateKey), { recipient_name: name, site_url: siteUrl }, infoEmailAddress);
     const templated = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `c21-application-confirmation-${jobId}` },
-      body: JSON.stringify({ from, to: [email], subject: rendered.subject, html: layout(logoUrl, rendered.html, siteUrl), text: rendered.text }),
+      body: JSON.stringify(enforceAutomatedNoReply({ from, to: [email], subject: rendered.subject, html: layout(logoUrl, rendered.html, siteUrl), text: rendered.text })),
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });
     return templated.ok;
   }
+  const rendered = renderEmailTemplate("enrolment_confirmation", {
+    subject: "Chromosome 21 Down Syndrome Care Foundation has received your message",
+    body: `Thank you, {{recipient_name}}.\n\n${description}\n\nPlease do not reply with medical records or sensitive child-related information.`,
+  }, { recipient_name: name }, infoEmailAddress);
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `c21-application-confirmation-${jobId}` },
+    body: JSON.stringify(enforceAutomatedNoReply({
       from,
       to: [email],
-      "Idempotency-Key": `c21-application-confirmation-${jobId}`,
-      subject: "Chromosome 21 Down Syndrome Care Foundation has received your message",
-      html: `<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:600px;margin:auto"><img src="${logoUrl}" alt="${c21Brand.name}" width="220"><h1>Thank you, ${safe(name)}</h1><p>${safe(description)}</p><p>Please do not reply with medical records or sensitive child-related information.</p><p><a href="${safe(siteUrl)}">Visit Chromosome 21 Down Syndrome Care Foundation</a></p></div>`,
-    }),
+      subject: rendered.subject,
+      html: layout(logoUrl, rendered.html, siteUrl),
+      text: `${rendered.text}\n\nVisit Chromosome 21 Down Syndrome Care Foundation: ${siteUrl}`,
+    })),
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });

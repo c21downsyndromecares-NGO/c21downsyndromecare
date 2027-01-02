@@ -27,7 +27,7 @@ test("unknown placeholders are rejected on save and render as empty if present",
   assert.equal(validateEmailTemplate("donation_receipt", "Two\nlines", "Body").ok, false);
   assert.equal(validateEmailTemplate("donation_receipt", "", "Body").ok, false);
   const rendered = renderEmailTemplate("donation_receipt", { subject: "s", body: "x{{__proto__}}y {{amount}}" }, { amount: "1" });
-  assert.equal(rendered.text, "xy 1");
+  assert.match(rendered.text, /^xy 1\n\nThis mailbox/);
 });
 
 test("built-in defaults are valid for every template", () => {
@@ -35,6 +35,19 @@ test("built-in defaults are valid for every template", () => {
     const template = defaultEmailTemplate(key);
     assert.equal(validateEmailTemplate(key, template.subject, template.body).ok, true, key);
   }
+});
+
+test("every transactional template includes the canonical contact link and a no-reply notice in HTML and text", () => {
+  for (const key of ["donation_receipt", "enrolment_confirmation", "volunteer_acknowledgement"] as const) {
+    const rendered = renderEmailTemplate(key, defaultEmailTemplate(key), {});
+    assert.match(rendered.html, /This mailbox \(info@c21downsyndromecare\.org\) is unmonitored and does not accept replies/);
+    assert.match(rendered.html, /href="mailto:contact@c21downsyndromecare\.org"/);
+    assert.match(rendered.text, /This mailbox \(info@c21downsyndromecare\.org\) is unmonitored and does not accept replies/);
+    assert.match(rendered.text, /contact@c21downsyndromecare\.org/);
+  }
+  const receipt = renderEmailTemplate("donation_receipt", defaultEmailTemplate("donation_receipt"), {}, "donations@c21downsyndromecare.org");
+  assert.match(receipt.html, /This mailbox \(donations@c21downsyndromecare\.org\) is unmonitored/);
+  assert.match(receipt.text, /This mailbox \(donations@c21downsyndromecare\.org\) is unmonitored/);
 });
 
 test("migration 202612220003 restricts template writes by role and audits edits", () => {
