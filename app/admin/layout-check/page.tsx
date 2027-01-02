@@ -13,6 +13,8 @@ import { NewsletterOutreach } from "../NewsletterOutreach";
 import { getSiteUrl } from "@/lib/site-url";
 import { AdminSearch } from "../AdminSearch";
 import { SectionEditor } from "../SectionEditor";
+import { SectionTabsEditor } from "../SectionTabsEditor";
+import { PageRouteNav } from "../PageRouteNav";
 import { eyebrow } from "@/lib/ui-classes";
 import { adminMediaGrid } from "@/lib/admin-classes";
 
@@ -27,6 +29,19 @@ export default async function AdminLayoutCheck({ searchParams }: { searchParams:
     const analytics = { configured: false, hostname: "fixture", range: "7d" as const, totals: { pageviews: 0, visits: 0, avgVisitDurationSeconds: 0, bounceRate: 0 }, series: [], topPages: [], referrers: [], devices: [], topCountries: [], vitals: { lcpMs: null, inpMs: null, cls: null } };
     return <AdminShell email="fixture@example.invalid" role="owner" idleGuard={false}>
       <AdminDashboard areas={buildAdminNav("owner").filter((group) => group.id !== "system")} tasks={buildQuickTasks("owner")} newsletterActive={142} analytics={analytics} incidentCount={0} healthEndpoint="/admin/layout-check/health?state=healthy" />
+    </AdminShell>;
+  }
+  if (view === "sections") {
+    const slots = sectionRegistry.filter((item) => item.route === "/" && ["gallery", "faq"].includes(item.key));
+    const asset = { id: "9f9619ff-8b86-4d11-b42d-00c04fc964ff", label: "Fixture image", publishable: true, media: { url: "/c21-logo.png", alt: "Fixture logo", decorative: false, caption: "" } };
+    return <AdminShell email="fixture@example.invalid" role="owner" idleGuard={false}>
+      <h1>Home</h1>
+      <PageRouteNav route="/" />
+      <SectionTabsEditor
+        tabs={slots.map((item) => ({ key: item.key, label: item.label, status: "Original text" }))}
+        cards={Object.fromEntries(slots.map((item) => [item.key, <SectionEditor key={item.key} slot={item} sectionId={null} draft={null} published={null} live={describeLive(item, null)} history={[]} historyNote={null} assets={[asset]} canEdit moveUp={null} moveDown={null} pageTitle="Home" showLiveLink={false}
+          pageSections={slots.map((previewSlot) => ({ slot: previewSlot, content: null }))} />]))}
+      />
     </AdminShell>;
   }
   const slot = sectionRegistry.find((item) => item.route === "/about" && item.key === "story")!;

@@ -8,14 +8,13 @@ import { pageLabels } from "@/lib/admin-nav";
 import { AdminShell } from "../AdminShell";
 import { describeContent, describeLive } from "@/lib/live-content";
 import { SectionEditor, type AssetOption, type HistoryEntry } from "../SectionEditor";
-import { sectionEditor } from "@/lib/layout-classes";
 import { AdminBreadcrumb } from "../AdminBreadcrumb";
 import { publicPathForRoute } from "@/lib/admin-ux";
 import { buttonClass } from "@/lib/button-classes";
 import { notice } from "@/lib/page-classes";
-import { adminMediaGrid } from "@/lib/admin-classes";
 import { SectionTabsEditor } from "../SectionTabsEditor";
 import { parseSectionContent } from "@/lib/cms-sections";
+import { PageRouteNav } from "../PageRouteNav";
 
 export const metadata = { title: "Pages" };
 export const dynamic = "force-dynamic";
@@ -88,9 +87,7 @@ export default async function SectionsPage({ searchParams }: Props) {
         <p>{route === globalRoute ? "Changes here appear in the menu at the top and the footer at the bottom of every page." : `Changes here update the ${pageLabels[route] ?? "selected"} page that visitors see.`} Pick a part of the page, change it, then press <strong>Publish</strong>. Saving only keeps a draft, so visitors see nothing new until you publish.</p></div>
       <Link className={buttonClass("outline")} href={publicPathForRoute(route)} target="_blank" rel="noopener">View live page ↗</Link>
     </div>
-    <nav aria-label="Choose a page to edit" className={sectionEditor.routeNav}>
-      {[...publicRoutes, globalRoute].map((item) => <Link key={item} href={`/admin/sections?route=${encodeURIComponent(item)}`} aria-current={item === route ? "page" : undefined} className={item === route ? "badge" : "text-link"}>{pageLabels[item] ?? item}</Link>)}
-    </nav>
+    <PageRouteNav route={route} />
     {!canEdit && <p className={notice}>You can look at this page but not change it. Only owners, administrators and editors can make edits.</p>}
     <SectionTabsEditor
       tabs={slots.map((slot) => {
@@ -106,7 +103,7 @@ export default async function SectionsPage({ searchParams }: Props) {
         const card = <SectionEditor key={`${slot.route}|${slot.key}`} slot={slot} sectionId={row?.id ?? null} draft={row?.content ?? null}
           published={row ? publishedById.get(row.id) ?? null : null} live={describeLive(slot, row ? publishedById.get(row.id) ?? null : null)} history={row ? historyBySection.get(row.id) ?? [] : []} historyNote={historyNote}
           assets={assets} canEdit={canEdit} updatedAt={row?.updated_at ?? null} moveUp={slot.route === route ? swap(slot.key, -1) : null} moveDown={slot.route === route ? swap(slot.key, 1) : null}
-          pageTitle={pageLabels[route] ?? route}
+          pageTitle={pageLabels[route] ?? route} showLiveLink={false}
           pageSections={previewSlots.map((previewSlot) => {
             const previewRow = draftByKey.get(`${previewSlot.route}|${previewSlot.key}`);
             const liveContent = previewRow ? publishedById.get(previewRow.id) ?? null : null;

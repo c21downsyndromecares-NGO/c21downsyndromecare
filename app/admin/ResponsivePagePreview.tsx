@@ -43,7 +43,7 @@ function PreviewFrame({ viewport, active, availableWidth, availableHeight, child
     setPortalTarget(frameDocument.getElementById("preview-root"));
   }, []);
 
-  return <div className={active ? "overflow-hidden rounded-lg border-2 border-slate-500 bg-white shadow-xl" : "hidden"}
+  return <div className={active ? "overflow-hidden overscroll-contain rounded-lg border-2 border-slate-500 bg-white shadow-xl" : "hidden"}
     style={{ width: dimensions.width * scale + 4, height: dimensions.height * scale + 4 }}>
     <iframe ref={iframeRef} title={`${viewport} draft page preview`} sandbox="allow-same-origin" className="origin-top-left border-0"
       style={{ width: dimensions.width, height: dimensions.height, transform: `scale(${scale})`, transformOrigin: "top left" }} />
@@ -80,15 +80,17 @@ function hasContent(slot: SectionSlot, content: SectionContent, media: Record<st
   return false;
 }
 
-export function ResponsivePagePreview({ route, pageTitle, sections, media, warning, onClose, onPublish, publishDisabled }: {
+export function ResponsivePagePreview({ route, pageTitle, activeSlot, sections, media, warning, onClose, onPublish, publishDisabled, publishReason }: {
   route: string;
   pageTitle: string;
+  activeSlot: SectionSlot;
   sections: PreviewSectionState[];
   media: Record<string, SectionMedia>;
   warning: string | null;
   onClose: () => void;
   onPublish: () => void;
   publishDisabled: boolean;
+  publishReason: string | null;
 }) {
   const frameAreaRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<Viewport>("desktop");
@@ -128,8 +130,9 @@ export function ResponsivePagePreview({ route, pageTitle, sections, media, warni
   const heroSection = visibleSections.find(({ slot }) => slot.type === "hero");
   const headerNav = visibleSections.find(({ slot }) => slot.type === "header_nav");
   const footerSection = visibleSections.find(({ slot }) => slot.type === "footer");
+  const activeSectionVisible = visibleSections.some(({ slot }) => slot.route === activeSlot.route && slot.key === activeSlot.key);
   const previewTree: ReactNode = <div className="min-h-screen bg-(--surface) text-(--ink)">
-    <div role="status" className="sticky top-0 z-50 bg-amber-100 px-4 py-3 text-center font-bold text-amber-950">Draft Preview — Not Published</div>
+    <div className="px-4 pt-4"><div role="status" className="rounded-lg bg-amber-100 px-4 py-3 text-center font-bold text-amber-950">Draft Preview — Not Published</div></div>
     <header className="mx-auto flex min-h-[68px] max-w-[1280px] items-center justify-between gap-4 border-b border-(--line) px-6 py-3">
       <Brand />
       {headerNav
@@ -139,7 +142,6 @@ export function ResponsivePagePreview({ route, pageTitle, sections, media, warni
     <main className="mx-auto min-h-[55vh] max-w-[1160px] px-6 py-8">
       {!heroSection && <><p className="mb-2 text-sm font-bold uppercase tracking-wide text-(--c21-blue)">{pageTitle}</p><h1>{heading}</h1>{description && <p>{description}</p>}</>}
       {visibleSections.filter(({ slot }) => !["header_nav", "footer"].includes(slot.type)).map(({ slot, content }) => <SectionView key={`${slot.route}|${slot.key}`} type={slot.type} content={content} media={media} videoReachable={false} />)}
-      {visibleSections.length === 0 && <p className="text-(--muted)">No published page sections or edited sections have content to preview.</p>}
       {warning && <p role="alert" className="my-4 rounded-lg border border-amber-700 bg-amber-50 p-4 font-semibold text-amber-950">{warning}</p>}
     </main>
     {footerSection
@@ -148,7 +150,7 @@ export function ResponsivePagePreview({ route, pageTitle, sections, media, warni
   </div>;
 
   if (typeof document === "undefined") return null;
-  return <div className="fixed inset-0 z-[100] overflow-x-hidden overflow-y-auto bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="page-preview-title" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+  return <div className="fixed inset-0 z-[100] overflow-x-hidden overflow-y-auto overscroll-contain bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="page-preview-title" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="mx-auto flex min-h-[calc(100dvh-24px)] w-full min-w-0 max-w-[1500px] flex-col rounded-xl bg-(--surface) p-4 text-(--ink) shadow-2xl sm:min-h-[calc(100dvh-48px)] sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) pb-4">
         <div><h2 id="page-preview-title" className="m-0 text-xl">Preview — {pageTitle}</h2><p className="m-0 mt-1 text-sm text-(--muted)">Edits sync as you type. Links and forms are disabled in preview.</p><span className="mt-2 inline-flex min-h-7 items-center rounded-full bg-emerald-100 px-3 text-xs font-bold text-emerald-950" aria-live="polite">Live sync on</span></div>
@@ -157,10 +159,14 @@ export function ResponsivePagePreview({ route, pageTitle, sections, media, warni
           <button type="button" className="min-h-11 rounded-md border border-(--line) px-3" aria-pressed={viewport === "mobile"} onClick={() => setViewport("mobile")}>Mobile 390 × 844</button>
         </div>
       </div>
-      <div ref={frameAreaRef} className="flex w-full min-w-0 flex-1 flex-col items-center justify-center overflow-x-hidden py-4">
-        {(["desktop", "mobile"] as const).map((size) => <PreviewFrame key={size} viewport={size} active={viewport === size} availableWidth={availableSpace.width} availableHeight={availableSpace.height}>{previewTree}</PreviewFrame>)}
+      {!activeSectionVisible && <p className="mt-4 rounded-lg bg-(--surface-soft) px-4 py-3 text-sm" role="status">{activeSlot.label} has no displayable content in this draft; it will not appear as a section in this preview.</p>}
+      <div className="w-full min-w-0 flex-1 px-2 py-5 sm:px-6 sm:py-8">
+        <div ref={frameAreaRef} className="flex w-full min-w-0 flex-col items-center justify-center overflow-x-hidden overscroll-contain">
+          {(["desktop", "mobile"] as const).map((size) => <PreviewFrame key={size} viewport={size} active={viewport === size} availableWidth={availableSpace.width} availableHeight={availableSpace.height}>{previewTree}</PreviewFrame>)}
+        </div>
       </div>
-      <div className="flex flex-wrap justify-end gap-3 border-t border-(--line) pt-4">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 border-t border-(--line) bg-(--surface) pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {publishDisabled && publishReason && <p className="m-0 w-full text-sm text-(--muted)" role="status">{publishReason}</p>}
         <button type="button" className="min-h-11 rounded-md border border-(--line) px-4" onClick={onClose}>Back to Edit</button>
         <button type="button" className="min-h-11 rounded-md bg-(--c21-blue) px-4 font-bold text-white disabled:opacity-50" disabled={publishDisabled} onClick={onPublish}>Publish</button>
       </div>

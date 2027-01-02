@@ -41,5 +41,5 @@ export const sectionEditor = {
   previewControls: "mt-2 flex flex-wrap items-center gap-2",
   previewFrame: "mt-2 overflow-x-auto rounded-lg border border-dashed border-(--line) p-3 [&>div]:mx-auto",
   previewPage: "rounded-lg bg-(--surface) p-4 text-(--ink)",
-  actionBar: "sticky bottom-0 z-[5] -mx-1 mt-3.5 flex flex-wrap items-center gap-2 border-t border-(--line) bg-(--surface) py-2.5 pr-16 pl-1 min-[1024px]:pr-1",
+  actionBar: "sticky bottom-0 z-[5] -mx-1 mt-3.5 flex flex-wrap items-center gap-2 border-t border-(--line) bg-(--surface) pt-2.5 pr-1 pb-[max(0.625rem,env(safe-area-inset-bottom))] pl-1",
 };
