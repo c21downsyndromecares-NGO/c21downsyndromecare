@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { automatedMailHeaders, resolveContactSender } from "@/lib/email-routing";
+import { autoReplyIdempotencyKey, autoReplyPayload, contactAddress, unmonitoredAddresses } from "../../../lib/inbound-autoreply";
 
 export const runtime = "nodejs";
 
@@ -80,15 +81,17 @@ export async function POST(request: Request) {
   if (event?.type !== "email.received") return Response.json({ received: true });
 
   const recipients = [...normalizedRecipients(event.data?.to), ...normalizedRecipients(event.data?.received_for)];
-  if (!recipients.includes("contact@c21downsyndromecare.org")) {
+  const isContact = recipients.includes(contactAddress);
+  const unmonitored = unmonitoredAddresses.find((address) => recipients.includes(address));
+  if (!isContact && !unmonitored) {
     console.info("resend_inbound_dropped_non_contact");
     return Response.json({ received: true });
   }
 
   const emailId = event.data?.email_id;
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const forwardTo = process.env.INBOUND_FORWARD_TO?.trim();
-  if (!emailId || !apiKey || !forwardTo) {
+  const forwardTo = isContact ? process.env.INBOUND_FORWARD_TO?.trim() : undefined;
+  if (!emailId || !apiKey || (isContact && !forwardTo)) {
     return Response.json({ error: "Inbound forwarding is not configured." }, { status: 503 });
   }
 
@@ -100,6 +103,31 @@ export async function POST(request: Request) {
   if (!received.ok) return Response.json({ error: "Received email could not be fetched." }, { status: 502 });
 
   const email = await received.json() as InboundEmail;
+  if (!isContact && unmonitored) {
+    const reply = autoReplyPayload(email, unmonitored);
+    if (!reply) return Response.json({ received: true });
+    const sent = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": autoReplyIdempotencyKey(reply.sender, new Date()),
+      },
+      body: JSON.stringify(reply.payload),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (sent.status === 409) {
+      const error: unknown = await sent.json();
+      if (error && typeof error === "object" && "name" in error && error.name === "invalid_idempotent_request") {
+        return Response.json({ received: true });
+      }
+    }
+    if (!sent.ok) return Response.json({ error: "Inbound auto-reply could not be sent." }, { status: 502 });
+    return Response.json({ received: true });
+  }
+
+  if (!forwardTo) return Response.json({ error: "Inbound forwarding is not configured." }, { status: 503 });
   const sender = originalSender(email);
   if (!sender) return Response.json({ error: "Original sender could not be determined." }, { status: 400 });
 
