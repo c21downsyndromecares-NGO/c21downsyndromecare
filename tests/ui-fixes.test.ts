@@ -4,8 +4,16 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VolunteerCarousel } from "../app/components/VolunteerCarousel";
+import { calculatePreviewScale } from "../app/admin/ResponsivePagePreview";
 
 const read = (path: string) => readFileSync(path, "utf8");
+
+test("preview scale fits the available space including the frame border", () => {
+  assert.equal(calculatePreviewScale(394, 848, 390, 844), 1);
+  assert.equal(calculatePreviewScale(390, 1000, 390, 844), 386 / 390);
+  assert.equal(calculatePreviewScale(1444, 454, 1440, 900), 0.5);
+  assert.equal(calculatePreviewScale(0, 0, 390, 844), 0);
+});
 
 test("settings popover closes on outside pointer/mouse down and Escape", () => {
   const source = read("app/components/SettingsControls.tsx");

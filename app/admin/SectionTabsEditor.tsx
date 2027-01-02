@@ -14,7 +14,7 @@ export function SectionTabsEditor({ tabs, cards }: { tabs: SectionTab[]; cards: 
   const tab = tabs.find((item) => item.key === selected) ?? tabs[0];
   if (!tab) return null;
 
-  return <>
+  return <div data-cms-editor>
     <nav aria-label="Parts of this page" className="my-4 flex flex-wrap gap-2 border-b border-(--line) pb-3">
       {tabs.map((item) => <button
         type="button"
@@ -31,5 +31,5 @@ export function SectionTabsEditor({ tabs, cards }: { tabs: SectionTab[]; cards: 
       <summary className="sr-only">{tab.label}</summary>
       {cards[tab.key]}
     </details>
-  </>;
+  </div>;
 }
