@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Brand } from "@/components/Brand";
 import { SectionView } from "@/components/SectionView";
@@ -15,6 +15,43 @@ const viewportSizes: Record<Viewport, { width: number; height: number }> = {
   desktop: { width: 1440, height: 900 },
   mobile: { width: 390, height: 844 },
 };
+
+export function calculatePreviewScale(width: number, height: number, frameWidth: number, frameHeight: number) {
+  return Math.min(1, Math.max(0, width - 4) / frameWidth, Math.max(0, height - 4) / frameHeight);
+}
+
+function PreviewFrame({ viewport, active, availableWidth, availableHeight, children }: {
+  viewport: Viewport;
+  active: boolean;
+  availableWidth: number;
+  availableHeight: number;
+  children: ReactNode;
+}) {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+  const dimensions = viewportSizes[viewport];
+  const scale = calculatePreviewScale(availableWidth, availableHeight, dimensions.width, dimensions.height);
+
+  useLayoutEffect(() => {
+    const frameDocument = iframeRef.current?.contentDocument;
+    if (!frameDocument) return;
+    const stylesheets = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
+      .map((link) => `<link rel="stylesheet" href="${link.href}">`).join("");
+    frameDocument.open();
+    frameDocument.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${stylesheets}<style>html,body{margin:0;min-height:100%;}body{overflow-x:hidden}*{box-sizing:border-box}</style></head><body><div id="preview-root"></div></body></html>`);
+    frameDocument.close();
+    setPortalTarget(frameDocument.getElementById("preview-root"));
+  }, []);
+
+  return <div className={active ? "overflow-hidden rounded-lg border-2 border-slate-500 bg-white shadow-xl" : "hidden"}
+    style={{ width: dimensions.width * scale + 4, height: dimensions.height * scale + 4 }}>
+    <iframe ref={iframeRef} title={`${viewport} draft page preview`} sandbox="allow-same-origin" className="origin-top-left border-0"
+      style={{ width: dimensions.width, height: dimensions.height, transform: `scale(${scale})`, transformOrigin: "top left" }} />
+    {portalTarget && createPortal(<div onClickCapture={(event) => {
+      if ((event.target as Element).closest("a")) event.preventDefault();
+    }} onSubmitCapture={(event) => event.preventDefault()}>{children}</div>, portalTarget)}
+  </div>;
+}
 
 function hasContent(slot: SectionSlot, content: SectionContent, media: Record<string, SectionMedia>) {
   if (slot.type === "faq") return (content as SectionContent<"faq">).items.length > 0;
@@ -53,36 +90,23 @@ export function ResponsivePagePreview({ route, pageTitle, sections, media, warni
   onPublish: () => void;
   publishDisabled: boolean;
 }) {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+  const frameAreaRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<Viewport>("desktop");
-  const [scale, setScale] = useState(1);
-  const dimensions = viewportSizes[viewport];
+  const [availableSpace, setAvailableSpace] = useState({ width: 0, height: 0 });
 
-  useEffect(() => {
-    const iframe = iframeRef.current;
-    if (!iframe) return;
-    const frameDocument = iframe.contentDocument;
-    if (!frameDocument) return;
-    const stylesheets = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
-      .map((link) => `<link rel="stylesheet" href="${link.href}">`).join("");
-    frameDocument.open();
-    frameDocument.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${stylesheets}<style>html,body{margin:0;min-height:100%;}body{overflow-x:hidden}*{box-sizing:border-box}</style></head><body><div id="preview-root"></div></body></html>`);
-    frameDocument.close();
-    setPortalTarget(frameDocument.getElementById("preview-root"));
-  }, [viewport]);
-
-  useEffect(() => {
-    const container = iframeRef.current?.parentElement;
-    if (!container) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const availableWidth = entry.contentRect.width;
-      const availableHeight = Math.max(300, window.innerHeight - 260);
-      setScale(Math.min(1, availableWidth / dimensions.width, availableHeight / dimensions.height));
-    });
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [dimensions.height, dimensions.width]);
+  useLayoutEffect(() => {
+    const area = frameAreaRef.current;
+    if (!area) return;
+    const update = () => setAvailableSpace({ width: area.clientWidth, height: Math.max(200, window.innerHeight - 280) });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(area);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -124,8 +148,8 @@ export function ResponsivePagePreview({ route, pageTitle, sections, media, warni
   </div>;
 
   if (typeof document === "undefined") return null;
-  return <div className="fixed inset-0 z-[100] overflow-auto bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="page-preview-title" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="mx-auto flex min-h-[calc(100dvh-24px)] w-full max-w-[1500px] flex-col rounded-xl bg-(--surface) p-4 text-(--ink) shadow-2xl sm:min-h-[calc(100dvh-48px)] sm:p-6">
+  return <div className="fixed inset-0 z-[100] overflow-x-hidden overflow-y-auto bg-slate-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="page-preview-title" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="mx-auto flex min-h-[calc(100dvh-24px)] w-full min-w-0 max-w-[1500px] flex-col rounded-xl bg-(--surface) p-4 text-(--ink) shadow-2xl sm:min-h-[calc(100dvh-48px)] sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) pb-4">
         <div><h2 id="page-preview-title" className="m-0 text-xl">Preview — {pageTitle}</h2><p className="m-0 mt-1 text-sm text-(--muted)">Edits sync as you type. Links and forms are disabled in preview.</p><span className="mt-2 inline-flex min-h-7 items-center rounded-full bg-emerald-100 px-3 text-xs font-bold text-emerald-950" aria-live="polite">Live sync on</span></div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Preview viewport">
@@ -133,18 +157,13 @@ export function ResponsivePagePreview({ route, pageTitle, sections, media, warni
           <button type="button" className="min-h-11 rounded-md border border-(--line) px-3" aria-pressed={viewport === "mobile"} onClick={() => setViewport("mobile")}>Mobile 390 × 844</button>
         </div>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-auto py-4">
-        <div className="overflow-hidden rounded-lg border-2 border-slate-500 bg-white shadow-xl" style={{ width: dimensions.width * scale, height: dimensions.height * scale }}>
-          <iframe ref={iframeRef} title={`${viewport} draft page preview`} sandbox="allow-same-origin" className="origin-top-left border-0" style={{ width: dimensions.width, height: dimensions.height, transform: `scale(${scale})`, transformOrigin: "top left" }} />
-        </div>
+      <div ref={frameAreaRef} className="flex w-full min-w-0 flex-1 flex-col items-center justify-center overflow-x-hidden py-4">
+        {(["desktop", "mobile"] as const).map((size) => <PreviewFrame key={size} viewport={size} active={viewport === size} availableWidth={availableSpace.width} availableHeight={availableSpace.height}>{previewTree}</PreviewFrame>)}
       </div>
       <div className="flex flex-wrap justify-end gap-3 border-t border-(--line) pt-4">
         <button type="button" className="min-h-11 rounded-md border border-(--line) px-4" onClick={onClose}>Back to Edit</button>
         <button type="button" className="min-h-11 rounded-md bg-(--c21-blue) px-4 font-bold text-white disabled:opacity-50" disabled={publishDisabled} onClick={onPublish}>Publish</button>
       </div>
     </section>
-    {portalTarget && createPortal(<div onClickCapture={(event) => {
-      if ((event.target as Element).closest("a")) event.preventDefault();
-    }} onSubmitCapture={(event) => event.preventDefault()}>{previewTree}</div>, portalTarget)}
   </div>;
 }

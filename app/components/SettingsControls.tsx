@@ -203,6 +203,7 @@ export function SettingsControls({ tawkPropertyId, tawkWidgetId, docked = false 
   })};`;
 
   return <>
+    <div className="[body:has([data-cms-editor])_&]:hidden">
     <div ref={controlsRef} className={floatingControls}>
       {showBackToTop && <button className={floatingControl} type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}><svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m6 15 6-6 6 6" /></svg></button>}
       {!docked && <button ref={settingsButton} className={floatingControl} type="button" aria-label="Settings" aria-expanded={open} aria-controls="site-settings" onClick={() => setOpen((value) => !value)}><span aria-hidden="true">⚙</span></button>}
@@ -224,6 +225,7 @@ export function SettingsControls({ tawkPropertyId, tawkWidgetId, docked = false 
         <p className={settingsFeedback} aria-live="polite">{feedback}</p>
       </div>
     </div>}
+    </div>
     {tawkEnabled && <>
       <Script id="c21-tawk-config" strategy="lazyOnload" dangerouslySetInnerHTML={{ __html: tawkConfig }} />
       <Script id="c21-tawk-widget" src={`https://embed.tawk.to/${encodeURIComponent(tawkPropertyId ?? "")}/${encodeURIComponent(tawkWidgetId ?? "")}`} strategy="lazyOnload" />

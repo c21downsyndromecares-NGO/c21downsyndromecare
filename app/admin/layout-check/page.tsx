@@ -37,7 +37,7 @@ export default async function AdminLayoutCheck({ searchParams }: { searchParams:
     <p className={eyebrow}>Fixture</p>
     <h1>Pages</h1>
     <AdminBreadcrumb trail={[{ href: "/admin/area/content", label: "Edit Website Pages & Stories" }]} />
-    <div className={adminMediaGrid}>
+    <div className={adminMediaGrid} data-cms-editor={view === "preview" ? "" : undefined}>
       <SectionEditor slot={slot} sectionId="6f9619ff-8b86-4d11-b42d-00c04fc964ff" draft={published} published={published} live={describeLive(slot, published)}
         history={[{ id: "7f9619ff-8b86-4d11-b42d-00c04fc964ff", created_at: "2026-12-22T10:00:00Z", reason: "publish", actor: "editor", isLive: true, summary: "Heading: A long published heading" }, { id: "8f9619ff-8b86-4d11-b42d-00c04fc964ff", created_at: "2026-12-20T09:30:00Z", reason: "publish", actor: "owner", isLive: false, summary: "Heading: Earlier version" }]}
         historyNote={null} assets={[]} canEdit moveUp={null} moveDown={null} pageTitle="About" pageSections={[{ slot, content: published }]} />
