@@ -25,7 +25,7 @@ async function resolveLink(token: string | undefined): Promise<{ url?: string; e
 export default async function ManageDonationPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
   const { url, error } = await resolveLink(token);
-  return <SiteFrame><main id="main" className={`${pageMain} ${statusPage}`}>
+  return <SiteFrame><main id="main-content" tabIndex={-1} className={`${pageMain} ${statusPage}`}>
     <p className={eyebrow}>Monthly giving</p>
     <h1>Manage your monthly gift</h1>
     {url ? <>
