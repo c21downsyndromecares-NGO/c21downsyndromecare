@@ -4,7 +4,7 @@ export type DonationCurrency = (typeof allCurrencies)[number];
 export type DonationFrequency = "one-time" | "monthly";
 // "bank" is one donor-facing option that groups Paystack's bank_transfer, ussd, bank and qr channels; the donor picks on Paystack's checkout.
 export type DonationChannel = "card" | "other" | "apple_pay" | "google_pay" | "bank";
-export const donationChannels: readonly DonationChannel[] = ["card", "other"];
+export const donationChannels = ["card", "other"] as const satisfies readonly DonationChannel[];
 export const bankChannels = ["bank_transfer", "ussd", "bank", "qr"] as const;
 export type BankChannel = (typeof bankChannels)[number];
 
@@ -48,8 +48,28 @@ export const listedChannels = (env: Record<string, string | undefined>) => [...n
 // By default no `channels` are sent, so Paystack offers every channel active on the merchant account
 // (transfer, bank, USSD, OPay, Zap, card...). PAYSTACK_RESTRICT_CHANNELS=true sends the restricted subset below.
 export const restrictChannels = (env: Record<string, string | undefined>) => truthy(env.PAYSTACK_RESTRICT_CHANNELS);
-// Monthly gifts need Paystack card/recurring support, so they stay hidden until PAYSTACK_RECURRING_ENABLED=true.
+// Monthly gifts need Paystack card/recurring support and an allowlisted plan.
 export const recurringEnabled = (env: Record<string, string | undefined>) => truthy(env.PAYSTACK_RECURRING_ENABLED);
+
+export type RecurringPlan = { currency: DonationCurrency; amountMinor: number; interval: "monthly"; planCode: string };
+export type RecurringOption = Omit<RecurringPlan, "planCode">;
+
+// Each entry is an operator-verified Paystack plan: CURRENCY:monthly:amount-in-minor-units:PLN_code.
+export function recurringPlans(env: Record<string, string | undefined>): RecurringPlan[] {
+  if (!recurringEnabled(env)) return [];
+  const entries = (env.PAYSTACK_RECURRING_PLANS ?? "").split(",").filter((entry) => entry.trim());
+  const plans: RecurringPlan[] = [];
+  for (const entry of entries) {
+    const [currency, interval, amount, planCode, extra] = entry.trim().split(":");
+    const amountMinor = Number(amount);
+    if (extra !== undefined || !isCurrency(currency) || interval !== "monthly" || !/^[1-9]\d*$/.test(amount ?? "") ||
+      !Number.isSafeInteger(amountMinor) || amountMinor % 100 !== 0 || !amountIsValid(currency, amountMinor / 100) ||
+      !/^PLN_[A-Za-z0-9]+$/.test(planCode ?? "")) return [];
+    if (plans.some((plan) => (plan.currency === currency && plan.amountMinor === amountMinor) || plan.planCode === planCode)) return [];
+    plans.push({ currency, interval, amountMinor, planCode });
+  }
+  return plans;
+}
 
 export function parseEnabledBankChannels(env: Record<string, string | undefined>): BankChannel[] {
   const listed = listedChannels(env);

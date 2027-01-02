@@ -18,9 +18,8 @@ export type SubscriptionEventInput = {
 };
 
 export type FlowDeps = {
-  paystack: Pick<PaystackClient, "initialize" | "createPlan" | "verify">;
+  paystack: Pick<PaystackClient, "initialize" | "verify">;
   findPlan(currency: string, amountMinor: number): Promise<PlanRow | null>;
-  savePlan(plan: { name: string; currency: string; amountMinor: number; planCode: string }): Promise<PlanRow | null>;
   prepare(input: {
     reference: string; amountMinor: number; currency: string; email: string; fullName: string | null; anonymous: boolean;
     frequency: DonationFrequency; planId: string | null; channel: DonationChannel;
@@ -37,8 +36,7 @@ export type FlowDeps = {
   enabledBankChannels?: readonly BankChannel[];
   // Default false: `channels` is omitted so Paystack uses the merchant's active channels.
   restrictChannels?: boolean;
-  // Only an explicit false blocks monthly gifts (the service passes PAYSTACK_RECURRING_ENABLED).
-  recurringEnabled?: boolean;
+  recurringPlans?: readonly import("./donation-config").RecurringPlan[];
 };
 
 export type StartInput = {
@@ -47,20 +45,7 @@ export type StartInput = {
 };
 export type StartResult =
   | { ok: true; authorizationUrl: string; accessCode: string; reference: string; channels: string[] }
-  | { ok: false; status: number; error: string };
-
-export async function resolveMonthlyPlan(deps: Pick<FlowDeps, "paystack" | "findPlan" | "savePlan">, currency: string, amountMinor: number): Promise<PlanRow> {
-  const cached = await deps.findPlan(currency, amountMinor);
-  if (cached) return cached;
-  const created = await deps.paystack.createPlan({
-    name: `Chromosome 21 Down Syndrome Care Foundation Monthly Gift ${amountMinor / 100} ${currency}`, amount: amountMinor, interval: "monthly", currency,
-  });
-  // A concurrent request may have cached the same tier first; reuse whichever row won.
-  const saved = await deps.savePlan({ name: `Chromosome 21 Down Syndrome Care Foundation Monthly Gift ${amountMinor / 100} ${currency}`, currency, amountMinor, planCode: created.plan_code });
-  const plan = saved ?? await deps.findPlan(currency, amountMinor);
-  if (!plan) throw new Error("Monthly plan could not be saved.");
-  return plan;
-}
+  | { ok: false; status: number; error: string; code?: string };
 
 export async function startDonation(input: StartInput, deps: FlowDeps): Promise<StartResult> {
   if (!isCurrency(input.currency) || !deps.enabledCurrencies.includes(input.currency)) return { ok: false, status: 400, error: "That currency is not enabled for donations." };
@@ -70,8 +55,15 @@ export async function startDonation(input: StartInput, deps: FlowDeps): Promise<
   const channels = channelsFor(input.frequency, input.channel, deps.enabledChannels, deps.enabledBankChannels, input.currency);
   let plan: PlanRow | null = null;
   if (input.frequency === "monthly") {
-    try { plan = await resolveMonthlyPlan(deps, input.currency, amountMinor); }
-    catch { return { ok: false, status: 502, error: "The monthly plan could not be prepared with Paystack. No payment was started." }; }
+    const configured = deps.recurringPlans?.find((item) => item.currency === input.currency && item.interval === "monthly" && item.amountMinor === amountMinor);
+    const unavailable = { ok: false, status: 400, code: "recurring_unavailable", error: "Monthly giving is not available for this currency, amount and payment method. Choose an available monthly amount or give one-time." } as const;
+    if (!configured || input.channel !== "card") return unavailable;
+    try { plan = await deps.findPlan(input.currency, amountMinor); }
+    catch {
+      console.error("[donate:plans] Failed to load the requested monthly plan.");
+      return { ok: false, status: 503, error: "Monthly giving is temporarily unavailable. No payment was started." };
+    }
+    if (!plan || plan.provider_plan_code !== configured.planCode || plan.currency !== input.currency || plan.amount_kobo !== amountMinor) return unavailable;
   }
   const reference = deps.newReference();
   try {

@@ -27,12 +27,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await expect(summary).toHaveText("Enter an amount above");
     await amount.fill("5000");
     await expect(summary).toHaveText("₦5,000");
-    await form.getByRole("button", { name: "Monthly", exact: true }).click();
-    await expect(summary).toHaveText("₦5,000 / month");
+    await expect(form.getByRole("button", { name: "Monthly", exact: true })).toBeDisabled();
+    await expect(summary).toHaveText("₦5,000");
     await form.getByRole("button", { name: "$ USD", exact: true }).click();
     await expect(summary).toHaveText("Enter an amount above");
     await amount.fill("25");
-    await expect(summary).toHaveText("$25 / month");
+    await expect(summary).toHaveText("$25");
     await amount.fill("0");
     await expect(summary).toHaveText("Enter an amount above");
     await expect(amount).toHaveAttribute("aria-invalid", "true");
@@ -60,15 +60,17 @@ for (const width of [360, 390, 1440]) {
     }
     const summary = form.getByTestId("donation-summary");
     const expectStacked = async () => {
-      const label = (await summary.locator("span").boundingBox())!;
-      const value = (await summary.locator("strong").boundingBox())!;
-      expect(value.y).toBeGreaterThanOrEqual(label.y + label.height);
+      const { labelBottom, valueTop } = await summary.evaluate((element) => ({
+        labelBottom: element.querySelector("span")!.getBoundingClientRect().bottom,
+        valueTop: element.querySelector("strong")!.getBoundingClientRect().top,
+      }));
+      expect(valueTop).toBeGreaterThanOrEqual(labelBottom);
       expect(await summary.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     };
     await expectStacked();
-    await form.getByRole("button", { name: "Monthly", exact: true }).click();
+    await expect(form.getByRole("button", { name: "Monthly", exact: true })).toBeDisabled();
     await form.locator("#custom-amount").fill("1500000");
-    await expect(summary.locator("strong")).toHaveText("₦1,500,000 / month");
+    await expect(summary.locator("strong")).toHaveText("₦1,500,000");
     await expectStacked();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });

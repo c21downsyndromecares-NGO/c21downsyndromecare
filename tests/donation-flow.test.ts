@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
-import { channelsFor, recurringEnabled, restrictChannels, anyCountryCopy, currencySymbol, formatMoney, parseEnabledBankChannels, parseEnabledChannels, internationalCardCopy, monthlyWalletNote, parseSupportedCurrencies } from "../app/lib/donation-config";
-import { reconcileWebhook, resolveMonthlyPlan, sha256, startDonation, verifyAndConfirm, type ConfirmInput, type DonationRecord, type FlowDeps, type PlanRow, type SubscriptionEventInput } from "../app/lib/donation-flow";
+import { channelsFor, recurringEnabled, recurringPlans, restrictChannels, anyCountryCopy, currencySymbol, formatMoney, parseEnabledBankChannels, parseEnabledChannels, internationalCardCopy, monthlyWalletNote, parseSupportedCurrencies } from "../app/lib/donation-config";
+import { donationInitializeSchema } from "../app/lib/donation-validation";
+import { reconcileWebhook, sha256, startDonation, verifyAndConfirm, type ConfirmInput, type DonationRecord, type FlowDeps, type PlanRow, type SubscriptionEventInput } from "../app/lib/donation-flow";
 import { createManageToken, readManageToken } from "../app/lib/manage-token";
 import { verifyPaystackSignature } from "../app/lib/security";
 import { PaystackError } from "../app/lib/paystack";
@@ -10,21 +11,20 @@ import { PaystackError } from "../app/lib/paystack";
 const reference = `c21_${"a".repeat(32)}`;
 
 function harness(options: { transaction?: Record<string, unknown>; currencies?: FlowDeps["enabledCurrencies"] } = {}) {
-  const calls = { initialize: [] as Record<string, unknown>[], createPlan: [] as Record<string, unknown>[], prepared: [] as Record<string, unknown>[], confirmed: [] as ConfirmInput[], subscriptions: [] as SubscriptionEventInput[] };
-  const plans = new Map<string, PlanRow>();
+  const calls = { initialize: [] as Record<string, unknown>[], prepared: [] as Record<string, unknown>[], confirmed: [] as ConfirmInput[], subscriptions: [] as SubscriptionEventInput[] };
+  const plans = new Map<string, PlanRow>([["NGN:500000", { id: "plan-1", provider_plan_code: "PLN_1", amount_kobo: 500_000, currency: "NGN" }]]);
   const donations = new Map<string, DonationRecord>();
   const seenHashes = new Set<string>();
   const deps: FlowDeps = {
     enabledCurrencies: options.currencies ?? ["NGN", "USD"],
+    recurringPlans: [{ currency: "NGN", interval: "monthly", amountMinor: 500_000, planCode: "PLN_1" }],
     callbackUrl: "https://example.org/donate/callback",
     newReference: () => reference,
     paystack: {
       initialize: async (payload) => { calls.initialize.push(payload); return { authorization_url: "https://checkout.paystack.com/x", access_code: "x", reference: String(payload.reference) }; },
-      createPlan: async (payload) => { calls.createPlan.push(payload); return { plan_code: `PLN_${calls.createPlan.length}` }; },
       verify: async () => options.transaction ?? { status: "success", reference, amount: 500_000, currency: "NGN", channel: "card", customer: { email: "donor@example.org" } },
     },
     findPlan: async (currency, amount) => plans.get(`${currency}:${amount}`) ?? null,
-    savePlan: async (plan) => { const row = { id: `plan-${plans.size}`, provider_plan_code: plan.planCode, amount_kobo: plan.amountMinor, currency: plan.currency }; plans.set(`${plan.currency}:${plan.amountMinor}`, row); return row; },
     prepare: async (input) => {
       calls.prepared.push(input);
       donations.set(input.reference, { reference: input.reference, amount_kobo: input.amountMinor, currency: input.currency, status: "pending", frequency: input.frequency, channel: input.channel, email: input.email, public_anonymous: input.anonymous });
@@ -86,30 +86,30 @@ test("initialization records a pending donation then starts Paystack with card-o
   assert.equal("plan" in calls.initialize[0], false);
 });
 
-test("monthly gifts create a plan once, reuse it, and force the card channel", async () => {
+test("monthly gifts use the exact allowlisted plan and record monthly metadata", async () => {
   const { deps: plain, calls } = harness();
   const deps = { ...plain, restrictChannels: true };
-  const first = await startDonation({ ...base, frequency: "monthly", channel: "google_pay" }, deps);
+  const first = await startDonation({ ...base, frequency: "monthly" }, deps);
   const second = await startDonation({ ...base, frequency: "monthly" }, deps);
   assert.equal(first.ok && second.ok, true);
-  assert.equal(calls.createPlan.length, 1);
-  assert.deepEqual(calls.createPlan[0], { name: "Chromosome 21 Down Syndrome Care Foundation Monthly Gift 5000 NGN", amount: 500_000, interval: "monthly", currency: "NGN" });
   assert.equal(calls.initialize[0].plan, "PLN_1");
   assert.equal(calls.initialize[1].plan, "PLN_1");
   assert.deepEqual(calls.initialize[0].channels, ["card"]);
   assert.equal(calls.prepared[0].channel, "card");
-  const other = await startDonation({ ...base, frequency: "monthly", currency: "USD", amount: 10 }, deps);
-  assert.equal(other.ok, true);
-  assert.equal(calls.createPlan.length, 2);
+  assert.equal(calls.prepared[0].frequency, "monthly");
+  assert.equal(calls.prepared[0].planId, "plan-1");
 });
 
-test("plan resolution reuses the winner when a concurrent request cached the tier first", async () => {
-  const { deps, plans } = harness();
-  const winner: PlanRow = { id: "winner", provider_plan_code: "PLN_WIN", amount_kobo: 500_000, currency: "NGN" };
-  let lookups = 0;
-  const racing = { ...deps, findPlan: async () => (++lookups === 1 ? null : winner), savePlan: async () => null };
-  assert.equal((await resolveMonthlyPlan(racing, "NGN", 500_000)).id, "winner");
-  assert.equal(plans.size, 0);
+test("unmapped or mismatched monthly requests fail before ledger or Paystack", async () => {
+  const { deps, calls, plans } = harness();
+  for (const input of [{ ...base, frequency: "monthly" as const, currency: "USD", amount: 10 }, { ...base, frequency: "monthly" as const, amount: 6000 }, { ...base, frequency: "monthly" as const, channel: "other" as const }]) {
+    const result = await startDonation(input, deps);
+    assert.equal(!result.ok && result.status, 400);
+    assert.equal(!result.ok && result.code, "recurring_unavailable");
+  }
+  plans.set("NGN:500000", { id: "bad", provider_plan_code: "PLN_OTHER", amount_kobo: 500_000, currency: "NGN" });
+  assert.equal((await startDonation({ ...base, frequency: "monthly" }, deps)).ok, false);
+  assert.equal(calls.prepared.length + calls.initialize.length, 0);
 });
 
 test("initialization rejects disabled currencies and out-of-range amounts without calling Paystack", async () => {
@@ -197,6 +197,17 @@ test("charge.success webhooks confirm once and replays are harmless", async () =
   assert.equal(calls.confirmed[0].channel, "card");
 });
 
+test("monthly webhook verification preserves the plan and remains idempotent", async () => {
+  const { deps, calls, donations } = harness({ transaction: { status: "success", reference, amount: 500_000, currency: "NGN", channel: "card", customer: { email: "donor@example.org" }, plan: { plan_code: "PLN_1" }, subscription: { subscription_code: "SUB_1" } } });
+  await startDonation({ ...base, frequency: "monthly" }, deps);
+  const body = JSON.stringify({ event: "charge.success", data: { reference, status: "success", customer: { email: "donor@example.org" } } });
+  assert.equal((await reconcileWebhook(body, deps)).status, 200);
+  assert.equal((await reconcileWebhook(body, deps)).status, 200);
+  assert.equal(donations.get(reference)?.frequency, "monthly");
+  assert.equal(calls.confirmed[0].planCode, "PLN_1");
+  assert.equal(calls.confirmed[0].subscriptionCode, "SUB_1");
+});
+
 test("renewal charges without a pending row are passed to the database with the plan and subscription", async () => {
   const renewal = `c21_${"b".repeat(32)}`;
   const { deps, calls } = harness({ transaction: { status: "success", reference: renewal, amount: 500_000, currency: "NGN", customer: { email: "donor@example.org" }, plan: { plan_code: "PLN_1" } } });
@@ -242,12 +253,50 @@ test("wallet and monthly gift checkouts use card-only channels", async () => {
   assert.deepEqual(calls.initialize[2].channels, ["card"]);
 });
 
-test("the flow accepts monthly gifts even when recurring support is disabled", async () => {
+test("monthly gifts fail closed when no recurring plan is enabled", async () => {
   const { deps, calls } = harness();
-  const monthly = await startDonation({ ...base, frequency: "monthly" }, { ...deps, recurringEnabled: false });
-  assert.equal(monthly.ok, true);
-  assert.equal(calls.prepared.length, 1);
-  assert.equal((await startDonation(base, { ...deps, recurringEnabled: false })).ok, true);
+  const monthly = await startDonation({ ...base, frequency: "monthly" }, { ...deps, recurringPlans: [] });
+  assert.equal(!monthly.ok && monthly.status, 400);
+  assert.equal(calls.prepared.length, 0);
+  assert.equal((await startDonation(base, { ...deps, recurringPlans: [] })).ok, true);
+});
+
+test("recurring request flags cannot be ignored or conflict with frequency and interval", () => {
+  const body = { ...base, turnstileToken: "token" };
+  const recurring = donationInitializeSchema.safeParse({ ...body, frequency: undefined, recurring: true, interval: "monthly" });
+  assert.equal(recurring.success && recurring.data.frequency, "monthly");
+  for (const input of [{ ...body, recurring: false }, { ...body, frequency: undefined }]) {
+    const parsed = donationInitializeSchema.safeParse(input);
+    assert.equal(parsed.success && parsed.data.frequency, "one-time");
+  }
+  for (const input of [{ ...body, recurring: true }, { ...body, frequency: "monthly", recurring: false }, { ...body, interval: "weekly" }, { ...body, plan: "PLN_unknown" }]) {
+    assert.equal(donationInitializeSchema.safeParse(input).success, false);
+  }
+});
+
+test("validated recurring flags reach the mapped monthly flow; omitted and false remain one-time", async () => {
+  for (const flag of [true, false, undefined]) {
+    const { deps, calls } = harness();
+    const parsed = donationInitializeSchema.parse({ ...base, frequency: undefined, recurring: flag, turnstileToken: "token" });
+    const result = await startDonation(parsed, deps);
+    assert.equal(result.ok, true);
+    assert.equal(calls.prepared[0].frequency, flag ? "monthly" : "one-time");
+    assert.equal(calls.initialize[0].plan, flag ? "PLN_1" : undefined);
+  }
+  const { deps, calls } = harness();
+  const parsed = donationInitializeSchema.parse({ ...base, currency: "USD", amount: 10, frequency: undefined, recurring: true, turnstileToken: "token" });
+  const result = await startDonation(parsed, deps);
+  assert.equal(!result.ok && result.status, 400);
+  assert.equal(calls.initialize.length, 0);
+});
+
+test("recurring configuration rejects malformed and ambiguous entries", () => {
+  const env = { PAYSTACK_RECURRING_ENABLED: "true", PAYSTACK_RECURRING_PLANS: "NGN:monthly:500000:PLN_1" };
+  assert.equal(recurringPlans(env).length, 1);
+  assert.deepEqual(recurringPlans({ ...env, PAYSTACK_RECURRING_ENABLED: "false" }), []);
+  for (const raw of ["NGN:weekly:500000:PLN_1", "USD:monthly:500001:PLN_1", "NGN:monthly:500000:PLN_1,NGN:monthly:500000:PLN_2", "NGN:monthly:500000:PLN_1,USD:monthly:1000:PLN_1"]) {
+    assert.deepEqual(recurringPlans({ ...env, PAYSTACK_RECURRING_PLANS: raw }), []);
+  }
 });
 
 test("default configuration never sends wallet channels to Paystack", async () => {

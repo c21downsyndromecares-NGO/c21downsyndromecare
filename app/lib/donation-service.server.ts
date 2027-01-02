@@ -1,15 +1,39 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import { parseEnabledBankChannels, parseEnabledChannels, parseSupportedCurrencies, recurringEnabled, restrictChannels } from "@/lib/donation-config";
+import { parseEnabledBankChannels, parseEnabledChannels, parseSupportedCurrencies, recurringEnabled, recurringPlans, restrictChannels } from "@/lib/donation-config";
 import { createPaystackClient } from "@/lib/paystack";
 import { getSiteUrl } from "@/lib/site-url";
 import { ledgerChannel } from "@/lib/ledger-readiness";
 import { sendDonationReceipt } from "@/lib/email";
 import type { FlowDeps } from "@/lib/donation-flow";
+import type { RecurringOption } from "@/lib/donation-config";
 
 export function getPaystackSecret(): string | null {
   return process.env.PAYSTACK_SECRET_KEY || null;
+}
+
+function configuredRecurringPlans() {
+  const plans = recurringPlans(process.env);
+  if (recurringEnabled(process.env) && process.env.PAYSTACK_RECURRING_PLANS?.trim() && plans.length === 0) {
+    console.error("[donate:plans] Invalid recurring plan configuration; monthly giving is disabled.");
+  }
+  return plans;
+}
+
+export async function availableRecurringOptions(): Promise<RecurringOption[]> {
+  const configured = configuredRecurringPlans();
+  if (!configured.length) return [];
+  const service = createSupabaseAdminClient();
+  if (!service || !getPaystackSecret()) return [];
+  const { data, error } = await service.from("donation_plans").select("currency,amount_kobo,interval,provider_plan_code")
+    .eq("enabled", true).eq("interval", "monthly");
+  if (error) {
+    console.error("[donate:plans] Failed to load recurring plan availability.", error.code);
+    return [];
+  }
+  return configured.filter((plan) => data.some((row) => row.currency === plan.currency && row.amount_kobo === plan.amountMinor && row.interval === plan.interval && row.provider_plan_code === plan.planCode))
+    .map(({ currency, amountMinor, interval }) => ({ currency, amountMinor, interval }));
 }
 
 async function deliverReceipt(reference: string) {
@@ -38,22 +62,14 @@ export function createDonationFlowDeps(): FlowDeps | null {
     enabledChannels: parseEnabledChannels(process.env),
     enabledBankChannels: parseEnabledBankChannels(process.env),
     restrictChannels: restrictChannels(process.env),
-    recurringEnabled: recurringEnabled(process.env),
+    recurringPlans: configuredRecurringPlans(),
     callbackUrl: new URL("/donate/callback", getSiteUrl()).toString(),
     newReference: () => `c21_${randomUUID().replaceAll("-", "")}`,
     async findPlan(currency, amountMinor) {
       const { data, error } = await service.from("donation_plans").select("id,provider_plan_code,amount_kobo,currency")
-        .eq("currency", currency).eq("amount_kobo", amountMinor).eq("interval", "monthly").not("provider_plan_code", "is", null).maybeSingle();
+        .eq("currency", currency).eq("amount_kobo", amountMinor).eq("interval", "monthly").eq("enabled", true).not("provider_plan_code", "is", null).maybeSingle();
       if (error) throw error;
       return data?.provider_plan_code ? { id: data.id, provider_plan_code: data.provider_plan_code, amount_kobo: data.amount_kobo, currency: data.currency } : null;
-    },
-    async savePlan(plan) {
-      const { data, error } = await service.from("donation_plans").insert({
-        name: plan.name, currency: plan.currency, amount_kobo: plan.amountMinor, interval: "monthly", provider_plan_code: plan.planCode, enabled: false,
-      }).select("id,provider_plan_code,amount_kobo,currency").single();
-      if (error?.code === "23505") return null;
-      if (error || !data.provider_plan_code) throw error ?? new Error("Plan was not saved.");
-      return { id: data.id, provider_plan_code: data.provider_plan_code, amount_kobo: data.amount_kobo, currency: data.currency };
     },
     async prepare(input) {
       const { error } = await service.rpc("prepare_donation_intent", {
