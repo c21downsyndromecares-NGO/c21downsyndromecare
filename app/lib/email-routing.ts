@@ -32,7 +32,6 @@ export function enforceAutomatedNoReply(payload: AutomatedEmailPayload): Omit<Au
     headers: { ...headers, ...automatedMailHeaders },
   };
 }
-
 const sender = (value: string | undefined, fallback: string) => value?.trim() || fallback;
 const branded = (email: string) => `Chromosome 21 Down Syndrome Care Foundation <${email}>`;
 
@@ -59,12 +58,4 @@ export function resolveContactRecipient(env: SenderEnvironment = process.env, si
     : "";
   const address = sender(env.CONTACT_TO_EMAIL, configured || contactEmailAddress);
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? address : contactEmailAddress;
-}
-
-export function isContactInboundRecipient(value: string | string[] | undefined): boolean {
-  const recipients = Array.isArray(value) ? value : value ? [value] : [];
-  return recipients.length > 0 && recipients.every((recipient) => {
-    const address = recipient.match(/<([^<>]+)>/)?.[1] ?? recipient.trim();
-    return address.toLowerCase() === contactEmailAddress;
-  });
 }

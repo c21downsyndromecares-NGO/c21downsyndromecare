@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { automatedMailHeaders, isContactInboundRecipient, resolveContactSender } from "@/lib/email-routing";
+import { automatedMailHeaders, resolveContactSender } from "@/lib/email-routing";
 
 export const runtime = "nodejs";
 
@@ -100,7 +100,6 @@ export async function POST(request: Request) {
   if (!received.ok) return Response.json({ error: "Received email could not be fetched." }, { status: 502 });
 
   const email = await received.json() as InboundEmail;
-  if (!isContactInboundRecipient(email.to)) return Response.json({ received: true, ignored: true });
   const sender = originalSender(email);
   if (!sender) return Response.json({ error: "Original sender could not be determined." }, { status: 400 });
 

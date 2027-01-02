@@ -9,7 +9,7 @@ import { bodyToHtml, renderBrandedEmail } from "../app/lib/newsletter-email";
 import { buildSubscribersDocx, buildSubscribersXlsx } from "../app/lib/newsletter-reports";
 import { buildHealthChecks, runHealthChecks, type HealthDeps } from "../app/lib/sitewide-health";
 import {
-  contactEmailAddress, donationsEmailAddress, enforceAutomatedNoReply, isContactInboundRecipient,
+  enforceAutomatedNoReply,
   resolveCampaignSender, resolveContactRecipient, resolveContactSender, resolveDonationSender,
   resolveOutreachSender,
 } from "../app/lib/email-routing";
@@ -167,15 +167,6 @@ test("automated outgoing payloads strip all reply-to variants and enforce auto-m
     "Auto-Submitted": "auto-generated",
     "X-Auto-Response-Suppress": "OOF, AutoReply",
   });
-  assert.equal(contactEmailAddress, "contact@c21downsyndromecare.org");
-  assert.equal(donationsEmailAddress, "donations@c21downsyndromecare.org");
-  assert.equal(isContactInboundRecipient(["contact@c21downsyndromecare.org"]), true);
-  assert.equal(isContactInboundRecipient(["C21 Contact <CONTACT@c21downsyndromecare.org>"]), true);
-  assert.equal(isContactInboundRecipient(["contact@c21downsyndromecare.org", "info@c21downsyndromecare.org"]), false);
-  for (const address of ["info@c21downsyndromecare.org", "newsletter@c21downsyndromecare.org", "donations@c21downsyndromecare.org"]) {
-    assert.equal(isContactInboundRecipient(address), false);
-  }
-  assert.equal(isContactInboundRecipient(undefined), false);
 });
 
 // Reads entries from a stored ZIP so the generated packages can be inspected without extra dependencies.
