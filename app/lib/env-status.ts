@@ -27,8 +27,10 @@ export function envStatusGroups(env: Record<string, string | undefined>): EnvGro
       items: [
         item("NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY", { note: set(env, "NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY") ? undefined : "not set: hosted checkout is used instead of the popup" }),
         item("CONTACT_TO_EMAIL", { value: env.CONTACT_TO_EMAIL?.trim() || "contact@c21downsyndromecare.org (default)" }),
+        item("RESEND_FROM_CONTACT", { value: env.RESEND_FROM_CONTACT?.trim() || "contact@c21downsyndromecare.org (default)" }),
         item("RESEND_FROM_INFO", { value: env.RESEND_FROM_INFO?.trim() || "info@c21downsyndromecare.org (default)" }),
         item("RESEND_FROM_NEWSLETTER", { value: env.RESEND_FROM_NEWSLETTER?.trim() || "newsletter@c21downsyndromecare.org (default)" }),
+        item("RESEND_FROM_DONATIONS", { value: env.RESEND_FROM_DONATIONS?.trim() || "donations@c21downsyndromecare.org (default)" }),
         item("C21_RECEIPT_FROM", { value: env.C21_RECEIPT_FROM?.trim() || "info@c21downsyndromecare.org (default)" }),
         item("PAYSTACK_SUPPORTED_CURRENCIES", { value: env.PAYSTACK_SUPPORTED_CURRENCIES?.trim() || "NGN,USD (default)" }),
         item("PAYSTACK_ENABLED_CHANNELS", { value: env.PAYSTACK_ENABLED_CHANNELS?.trim() || "card (default)" }),

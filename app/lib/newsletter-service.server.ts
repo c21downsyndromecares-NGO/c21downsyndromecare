@@ -4,7 +4,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/site-url";
 import { c21Brand } from "@/lib/branding";
 import { renderBrandedEmail } from "@/lib/newsletter-email";
-import { resolveCampaignSender, resolveOutreachSender, type OutreachMode } from "@/lib/email-routing";
+import { enforceAutomatedNoReply, resolveCampaignSender, resolveOutreachSender, type AutomatedEmailPayload } from "@/lib/email-routing";
 import {
   countSubscribers, defaultNewsletterSignature, isUnsubscribeToken, newsletterSignatureKey, unsubscribeUrl,
   type SubscriberCounts, type SubscriberRow, type SubscriberStatus,
@@ -14,19 +14,18 @@ export type SubscribeFailure = "not_configured" | "storage_failed";
 export type SubscribeResult = { ok: true; created: boolean } | { ok: false; reason: SubscribeFailure };
 
 export const newSubscriberToken = () => randomBytes(32).toString("base64url");
-export const newsletterSender = (mode: OutreachMode = "bulk") => resolveOutreachSender({ mode });
+export const newsletterSender = () => resolveOutreachSender({ mode: "bulk" });
 export const newsletterEmailConfigured = () => Boolean(process.env.RESEND_API_KEY?.trim());
 
-type ResendPayload = { from: string; to: string[]; subject: string; html: string; text: string; headers?: Record<string, string> };
-
-export async function sendResendBatch(payloads: ResendPayload[], idempotencyKey: string): Promise<boolean> {
+export async function sendResendBatch(payloads: AutomatedEmailPayload[], idempotencyKey: string): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) return false;
   try {
+    const safePayloads = payloads.map(enforceAutomatedNoReply);
     const response = await fetch("https://api.resend.com/emails/batch", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
-      body: JSON.stringify(payloads),
+      body: JSON.stringify(safePayloads),
       cache: "no-store",
       signal: AbortSignal.timeout(20_000),
     });
@@ -47,7 +46,7 @@ async function sendWelcome(email: string, token: string): Promise<void> {
     body: "Thank you for subscribing. We will share news, events and ways to get involved.\n\nYou can unsubscribe at any time using the link below.",
     signature: defaultNewsletterSignature, siteUrl, unsubscribeUrl: link,
   });
-  const sent = await sendResendBatch([{ from: newsletterSender("single"), to: [email], subject: rendered.subject, html: rendered.html, text: rendered.text, headers: listUnsubscribeHeaders(link) }], `c21-newsletter-welcome-${token}`);
+  const sent = await sendResendBatch([{ from: newsletterSender(), to: [email], subject: rendered.subject, html: rendered.html, text: rendered.text, headers: listUnsubscribeHeaders(link) }], `c21-newsletter-welcome-${token}`);
   if (!sent) console.error("[newsletter] welcome email could not be sent; check the Resend settings in the admin health check.");
 }
 
@@ -122,7 +121,8 @@ export async function saveSignature(text: string, userId: string): Promise<boole
 export async function getOutreachSummary(): Promise<OutreachSummary> {
   const service = createSupabaseAdminClient();
   const rows = await listSubscribers();
-  const base = { signature: await getSignature(), emailConfigured: newsletterEmailConfigured(), senders: { single: newsletterSender("single"), bulk: newsletterSender("bulk") } };
+  const campaignSender = newsletterSender();
+  const base = { signature: await getSignature(), emailConfigured: newsletterEmailConfigured(), senders: { single: campaignSender, bulk: campaignSender } };
   if (!service || !rows) return { ...base, available: false, counts: { active: 0, total: 0, unsubscribed: 0 }, campaigns: [] };
   const { data } = await service.from("newsletter_campaigns").select("id,subject,recipient_count,sent_count,failed_count,status,created_at").order("created_at", { ascending: false }).limit(5);
   return { ...base, available: true, counts: countSubscribers(rows), campaigns: data ?? [] };

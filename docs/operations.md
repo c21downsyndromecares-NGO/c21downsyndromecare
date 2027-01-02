@@ -4,6 +4,12 @@
 
 Create independent C21 development, staging and production credentials for Supabase, Turnstile, Paystack, Resend and Netlify. Keep `.env.local` out of git. Never place a service-role key, Paystack secret or Resend key in a `NEXT_PUBLIC_` variable. Use Paystack test credentials outside production and an independent database project for each environment.
 
+## Email senders and inbound routing
+
+Configure `RESEND_FROM_CONTACT`, `RESEND_FROM_INFO`, `RESEND_FROM_NEWSLETTER` and `RESEND_FROM_DONATIONS` with verified sender identities for the C21 domain. Donation receipts use `RESEND_FROM_DONATIONS` (default `donations@c21downsyndromecare.org`); newsletter welcome and campaign mail use the newsletter identity; other automated confirmations use info. Only contact-form notifications are replyable, and their reply goes to the submitter. Automated mail omits `Reply-To` and includes a contact link and no-reply notice.
+
+At the mail provider, keep `contact@c21downsyndromecare.org` routed to the monitored inbox. Configure `info@`, `newsletter@` and `donations@` as rejected/nonexistent recipients (SMTP `550 5.1.1` or the provider's equivalent), and remove aliases, catch-all acceptance and forwards to those addresses. Resend receiving routes must not treat those recipients as support threads; the application webhook ignores anything not addressed to `contact@`. Publish the Resend-provided SPF/DKIM records and an aligned DMARC policy, and verify the sender identities before sending. Exact DNS values and provider-console controls depend on the selected Resend and mail-hosting accounts and must be confirmed by their administrator.
+
 ## Supabase project and migrations
 
 The repository has two versioned migrations: `202612220001_c21_initial_schema.sql` (merged baseline) and `202612220002_c21_cms_media_settings.sql` (new additive CMS/media/subscription changes). Their remote application state is **unknown**. This coding environment did not expose the remote project or database for verification. Do not interpret GitHub workflow configuration or connection status as proof that either migration ran.

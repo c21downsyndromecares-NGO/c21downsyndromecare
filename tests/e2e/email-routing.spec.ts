@@ -56,7 +56,7 @@ for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }
     await expect(sender).toContainText("newsletter@c21downsyndromecare.org");
     await page.screenshot({ path: testInfo.outputPath(`newsletter-sender-bulk-${viewport.width}.png`), fullPage: true });
     await page.getByRole("radio", { name: "Single or multiple emails" }).check();
-    await expect(sender).toContainText("info@c21downsyndromecare.org");
+    await expect(sender).toContainText("newsletter@c21downsyndromecare.org");
     await page.screenshot({ path: testInfo.outputPath(`newsletter-sender-single-${viewport.width}.png`), fullPage: true });
     await page.getByRole("radio", { name: /All Active Subscribers/ }).check();
     await expect(sender).toContainText("newsletter@c21downsyndromecare.org");

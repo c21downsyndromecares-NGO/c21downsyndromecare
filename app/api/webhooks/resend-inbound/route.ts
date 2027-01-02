@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { automatedMailHeaders, isContactInboundRecipient, resolveContactSender } from "@/lib/email-routing";
 
 export const runtime = "nodejs";
 
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
   if (!received.ok) return Response.json({ error: "Received email could not be fetched." }, { status: 502 });
 
   const email = await received.json() as InboundEmail;
+  if (!isContactInboundRecipient(email.to)) return Response.json({ received: true, ignored: true });
   const sender = originalSender(email);
   if (!sender) return Response.json({ error: "Original sender could not be determined." }, { status: 400 });
 
@@ -110,12 +112,13 @@ export async function POST(request: Request) {
       "Idempotency-Key": `c21-inbound-${emailId}`,
     },
     body: JSON.stringify({
-      from: "Chromosome 21 Down Syndrome Care Foundation Inbound <info@c21downsyndromecare.org>",
+      from: resolveContactSender(),
       to: forwardTo.split(",").map((address) => address.trim()).filter(Boolean),
       subject: email.subject ? `Fwd: ${email.subject}` : "Forwarded Chromosome 21 Down Syndrome Care Foundation email",
       html: email.html ?? undefined,
       text: email.text ?? undefined,
       reply_to: sender,
+      headers: automatedMailHeaders,
     }),
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),

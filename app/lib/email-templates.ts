@@ -1,3 +1,5 @@
+import { contactEmailAddress, infoEmailAddress } from "./email-routing";
+
 export const emailTemplateKeys = ["donation_receipt", "enrolment_confirmation", "volunteer_acknowledgement"] as const;
 export type EmailTemplateKey = (typeof emailTemplateKeys)[number];
 
@@ -84,15 +86,22 @@ function interpolate(text: string, values: Record<string, unknown>, allowed: rea
 
 export type RenderedEmail = { subject: string; text: string; html: string };
 
-export function renderEmailTemplate(key: EmailTemplateKey, template: { subject: string; body: string }, values: Record<string, unknown>): RenderedEmail {
+export function renderEmailTemplate(
+  key: EmailTemplateKey,
+  template: { subject: string; body: string },
+  values: Record<string, unknown>,
+  mailbox = infoEmailAddress,
+): RenderedEmail {
   const allowed = emailTemplateDefinitions[key].placeholders;
   const identity = (value: string) => value;
   const subject = interpolate(template.subject, values, allowed, identity).replace(/[\u0000-\u001f\u007f]/g, " ").trim();
-  const text = interpolate(template.body, values, allowed, identity);
-  const html = interpolate(template.body.replace(/\r\n/g, "\n"), values, allowed, escapeHtml)
+  const textBody = interpolate(template.body, values, allowed, identity);
+  const htmlBody = interpolate(template.body.replace(/\r\n/g, "\n"), values, allowed, escapeHtml)
     .split(/\n{2,}/)
     .map((paragraph) => `<p>${paragraph.trim().replace(/\n/g, "<br>")}</p>`)
     .join("");
+  const text = `${textBody}\n\nThis mailbox (${mailbox}) is unmonitored and does not accept replies. For questions or support, contact ${contactEmailAddress}.`;
+  const html = `${htmlBody}<p style="color:#374151;font-size:14px;line-height:1.6">This mailbox (${escapeHtml(mailbox)}) is unmonitored and does not accept replies. For questions or support, contact <a href="mailto:${contactEmailAddress}" style="color:#175a91;text-decoration:underline">${contactEmailAddress}</a>.</p>`;
   return { subject, text, html };
 }
 

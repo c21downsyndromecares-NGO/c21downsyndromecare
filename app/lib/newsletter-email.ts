@@ -1,4 +1,5 @@
 import { c21Brand } from "./branding";
+import { contactEmailAddress, newsletterEmailAddress } from "./email-routing";
 import { escapeHtml } from "./email-templates";
 import { defaultNewsletterSignature } from "./newsletter";
 
@@ -48,7 +49,8 @@ export function renderBrandedEmail(input: BrandedEmailInput): { subject: string;
     + `<p style="margin:24px 0 0;font-size:16px;line-height:1.6">${escapeHtml(signature).replace(/\n/g, "<br>")}</p></td></tr>`
     + `<tr><td style="padding:20px 24px;background:#eef4f9;font-size:14px;line-height:1.7;color:#374151;text-align:center">`
     + `${footerLinks.join(" &nbsp;|&nbsp; ")}<br>${link(input.unsubscribeUrl, "Unsubscribe")}`
+    + `<br><span>This mailbox (${newsletterEmailAddress}) is unmonitored and does not accept replies. For questions or support, contact <a href="mailto:${contactEmailAddress}" style="color:#175a91;text-decoration:underline">${contactEmailAddress}</a>.</span>`
     + `<br><span>${escapeHtml(c21Brand.name)}</span></td></tr></table></td></tr></table></body></html>`;
-  const text = `${input.subject}\n\n${input.body.trim()}\n\n${signature}\n\n---\nVisit Our Website: ${input.siteUrl}\nSupport / Donate: ${donateUrl}\nUnsubscribe: ${input.unsubscribeUrl}\n`;
+  const text = `${input.subject}\n\n${input.body.trim()}\n\n${signature}\n\n---\nVisit Our Website: ${input.siteUrl}\nSupport / Donate: ${donateUrl}\nUnsubscribe: ${input.unsubscribeUrl}\n\nThis mailbox (${newsletterEmailAddress}) is unmonitored and does not accept replies. For questions or support, contact ${contactEmailAddress}.\n`;
   return { subject: input.subject, html, text };
 }
