@@ -43,6 +43,15 @@ for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }
     }
     await page.goto("/admin/layout-check/newsletter");
     const sender = page.getByTestId("outreach-sender");
+    const preview = page.frameLocator('[data-testid="email-preview"]');
+    await expect(preview.locator(".email-brand-header")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(preview.locator(".email-brand-wordmark")).toHaveCSS("color", "rgb(31, 41, 55)");
+    await page.getByRole("group", { name: "Preview theme" }).getByRole("button", { name: "Dark" }).click();
+    await expect(preview.locator(".email-brand-header")).toHaveCSS("background-color", "rgb(27, 42, 56)");
+    await expect(preview.locator(".email-brand-wordmark")).toHaveCSS("color", "rgb(59, 130, 246)");
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.getByRole("button", { name: "Settings", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Back to top" })).toHaveCount(0);
     expect(await overflow()).toBeLessThanOrEqual(0);
     await expect(sender).toContainText("newsletter@c21downsyndromecare.org");
     await page.screenshot({ path: testInfo.outputPath(`newsletter-sender-bulk-${viewport.width}.png`), fullPage: true });
